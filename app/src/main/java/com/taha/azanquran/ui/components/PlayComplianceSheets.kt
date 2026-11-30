@@ -413,8 +413,8 @@ private fun PrivacyBullet(
 
 object PlayComplianceActions {
 
-  const val PRIVACY_POLICY_URL = "https://gen-lang-client-0424712555.web.app/privacy.html"
-  const val DELETE_ACCOUNT_URL = "https://gen-lang-client-0424712555.web.app/delete-account.html"
+  const val PRIVACY_POLICY_URL = "https://tahamostafa305.github.io/Azan/privacy.html"
+  const val DELETE_ACCOUNT_URL = "https://tahamostafa305.github.io/Azan/delete-account.html"
   const val SUPPORT_EMAIL = "tahaquran.support@gmail.com"
 
   fun contactSupport(context: Context, isArabic: Boolean): Boolean {

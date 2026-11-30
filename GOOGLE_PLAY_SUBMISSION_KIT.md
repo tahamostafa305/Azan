@@ -33,8 +33,8 @@
 ```bash
 firebase deploy --only hosting
 ```
-* **رابط سياسة الخصوصية:** `https://gen-lang-client-0424712555.web.app/privacy.html`
-* **رابط طلب حذف الحساب:** `https://gen-lang-client-0424712555.web.app/delete-account.html`
+* **رابط سياسة الخصوصية:** `https://tahamostafa305.github.io/Azan/privacy.html`
+* **رابط طلب حذف الحساب:** `https://tahamostafa305.github.io/Azan/delete-account.html`
 
 > تأكد من فتح الرابطين في المتصفح والتأكد أنهما يعملان قبل إرسال التطبيق للمراجعة في Play Console.
 
