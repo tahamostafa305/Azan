@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_app_name">طه أذان</string>
+    <string name="complication_next_prayer_label">الصلاة القادمة</string>
+    <string name="complication_next_prayer_desc">يعرض اسم ووقت الصلاة القادمة على واجهة الساعة</string>
+    <string name="wear_sync_now">مزامنة</string>
+    <string name="wear_syncing">جارٍ المزامنة…</string>
+    <string name="wear_silence_azan">كتم الأذان</string>
+    <string name="wear_azan_ringing">الأذان يعمل الآن</string>
+    <string name="wear_no_schedule">افتح التطبيق على الهاتف للمزامنة</string>
+    <string name="wear_today_schedule">مواقيت اليوم</string>
+    <string name="wear_qibla_title">القبلة</string>
+    <string name="wear_qibla_aligned">باتجاه القبلة ✓</string>
+    <string name="wear_qibla_no_sensor">زاوية القبلة من الشمال</string>
+    <string name="wear_tasbeeh_reset">تصفير</string>
+    <string name="tile_next_prayer_label">الصلاة القادمة والتسبيح</string>
+    <string name="tile_next_prayer_desc">يعرض وقت الصلاة القادمة والعد التنازلي وروابط سريعة للمواقيت والتسبيح</string>
+    <string name="complication_preview_prayer">العصر</string>
+    <string name="complication_preview_short_time">3:42</string>
+    <string name="complication_preview_long_text">العصر • 3:42 م</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path
+        name="shared_schedules"
+        path="shared_schedules/" />
+    <cache-path
+        name="shared_cards"
+        path="shared_cards/" />
+    <external-files-path
+        name="backups"
+        path="backups/" />
+    <files-path
+        name="internal_backups"
+        path="backups/" />
+    <external-files-path
+        name="apk_updates"
+        path="Download/" />
+</paths>

@@ -1,0 +1,256 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Personalized worship profile, preferences summary, streaks, and unlocked achievements.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user."
+        },
+        "preferredMethod": {
+          "type": "string",
+          "description": "Selected prayer calculation method key."
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Current consecutive full-prayer streak in days."
+        },
+        "totalPrayersLogged": {
+          "type": "integer",
+          "description": "Cumulative count of daily Fard prayers logged."
+        },
+        "totalDhikrCount": {
+          "type": "integer",
+          "description": "Cumulative dhikr count logged across sessions."
+        },
+        "unlockedBadges": {
+          "type": "array",
+          "description": "List of unlocked achievement badge identifiers (max 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "preferredMethod", "streakDays", "totalPrayersLogged", "totalDhikrCount", "unlockedBadges", "createdAt"]
+    },
+    "WorshipLog": {
+      "title": "WorshipLog",
+      "description": "Daily worship progress log for the 5 Fard prayers, Sunnah prayers, dhikr, and Quran reading.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the log owner."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "ISO date key (YYYY-MM-DD)."
+        },
+        "fajrDone": {
+          "type": "boolean"
+        },
+        "dhuhrDone": {
+          "type": "boolean"
+        },
+        "asrDone": {
+          "type": "boolean"
+        },
+        "maghribDone": {
+          "type": "boolean"
+        },
+        "ishaDone": {
+          "type": "boolean"
+        },
+        "sunnahCount": {
+          "type": "integer"
+        },
+        "dhikrCount": {
+          "type": "integer"
+        },
+        "quranPages": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "dateKey", "fajrDone", "dhuhrDone", "asrDone", "maghribDone", "ishaDone", "sunnahCount", "dhikrCount", "quranPages", "createdAt"]
+    },
+    "CloudBackupSnapshot": {
+      "title": "CloudBackupSnapshot",
+      "description": "Owner-only encrypted cloud backup of app settings, worship summary, recent prayer logs, and Quran bookmarks.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the backup owner."
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "description": "Backup schema version number."
+        },
+        "deviceLabel": {
+          "type": "string",
+          "description": "Device label that produced this snapshot."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Serialized map of app preferences."
+        },
+        "worshipSummary": {
+          "type": "object",
+          "description": "Summary metrics of streaks, prayers, dhikr, and Quran position."
+        },
+        "recentPrayerLogs": {
+          "type": "array",
+          "description": "Up to 100 recent daily prayer check-in log maps."
+        },
+        "recentDhikrSessions": {
+          "type": "array",
+          "description": "Up to 100 recent dhikr session maps."
+        },
+        "quranBookmarks": {
+          "type": "array",
+          "description": "Up to 150 saved Quran Surah/Ayah bookmark maps."
+        },
+        "customTasbihPresets": {
+          "type": "array",
+          "description": "Up to 50 custom Tasbeeh phrase preset maps."
+        },
+        "ayahNotes": {
+          "type": "array",
+          "description": "Up to 200 user-authored Quran Ayah reflection note maps."
+        },
+        "personalDuas": {
+          "type": "array",
+          "description": "Up to 150 user-authored personal Dua maps."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when snapshot was first created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when snapshot was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "schemaVersion",
+        "deviceLabel",
+        "settings",
+        "worshipSummary",
+        "recentPrayerLogs",
+        "recentDhikrSessions",
+        "quranBookmarks",
+        "customTasbihPresets",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KhatmahRoom": {
+      "title": "KhatmahRoom",
+      "description": "Shared collaborative Group Khatmah room allowing signed-in participants to claim and complete the 30 Juz of the Quran in real time.",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "description": "Unique 6-to-10 uppercase alphanumeric room invite code."
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable Khatmah group title (1-80 characters)."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the room creator."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Display name of the room creator."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Firebase Auth UIDs of room participants (1-50 members, always includes ownerId)."
+        },
+        "juzStatuses": {
+          "type": "object",
+          "description": "Map of Juz number ('1'..'30') to slot status map (status, uid, name, updatedAtMillis)."
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Number of completed Juz out of 30."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when room was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when room was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "roomCode",
+        "title",
+        "ownerId",
+        "ownerName",
+        "memberUids",
+        "juzStatuses",
+        "completedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private owner-only user worship profile and achievement badges."
+    },
+    "/users/{userId}/worship_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/WorshipLog"
+      },
+      "description": "Private owner-only per-day worship progress check-ins for a user."
+    },
+    "/users/{userId}/cloud_backups/{backupId}": {
+      "schema": {
+        "$ref": "#/entities/CloudBackupSnapshot"
+      },
+      "description": "Private owner-only cloud backup snapshots of settings, prayer logs, and Quran bookmarks."
+    },
+    "/khatmah_rooms/{roomCode}": {
+      "schema": {
+        "$ref": "#/entities/KhatmahRoom"
+      },
+      "description": "Authenticated collaborative 30-Juz Group Khatmah rooms accessed by invite code or member list query."
+    }
+  }
+}

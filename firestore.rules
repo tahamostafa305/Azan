@@ -1,0 +1,357 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny — blocks all unauthenticated and public access)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // 3. Validation Helpers
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.preferredMethod is string && data.preferredMethod.size() >= 2 && data.preferredMethod.size() <= 40 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 100000 &&
+             data.totalPrayersLogged is int && data.totalPrayersLogged >= 0 && data.totalPrayersLogged <= 1000000 &&
+             data.totalDhikrCount is int && data.totalDhikrCount >= 0 && data.totalDhikrCount <= 100000000 &&
+             data.unlockedBadges is list && data.unlockedBadges.size() <= 20 &&
+             (data.unlockedBadges.size() == 0 || data.unlockedBadges[0] is string) &&
+             (!('updatedAt' in data) || isValidTimestamp(data.updatedAt));
+    }
+
+    function isValidWorshipLog(data, logId) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.dateKey is string && data.dateKey == logId && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.fajrDone is bool &&
+             data.dhuhrDone is bool &&
+             data.asrDone is bool &&
+             data.maghribDone is bool &&
+             data.ishaDone is bool &&
+             data.sunnahCount is int && data.sunnahCount >= 0 && data.sunnahCount <= 50 &&
+             data.dhikrCount is int && data.dhikrCount >= 0 && data.dhikrCount <= 100000 &&
+             data.quranPages is int && data.quranPages >= 0 && data.quranPages <= 604 &&
+             (!('updatedAt' in data) || isValidTimestamp(data.updatedAt));
+    }
+
+    function isValidCloudBackup(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 100 &&
+             data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 80 &&
+             data.settings is map && data.settings.size() <= 40 &&
+             data.worshipSummary is map && data.worshipSummary.size() <= 30 &&
+             data.recentPrayerLogs is list && data.recentPrayerLogs.size() <= 100 &&
+             (data.recentPrayerLogs.size() == 0 || data.recentPrayerLogs[0] is map) &&
+             data.recentDhikrSessions is list && data.recentDhikrSessions.size() <= 100 &&
+             (data.recentDhikrSessions.size() == 0 || data.recentDhikrSessions[0] is map) &&
+             data.quranBookmarks is list && data.quranBookmarks.size() <= 150 &&
+             (data.quranBookmarks.size() == 0 || data.quranBookmarks[0] is map) &&
+             data.customTasbihPresets is list && data.customTasbihPresets.size() <= 50 &&
+             (data.customTasbihPresets.size() == 0 || data.customTasbihPresets[0] is map) &&
+             (!('ayahNotes' in data) || (data.ayahNotes is list && data.ayahNotes.size() <= 200 && (data.ayahNotes.size() == 0 || data.ayahNotes[0] is map))) &&
+             (!('personalDuas' in data) || (data.personalDuas is list && data.personalDuas.size() <= 150 && (data.personalDuas.size() == 0 || data.personalDuas[0] is map))) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 4. User Profile Collection (Strictly Owner-Only: request.auth != null && request.auth.uid == userId)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredMethod', 'streakDays', 'totalPrayersLogged', 'totalDhikrCount', 'unlockedBadges', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'preferredMethod', 'streakDays', 'totalPrayersLogged', 'totalDhikrCount', 'unlockedBadges', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredMethod', 'streakDays', 'totalPrayersLogged', 'totalDhikrCount', 'unlockedBadges', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // 5. Daily Worship Logs Subcollection (Strictly Owner-Only)
+      match /worship_logs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(logId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'dateKey', 'fajrDone', 'dhuhrDone', 'asrDone', 'maghribDone', 'ishaDone', 'sunnahCount', 'dhikrCount', 'quranPages', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dateKey', 'fajrDone', 'dhuhrDone', 'asrDone', 'maghribDone', 'ishaDone', 'sunnahCount', 'dhikrCount', 'quranPages', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidWorshipLog(incoming(), logId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(logId) &&
+                         isOwner(userId) &&
+                         isValidWorshipLog(incoming(), logId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['fajrDone', 'dhuhrDone', 'asrDone', 'maghribDone', 'ishaDone', 'sunnahCount', 'dhikrCount', 'quranPages', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+      }
+
+      // 6. Cloud Backups Subcollection (Strictly Owner-Only, single 'latest' snapshot document)
+      match /cloud_backups/{backupId} {
+        allow get: if isValidId(userId) && backupId == 'latest' && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         backupId == 'latest' &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'schemaVersion', 'deviceLabel', 'settings',
+                           'worshipSummary', 'recentPrayerLogs', 'recentDhikrSessions',
+                           'quranBookmarks', 'customTasbihPresets', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'schemaVersion', 'deviceLabel', 'settings',
+                           'worshipSummary', 'recentPrayerLogs', 'recentDhikrSessions',
+                           'quranBookmarks', 'customTasbihPresets', 'ayahNotes', 'personalDuas',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCloudBackup(incoming());
+
+        allow update: if isValidId(userId) &&
+                         backupId == 'latest' &&
+                         isOwner(userId) &&
+                         isValidCloudBackup(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'schemaVersion', 'deviceLabel', 'settings', 'worshipSummary',
+                           'recentPrayerLogs', 'recentDhikrSessions', 'quranBookmarks',
+                           'customTasbihPresets', 'ayahNotes', 'personalDuas', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(userId) && backupId == 'latest' && isOwner(userId);
+      }
+    }
+
+    // 7. Collaborative Group Khatmah Rooms (Authenticated participants + strict invite code)
+    function isValidRoomCode(code) {
+      return code is string && code.matches('^[A-Z0-9]{8,10}$');
+    }
+
+    function isValidJuzKeySet(juzMap) {
+      return juzMap.keys().hasOnly([
+        '1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
+        '11', '12', '13', '14', '15', '16', '17', '18', '19', '20',
+        '21', '22', '23', '24', '25', '26', '27', '28', '29', '30'
+      ]);
+    }
+
+    function isValidJuzEntry(entry) {
+      return entry is map &&
+             entry.keys().size() == 4 &&
+             entry.keys().hasOnly(['status', 'uid', 'name', 'updatedAtMillis']) &&
+             entry.status in ['CLAIMED', 'COMPLETED'] &&
+             entry.uid is string && entry.uid.size() >= 1 && entry.uid.size() <= 128 &&
+             entry.name is string && entry.name.size() >= 1 && entry.name.size() <= 60 &&
+             entry.updatedAtMillis is int && entry.updatedAtMillis >= 0;
+    }
+
+    function isJuzSlotAllowedForMember(oldMap, newMap, diffKeys, k) {
+      return !(k in diffKeys) || (
+        (!(k in oldMap) || !('uid' in oldMap[k]) || oldMap[k].uid == '' || oldMap[k].uid == request.auth.uid) &&
+        (!(k in newMap) || (
+          request.auth.uid in incoming().memberUids &&
+          isValidJuzEntry(newMap[k]) &&
+          newMap[k].uid == request.auth.uid
+        ))
+      );
+    }
+
+    function isJuzPairAllowedForMember(oldMap, newMap, diffKeys, a, b) {
+      return isJuzSlotAllowedForMember(oldMap, newMap, diffKeys, a) &&
+             isJuzSlotAllowedForMember(oldMap, newMap, diffKeys, b);
+    }
+
+    function isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, keys) {
+      return !diffKeys.hasAny(keys) || (
+        isJuzPairAllowedForMember(oldMap, newMap, diffKeys, keys[0], keys[1]) &&
+        isJuzPairAllowedForMember(oldMap, newMap, diffKeys, keys[2], keys[3])
+      );
+    }
+
+    function isJuzHalf1AllowedForMember(oldMap, newMap, diffKeys) {
+      return !diffKeys.hasAny(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15']) || (
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['1', '2', '3', '4']) &&
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['5', '6', '7', '8']) &&
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['9', '10', '11', '12']) &&
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['13', '14', '15', '15'])
+      );
+    }
+
+    function isJuzHalf2AllowedForMember(oldMap, newMap, diffKeys) {
+      return !diffKeys.hasAny(['16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30']) || (
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['16', '17', '18', '19']) &&
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['20', '21', '22', '23']) &&
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['24', '25', '26', '27']) &&
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['28', '29', '30', '30'])
+      );
+    }
+
+    function isValidNonOwnerJuzUpdate(oldMap, newMap) {
+      let diffKeys = newMap.diff(oldMap).affectedKeys();
+      return diffKeys.size() == 0 || (
+        isJuzHalf1AllowedForMember(oldMap, newMap, diffKeys) &&
+        isJuzHalf2AllowedForMember(oldMap, newMap, diffKeys)
+      );
+    }
+
+    function isJuzSlotAllowedForOwner(newMap, diffKeys, k) {
+      return !(k in diffKeys) || !(k in newMap) || isValidJuzEntry(newMap[k]);
+    }
+
+    function isOwnerJuzQuadAllowed(newMap, diffKeys, keys) {
+      return !diffKeys.hasAny(keys) || (
+        isJuzSlotAllowedForOwner(newMap, diffKeys, keys[0]) &&
+        isJuzSlotAllowedForOwner(newMap, diffKeys, keys[1]) &&
+        isJuzSlotAllowedForOwner(newMap, diffKeys, keys[2]) &&
+        isJuzSlotAllowedForOwner(newMap, diffKeys, keys[3])
+      );
+    }
+
+    function isOwnerJuzHalf1Allowed(newMap, diffKeys) {
+      return !diffKeys.hasAny(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15']) || (
+        isOwnerJuzQuadAllowed(newMap, diffKeys, ['1', '2', '3', '4']) &&
+        isOwnerJuzQuadAllowed(newMap, diffKeys, ['5', '6', '7', '8']) &&
+        isOwnerJuzQuadAllowed(newMap, diffKeys, ['9', '10', '11', '12']) &&
+        isOwnerJuzQuadAllowed(newMap, diffKeys, ['13', '14', '15', '15'])
+      );
+    }
+
+    function isOwnerJuzHalf2Allowed(newMap, diffKeys) {
+      return !diffKeys.hasAny(['16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30']) || (
+        isOwnerJuzQuadAllowed(newMap, diffKeys, ['16', '17', '18', '19']) &&
+        isOwnerJuzQuadAllowed(newMap, diffKeys, ['20', '21', '22', '23']) &&
+        isOwnerJuzQuadAllowed(newMap, diffKeys, ['24', '25', '26', '27']) &&
+        isOwnerJuzQuadAllowed(newMap, diffKeys, ['28', '29', '30', '30'])
+      );
+    }
+
+    function isValidOwnerJuzUpdate(oldMap, newMap) {
+      let diffKeys = newMap.diff(oldMap).affectedKeys();
+      return diffKeys.size() == 0 || (
+        isOwnerJuzHalf1Allowed(newMap, diffKeys) &&
+        isOwnerJuzHalf2Allowed(newMap, diffKeys)
+      );
+    }
+
+    function isValidNonOwnerMemberUpdate(oldMembers, newMembers) {
+      return (oldMembers == newMembers && request.auth.uid in oldMembers) ||
+             // Self-join: append only request.auth.uid without removing any existing member
+             (!(request.auth.uid in oldMembers) &&
+              request.auth.uid in newMembers &&
+              oldMembers.size() < 50 &&
+              newMembers.size() == oldMembers.size() + 1 &&
+              oldMembers.toSet().difference(newMembers.toSet()).size() == 0 &&
+              newMembers.toSet().difference(oldMembers.toSet()).hasOnly([request.auth.uid]) &&
+              newMembers.toSet().size() == oldMembers.toSet().size() + 1) ||
+             // Self-leave: remove only request.auth.uid without removing or adding any other member
+             (request.auth.uid in oldMembers &&
+              !(request.auth.uid in newMembers) &&
+              newMembers.size() == oldMembers.size() - 1 &&
+              newMembers.toSet().difference(oldMembers.toSet()).size() == 0 &&
+              oldMembers.toSet().difference(newMembers.toSet()).hasOnly([request.auth.uid]) &&
+              newMembers.toSet().size() == oldMembers.toSet().size() - 1);
+    }
+
+    function isValidKhatmahRoom(data, roomCode) {
+      return data.roomCode is string && data.roomCode == roomCode && isValidRoomCode(roomCode) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 60 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 50 &&
+             data.memberUids.toSet().size() == data.memberUids.size() &&
+             data.memberUids[0] is string &&
+             data.memberUids[data.memberUids.size() - 1] is string &&
+             data.ownerId in data.memberUids &&
+             data.juzStatuses is map && data.juzStatuses.size() <= 30 &&
+             isValidJuzKeySet(data.juzStatuses) &&
+             data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 30 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /khatmah_rooms/{roomCode} {
+      allow get: if isValidRoomCode(roomCode) && isSignedIn();
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isValidRoomCode(roomCode) &&
+                       isSignedIn() &&
+                       incoming().keys().hasAll([
+                         'roomCode', 'title', 'ownerId', 'ownerName',
+                         'memberUids', 'juzStatuses', 'completedCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'roomCode', 'title', 'ownerId', 'ownerName',
+                         'memberUids', 'juzStatuses', 'completedCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().memberUids == [request.auth.uid] &&
+                       isValidKhatmahRoom(incoming(), roomCode) &&
+                       isValidNonOwnerJuzUpdate({}, incoming().juzStatuses);
+
+      allow update: if isValidRoomCode(roomCode) &&
+                       isSignedIn() &&
+                       isValidKhatmahRoom(incoming(), roomCode) &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().ownerId in incoming().memberUids &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'memberUids', 'juzStatuses', 'completedCount', 'updatedAt'
+                       ]) &&
+                       (
+                         existing().ownerId == request.auth.uid
+                           ? isValidOwnerJuzUpdate(existing().juzStatuses, incoming().juzStatuses)
+                           : (
+                               !('title' in incoming().diff(existing()).affectedKeys()) &&
+                               isValidNonOwnerMemberUpdate(existing().memberUids, incoming().memberUids) &&
+                               isValidNonOwnerJuzUpdate(existing().juzStatuses, incoming().juzStatuses)
+                             )
+                       );
+
+      allow delete: if isValidRoomCode(roomCode) &&
+                       isSignedIn() &&
+                       existing().ownerId == request.auth.uid;
+    }
+  }
+}

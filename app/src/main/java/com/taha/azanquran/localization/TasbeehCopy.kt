@@ -1,0 +1,205 @@
+package com.taha.azanquran.localization
+
+import com.taha.azanquran.domain.model.AppLanguage
+
+data class TasbeehScreenCopy(
+  val title: String,
+  val subtitle: String,
+  val quickChipLabel: String,
+  val audioFeedbackTitle: String,
+  val audioOnSummary: String,
+  val audioOffSummary: String,
+  val activeDhikrLabel: String,
+  val tapRingHint: String,
+  val goalReachedBadge: String,
+  val cycleLabel: String,
+  val dailyGoalsHeader: String,
+  val resetActiveLabel: String,
+  val completeCycleButtonLabel: String,
+  val totalTodayLabel: String,
+  val remainingPattern: (Int) -> String,
+)
+
+object TasbeehCopy {
+  fun forLanguage(language: AppLanguage): TasbeehScreenCopy = when (language) {
+    AppLanguage.AR -> TasbeehScreenCopy(
+      title = "المسبحة الإلكترونية",
+      subtitle = "سبّح بسهولة وتابع أهداف الأذكار اليومية بالصوت أو الوضع الصامت.",
+      quickChipLabel = "المسبحة",
+      audioFeedbackTitle = "التنبيه الصوتي للتسبيح",
+      audioOnSummary = "صوت نقرة عند كل تسبيحة ونغمة عند إتمام الهدف",
+      audioOffSummary = "وضع صامت (اهتزاز فقط بدون صوت)",
+      activeDhikrLabel = "الذكر النشط",
+      tapRingHint = "اضغط على الدائرة للتسبيح",
+      goalReachedBadge = "اكتمل الهدف اليومي",
+      cycleLabel = "الدورة",
+      dailyGoalsHeader = "أهداف الأذكار اليومية",
+      resetActiveLabel = "تصفير الذكر",
+      completeCycleButtonLabel = "+33",
+      totalTodayLabel = "إجمالي تسبيح اليوم",
+      remainingPattern = { remaining -> "متبقي $remaining لإتمام الهدف" },
+    )
+
+    AppLanguage.UR -> TasbeehScreenCopy(
+      title = "ڈیجیٹل تسبیح",
+      subtitle = "آسان ٹیپ کاؤنٹر کے ساتھ روزانہ اذکار کے اہداف مکمل کریں۔",
+      quickChipLabel = "تسبیح",
+      audioFeedbackTitle = "تسبیح آواز فیڈبیک",
+      audioOnSummary = "ہر ٹیپ پر ہلکی آواز اور ہدف مکمل ہونے پر گھنٹی",
+      audioOffSummary = "خاموش موڈ (صرف وائبریشن)",
+      activeDhikrLabel = "موجودہ ذکر",
+      tapRingHint = "تسبیح گننے کے لیے دائرے پر ٹیپ کریں",
+      goalReachedBadge = "روزانہ کا ہدف مکمل",
+      cycleLabel = "چکر",
+      dailyGoalsHeader = "روزانہ اذکار کے اہداف",
+      resetActiveLabel = "ری سیٹ کریں",
+      completeCycleButtonLabel = "+33",
+      totalTodayLabel = "آج کی کل تسبیح",
+      remainingPattern = { remaining -> "ہدف میں $remaining باقی" },
+    )
+
+    AppLanguage.TR -> TasbeehScreenCopy(
+      title = "Dijital Tesbih",
+      subtitle = "Dokunmatik sayaç ve sesli geri bildirim ile günlük zikir hedeflerinizi takip edin.",
+      quickChipLabel = "Tesbih",
+      audioFeedbackTitle = "Sesli Geri Bildirim",
+      audioOnSummary = "Her dokunuşta tık sesi ve hedef tamamlandığında zil",
+      audioOffSummary = "Sessiz mod (yalnızca titreşim)",
+      activeDhikrLabel = "Aktif Zikir",
+      tapRingHint = "Saymak için halkaya dokunun",
+      goalReachedBadge = "Günlük Hedef Tamamlandı",
+      cycleLabel = "Tur",
+      dailyGoalsHeader = "Günlük Zikir Hedefleri",
+      resetActiveLabel = "Sıfırla",
+      completeCycleButtonLabel = "+33",
+      totalTodayLabel = "Bugünkü Toplam Zikir",
+      remainingPattern = { remaining -> "Hedefe $remaining kaldı" },
+    )
+
+    AppLanguage.ID -> TasbeehScreenCopy(
+      title = "Tasbih Digital",
+      subtitle = "Hitung dzikir dengan satu ketukan dan pantau target harian Anda.",
+      quickChipLabel = "Tasbih",
+      audioFeedbackTitle = "Umpan Balik Suara",
+      audioOnSummary = "Bunyi klik setiap ketukan dan nada saat target tercapai",
+      audioOffSummary = "Mode senyap (getar saja)",
+      activeDhikrLabel = "Dzikir Aktif",
+      tapRingHint = "Ketuk lingkaran untuk menghitung",
+      goalReachedBadge = "Target Harian Tercapai",
+      cycleLabel = "Putaran",
+      dailyGoalsHeader = "Target Dzikir Harian",
+      resetActiveLabel = "Reset Aktif",
+      completeCycleButtonLabel = "+33",
+      totalTodayLabel = "Total Dzikir Hari Ini",
+      remainingPattern = { remaining -> "$remaining lagi menuju target" },
+    )
+
+    AppLanguage.FR -> TasbeehScreenCopy(
+      title = "Tasbih Numérique",
+      subtitle = "Comptez facilement vos dhikrs et suivez vos objectifs quotidiens.",
+      quickChipLabel = "Tasbih",
+      audioFeedbackTitle = "Retour Audio",
+      audioOnSummary = "Clic à chaque touche et carillon lorsque l'objectif est atteint",
+      audioOffSummary = "Mode silencieux (vibration uniquement)",
+      activeDhikrLabel = "Dhikr Actif",
+      tapRingHint = "Appuyez sur l'anneau pour compter",
+      goalReachedBadge = "Objectif Quotidien Atteint",
+      cycleLabel = "Cycle",
+      dailyGoalsHeader = "Objectifs Quotidiens de Dhikr",
+      resetActiveLabel = "Réinitialiser",
+      completeCycleButtonLabel = "+33",
+      totalTodayLabel = "Total du Jour",
+      remainingPattern = { remaining -> "Plus que $remaining avant l'objectif" },
+    )
+
+    AppLanguage.MS -> TasbeehScreenCopy(
+      title = "Tasbih Digital",
+      subtitle = "Kira zikir dengan mudah dan pantau sasaran harian anda.",
+      quickChipLabel = "Tasbih",
+      audioFeedbackTitle = "Maklum Balas Audio",
+      audioOnSummary = "Bunyi klik setiap ketikan dan nada apabila sasaran tercapai",
+      audioOffSummary = "Mod senyap (getaran sahaja)",
+      activeDhikrLabel = "Zikir Aktif",
+      tapRingHint = "Ketik bulatan untuk mengira",
+      goalReachedBadge = "Sasaran Harian Tercapai",
+      cycleLabel = "Pusingan",
+      dailyGoalsHeader = "Sasaran Zikir Harian",
+      resetActiveLabel = "Set Semula",
+      completeCycleButtonLabel = "+33",
+      totalTodayLabel = "Jumlah Zikir Hari Ini",
+      remainingPattern = { remaining -> "$remaining lagi untuk capai sasaran" },
+    )
+
+    AppLanguage.BN -> TasbeehScreenCopy(
+      title = "ডিজিটাল তাসবীহ",
+      subtitle = "সহজেই ট্যাপ করে যিকির গণনা করুন ও দৈনিক লক্ষ্য অনুসরণ করুন।",
+      quickChipLabel = "তাসবীহ",
+      audioFeedbackTitle = "অডিও ফিডব্যাক",
+      audioOnSummary = "প্রতি ট্যাপে হালকা শব্দ ও লক্ষ্য পূর্ণ হলে ঘণ্টি",
+      audioOffSummary = "নীরব মোড (শুধু ভাইব্রেশন)",
+      activeDhikrLabel = "চলমান যিকির",
+      tapRingHint = "গণনা করতে বৃত্তে ট্যাপ করুন",
+      goalReachedBadge = "দৈনিক লক্ষ্য পূর্ণ হয়েছে",
+      cycleLabel = "চক্র",
+      dailyGoalsHeader = "দৈনিক যিকিরের লক্ষ্য",
+      resetActiveLabel = "রিসেট",
+      completeCycleButtonLabel = "+33",
+      totalTodayLabel = "আজকের মোট তাসবীহ",
+      remainingPattern = { remaining -> "লক্ষ্য পূরণে আর $remaining বাকি" },
+    )
+
+    AppLanguage.DE -> TasbeehScreenCopy(
+      title = "Digitales Tasbih",
+      subtitle = "Zählen Sie Ihre täglichen Adhkar mühelos per Fingertipp.",
+      quickChipLabel = "Tasbih",
+      audioFeedbackTitle = "Audio-Feedback",
+      audioOnSummary = "Dezenter Klickton beim Tippen und Klang bei Zielerreichung",
+      audioOffSummary = "Lautlos (nur Vibration)",
+      activeDhikrLabel = "Aktiver Dhikr",
+      tapRingHint = "Zum Zählen auf den Ring tippen",
+      goalReachedBadge = "Tagesziel erreicht",
+      cycleLabel = "Zyklus",
+      dailyGoalsHeader = "Tägliche Dhikr-Ziele",
+      resetActiveLabel = "Zurücksetzen",
+      completeCycleButtonLabel = "+33",
+      totalTodayLabel = "Heutiges Gesamt-Dhikr",
+      remainingPattern = { remaining -> "Noch $remaining bis zum Ziel" },
+    )
+
+    AppLanguage.ES -> TasbeehScreenCopy(
+      title = "Tasbih Digital",
+      subtitle = "Cuenta tus dhikrs fácilmente y sigue tus objetivos diarios.",
+      quickChipLabel = "Tasbih",
+      audioFeedbackTitle = "Sonido de Respuesta",
+      audioOnSummary = "Clic suave en cada toque y tono al completar la meta",
+      audioOffSummary = "Silenciado (solo vibración)",
+      activeDhikrLabel = "Dhikr Activo",
+      tapRingHint = "Toca el anillo para contar",
+      goalReachedBadge = "Meta Diaria Alcanzada",
+      cycleLabel = "Ciclo",
+      dailyGoalsHeader = "Metas Diarias de Dhikr",
+      resetActiveLabel = "Reiniciar",
+      completeCycleButtonLabel = "+33",
+      totalTodayLabel = "Total de Dhikr Hoy",
+      remainingPattern = { remaining -> "Faltan $remaining para la meta" },
+    )
+
+    AppLanguage.EN -> TasbeehScreenCopy(
+      title = "Digital Tasbeeh",
+      subtitle = "Tap effortlessly to glorify Allah and track your daily dhikr goals.",
+      quickChipLabel = "Tasbeeh",
+      audioFeedbackTitle = "Audio Feedback",
+      audioOnSummary = "Subtle tap click & chime when a daily goal is reached",
+      audioOffSummary = "Muted (haptic feedback only)",
+      activeDhikrLabel = "Active Dhikr",
+      tapRingHint = "Tap anywhere on the Tasbeeh ring",
+      goalReachedBadge = "Daily Goal Reached",
+      cycleLabel = "Cycle",
+      dailyGoalsHeader = "Daily Dhikr Goals",
+      resetActiveLabel = "Reset Active",
+      completeCycleButtonLabel = "+33",
+      totalTodayLabel = "Today's Total Dhikr",
+      remainingPattern = { remaining -> "$remaining remaining to reach goal" },
+    )
+  }
+}

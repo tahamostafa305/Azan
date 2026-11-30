@@ -1,0 +1,1637 @@
+package com.taha.azanquran.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.FolderZip
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Watch
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.taha.azanquran.data.local.BackupRepository
+import com.taha.azanquran.data.local.UserAppSettings
+import com.taha.azanquran.domain.dhikr.PeriodicReminderMode
+import com.taha.azanquran.domain.model.AppLanguage
+import com.taha.azanquran.domain.model.AsrJuristic
+import com.taha.azanquran.domain.model.CalculationMethod
+import com.taha.azanquran.domain.model.HighLatitudeRuleOption
+import com.taha.azanquran.domain.model.PrayerName
+import com.taha.azanquran.domain.model.QuranReciter
+import com.taha.azanquran.domain.model.ThemeMode
+import com.taha.azanquran.domain.model.ThemePalette
+import com.taha.azanquran.localization.LocalAppStrings
+import com.taha.azanquran.BuildConfig
+import com.taha.azanquran.notifications.AutoSilentDndManager
+import com.taha.azanquran.notifications.DeviceCompatibilityHelper
+import com.taha.azanquran.notifications.FloatingAthkarService
+import com.taha.azanquran.notifications.MonthlyScheduleShareHelper
+import com.taha.azanquran.ui.components.PeriodicReminderSettingsCard
+import com.taha.azanquran.ui.components.SmartwatchBridgeSheet
+import com.taha.azanquran.ui.theme.paletteAccentsFor
+import com.taha.azanquran.update.PlayUpdateState
+import com.taha.azanquran.widget.WidgetStyleHelper
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(
+  settings: UserAppSettings,
+  onBack: () -> Unit,
+  onOpenLanguageDialog: () -> Unit,
+  onThemeChange: (ThemeMode) -> Unit,
+  onThemePaletteChange: (ThemePalette) -> Unit = {},
+  onUse24HourChange: (Boolean) -> Unit,
+  onHijriDayAdjustmentChange: (Int) -> Unit,
+  onMethodChange: (CalculationMethod) -> Unit,
+  onAsrChange: (AsrJuristic) -> Unit,
+  onHighLatitudeRuleChange: (HighLatitudeRuleOption) -> Unit,
+  onSummerTimeChange: (Boolean) -> Unit,
+  onManualOffsetChange: (PrayerName, Int) -> Unit,
+  onFullScreenAzanChange: (Boolean) -> Unit,
+  onSmartFajrChallengeChange: (Boolean) -> Unit = {},
+  onOngoingCountdownChange: (Boolean) -> Unit,
+  onKhushuChange: (flip: Boolean, fadeIn: Boolean, autoSilent: Boolean, silentDurationMin: Int) -> Unit,
+  onPreReminder15mChange: (Boolean) -> Unit,
+  onIqamah15mChange: (Boolean) -> Unit,
+  onPreReminderVolumeChange: (Int) -> Unit = {},
+  onIqamahVolumeChange: (Int) -> Unit = {},
+  onUseFajrTathweebChange: (Boolean) -> Unit = {},
+  onCustomAzanUriChange: (String?) -> Unit,
+  onMorningAthkarChange: (Boolean, Int, Int) -> Unit,
+  onEveningAthkarChange: (Boolean, Int, Int) -> Unit,
+  onFridayKahfChange: (Boolean) -> Unit,
+  onTahajjudChange: (Boolean) -> Unit,
+  onDuhaReminderChange: (Boolean) -> Unit,
+  onSunnahFastingReminderChange: (Boolean) -> Unit,
+  onDailyInspirationChange: (Boolean) -> Unit,
+  onPeriodicReminderEnabledChange: (Boolean) -> Unit,
+  onPeriodicReminderModeChange: (PeriodicReminderMode) -> Unit,
+  onPeriodicReminderIntervalChange: (Int) -> Unit,
+  onPeriodicReminderReciterChange: (QuranReciter) -> Unit,
+  onTestPeriodicReminder: () -> Unit,
+  onOpenOptimizationGuide: () -> Unit,
+  onOpenAboutAndPrivacy: () -> Unit,
+  onNotifyStatus: (String) -> Unit,
+  playUpdateState: PlayUpdateState = PlayUpdateState.Idle,
+  onCheckPlayUpdates: () -> Unit = {},
+  onStartPlayUpdate: () -> Unit = {},
+  onCompletePlayUpdate: () -> Unit = {},
+  onAutoTravelLocationSyncChange: (Boolean) -> Unit = {},
+  onAnalyticsToggle: (Boolean) -> Unit = {},
+  onCrashlyticsToggle: (Boolean) -> Unit = {},
+  onGenerateSchedule: (() -> Unit)? = null,
+  onSyncWearOs: (() -> Unit)? = null,
+  onSmartwatchMirrorChange: (Boolean) -> Unit = {},
+  onSmartwatchForceAllChange: (Boolean) -> Unit = {},
+  onRamadanPreviewModeChange: (Boolean) -> Unit = {},
+  onRamadanImsakOffsetChange: (Int) -> Unit = {},
+) {
+  val context = LocalContext.current
+  val lifecycleOwner = LocalLifecycleOwner.current
+  val strings = LocalAppStrings.current
+  val scope = rememberCoroutineScope()
+  val isAr = settings.language == AppLanguage.AR || settings.language == AppLanguage.UR
+
+  val checkNotificationsReady: () -> Boolean = {
+    val runtimeOk = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+      androidx.core.content.ContextCompat.checkSelfPermission(
+        context,
+        android.Manifest.permission.POST_NOTIFICATIONS,
+      ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    } else {
+      true
+    }
+    runtimeOk && DeviceCompatibilityHelper.areNotificationsEnabled(context)
+  }
+
+  var isBatteryUnrestricted by remember {
+    mutableStateOf(DeviceCompatibilityHelper.isIgnoringBatteryOptimizations(context))
+  }
+  var canExactAlarms by remember {
+    mutableStateOf(DeviceCompatibilityHelper.canScheduleExactAlarms(context))
+  }
+  var areNotificationsEnabled by remember {
+    mutableStateOf(checkNotificationsReady())
+  }
+  var canFullScreenIntent by remember {
+    mutableStateOf(DeviceCompatibilityHelper.canUseFullScreenIntent(context))
+  }
+
+  DisposableEffect(lifecycleOwner, context) {
+    val observer = LifecycleEventObserver { _, event ->
+      if (event == Lifecycle.Event.ON_RESUME) {
+        isBatteryUnrestricted = DeviceCompatibilityHelper.isIgnoringBatteryOptimizations(context)
+        canExactAlarms = DeviceCompatibilityHelper.canScheduleExactAlarms(context)
+        areNotificationsEnabled = checkNotificationsReady()
+        canFullScreenIntent = DeviceCompatibilityHelper.canUseFullScreenIntent(context)
+      }
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+  }
+
+  val customAudioLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.OpenDocument()
+  ) { uri: Uri? ->
+    if (uri != null) {
+      runCatching {
+        context.contentResolver.takePersistableUriPermission(
+          uri,
+          Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        )
+      }
+      onCustomAzanUriChange(uri.toString())
+      onNotifyStatus(if (isAr) "تم اختيار ملف الأذان المخصص بنجاح" else "Custom Azan audio selected")
+    }
+  }
+
+  val exportBackupLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.CreateDocument("application/json")
+  ) { uri: Uri? ->
+    if (uri != null) {
+      scope.launch {
+        val result = BackupRepository(context).exportToJsonUri(uri)
+        onNotifyStatus(
+          if (result.isSuccess) {
+            if (isAr) "تم تصدير النسخة الاحتياطية بنجاح" else "Backup exported successfully"
+          } else {
+            if (isAr) "تعذر تصدير النسخة الاحتياطية" else "Failed to export backup"
+          }
+        )
+      }
+    }
+  }
+
+  val importBackupLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.OpenDocument()
+  ) { uri: Uri? ->
+    if (uri != null) {
+      scope.launch {
+        val result = BackupRepository(context).importFromUri(uri)
+        onNotifyStatus(
+          if (result.isSuccess) {
+            if (isAr) "تم استعادة البيانات بنجاح" else "Backup restored successfully"
+          } else {
+            if (isAr) "ملف النسخة الاحتياطية غير صالح" else "Invalid backup file"
+          }
+        )
+      }
+    }
+  }
+
+  val listState = rememberLazyListState()
+  val isScrolled by remember(listState) {
+    derivedStateOf { listState.canScrollBackward }
+  }
+  val showScrollToTop by remember(listState) {
+    derivedStateOf { listState.firstVisibleItemIndex > 1 }
+  }
+
+  Scaffold(
+    modifier = Modifier.testTag("settings_full_screen"),
+    topBar = {
+      Column {
+        TopAppBar(
+          title = {
+            Text(
+              text = strings.settingsTitle,
+              style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            )
+          },
+          navigationIcon = {
+            IconButton(
+              onClick = onBack,
+              modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .testTag("settings_back_button"),
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = if (isAr) "رجوع" else "Back",
+              )
+            }
+          },
+        )
+        if (isScrolled) {
+          HorizontalDivider(
+            thickness = 0.8.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+          )
+        }
+      }
+    },
+  ) { innerPadding ->
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(innerPadding),
+      contentAlignment = Alignment.TopCenter,
+    ) {
+      LazyColumn(
+        state = listState,
+        modifier = Modifier
+          .widthIn(max = 680.dp)
+          .fillMaxSize()
+          .testTag("settings_list"),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+      ) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && !canExactAlarms) {
+          item(key = "settings_exact_alarm_banner", contentType = "banner") {
+            ExactAlarmPermissionBannerCard(
+              language = settings.language,
+              onOpenExactAlarmSettings = { DeviceCompatibilityHelper.openExactAlarmSettings(context) },
+            )
+          }
+        }
+
+        // 1. Appearance, Language & Hijri Calendar
+        item(key = "sec_appearance", contentType = "settings_section") {
+          SettingsSectionCard(
+            title = if (isAr) "المظهر واللغة والتقويم الهجري" else "Appearance, Language & Hijri",
+            icon = Icons.Default.Palette,
+          ) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+              ThemeMode.entries.forEach { mode ->
+                FilterChip(
+                  selected = settings.themeMode == mode,
+                  onClick = { onThemeChange(mode) },
+                  label = {
+                    Text(
+                      when (mode) {
+                        ThemeMode.SYSTEM -> strings.systemTheme
+                        ThemeMode.LIGHT -> strings.lightMode
+                        ThemeMode.DARK -> strings.darkMode
+                      }
+                    )
+                  },
+                  modifier = Modifier.testTag("settings_theme_${mode.name.lowercase()}"),
+                )
+              }
+            }
+
+            Spacer(Modifier.height(4.dp))
+            Text(
+              text = if (isAr) "لوحة ألوان التطبيق (5 ثيمات)" else "Color Theme Palette (5 Themes)",
+              style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Column(
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+              modifier = Modifier
+                .fillMaxWidth()
+                .testTag("settings_palette_picker"),
+            ) {
+              ThemePalette.entries.forEach { palette ->
+                val isSelected = settings.themePalette == palette
+                val accents = remember(palette) { paletteAccentsFor(palette) }
+                Surface(
+                  shape = RoundedCornerShape(16.dp),
+                  color = if (isSelected) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                  } else {
+                    MaterialTheme.colorScheme.surfaceContainerLow
+                  },
+                  border = BorderStroke(
+                    width = if (isSelected) 2.dp else 1.dp,
+                    color = if (isSelected) {
+                      MaterialTheme.colorScheme.primary
+                    } else {
+                      MaterialTheme.colorScheme.outlineVariant
+                    },
+                  ),
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable { onThemePaletteChange(palette) }
+                    .minimumInteractiveComponentSize()
+                    .testTag("settings_palette_${palette.name.lowercase()}"),
+                ) {
+                  Row(
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                  ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+                      listOf(
+                        accents.previewPrimary,
+                        accents.previewSecondary,
+                        accents.previewAccent,
+                      ).forEach { swatchColor ->
+                        Box(
+                          modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(swatchColor)
+                            .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape),
+                        )
+                      }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                      Text(
+                        text = if (isAr) palette.titleAr else palette.titleEn,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                          fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                      )
+                      Text(
+                        text = if (isAr) palette.subtitleAr else palette.subtitleEn,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                      )
+                    }
+                    if (isSelected) {
+                      Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = if (isAr) "مختار" else "Selected",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
+                      )
+                    }
+                  }
+                }
+              }
+            }
+
+            Spacer(Modifier.height(4.dp))
+            Text(
+              text = if (isAr) "لون خلفية الويدجت على الشاشة الرئيسية" else "Home Widget Background Color",
+              style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            var selectedWidgetColor by remember { mutableStateOf(WidgetStyleHelper.getSavedWidgetColor(context)) }
+            val widgetColorOptions: List<Pair<String, Int?>> = remember(isAr) {
+              listOf(
+                (if (isAr) "الافتراضي" else "Default") to null,
+                (if (isAr) "أسود ليلي" else "OLED Black") to Color.Black.toArgb(),
+                (if (isAr) "كحلي ملكي" else "Royal Navy") to Color(0xFF0F172A).toArgb(),
+                (if (isAr) "زمردي داكن" else "Deep Emerald") to Color(0xFF064E3B).toArgb(),
+                (if (isAr) "بني تراثي" else "Heritage Umber") to Color(0xFF292018).toArgb(),
+                (if (isAr) "بنفسجي شروقي" else "Twilight Plum") to Color(0xFF2E1065).toArgb(),
+              )
+            }
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+              modifier = Modifier
+                .fillMaxWidth()
+                .testTag("settings_widget_color_picker"),
+            ) {
+              widgetColorOptions.forEachIndexed { idx, (label, argb) ->
+                val isSelected = selectedWidgetColor == argb
+                val previewSwatch = if (argb != null) Color(argb) else Color(0xFF0B3B2E)
+                FilterChip(
+                  selected = isSelected,
+                  onClick = {
+                    selectedWidgetColor = argb
+                    WidgetStyleHelper.setWidgetColor(context, argb)
+                    onNotifyStatus(
+                      if (isAr) "تم تحديث لون خلفية الويدجت: $label" else "Widget background updated: $label"
+                    )
+                  },
+                  leadingIcon = {
+                    Box(
+                      modifier = Modifier
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(previewSwatch)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                    )
+                  },
+                  label = { Text(label) },
+                  modifier = Modifier.testTag("settings_widget_color_$idx"),
+                )
+              }
+            }
+
+            OutlinedButton(
+              onClick = onOpenLanguageDialog,
+              modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .testTag("settings_language_button"),
+            ) {
+              Icon(Icons.Default.Language, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(Modifier.width(8.dp))
+              Text("${strings.languageLabel}: ${settings.language.nativeName}")
+            }
+
+            SettingsSwitchRow(
+              title = if (isAr) "نظام 24 ساعة" else "24-Hour Time Format",
+              checked = settings.use24Hour,
+              onCheckedChange = onUse24HourChange,
+              testTag = "settings_24h_switch",
+            )
+
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = if (isAr) "تعديل التاريخ الهجري (أيام)" else "Hijri Date Offset (days)",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+              )
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                  onClick = { onHijriDayAdjustmentChange((settings.hijriDayAdjustment - 1).coerceAtLeast(-2)) },
+                  modifier = Modifier.testTag("settings_hijri_dec"),
+                ) {
+                  Icon(Icons.Default.Remove, contentDescription = "Decrease Hijri offset")
+                }
+                Text(
+                  text = "${if (settings.hijriDayAdjustment > 0) "+" else ""}${settings.hijriDayAdjustment}",
+                  style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                )
+                IconButton(
+                  onClick = { onHijriDayAdjustmentChange((settings.hijriDayAdjustment + 1).coerceAtMost(2)) },
+                  modifier = Modifier.testTag("settings_hijri_inc"),
+                ) {
+                  Icon(Icons.Default.Add, contentDescription = "Increase Hijri offset")
+                }
+              }
+            }
+          }
+        }
+
+        // 2. Prayer Times Calculation
+        item(key = "sec_calculation", contentType = "settings_section") {
+          SettingsSectionCard(
+            title = if (isAr) "حساب مواقيت الصلاة" else "Prayer Times Calculation",
+            icon = Icons.Default.Tune,
+          ) {
+            Text(
+              text = strings.calculationMethod,
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.primary,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+              CalculationMethod.entries.forEach { method ->
+                FilterChip(
+                  selected = settings.calculationMethod == method,
+                  onClick = { onMethodChange(method) },
+                  label = { Text(method.localizedName(settings.language)) },
+                  modifier = Modifier.testTag("settings_method_${method.key.lowercase()}"),
+                )
+              }
+            }
+
+            HorizontalDivider()
+            Text(
+              text = if (isAr) "المذهب الفقهي لصلاة العصر" else "Asr Juristic Method",
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.primary,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              AsrJuristic.entries.forEach { asr ->
+                FilterChip(
+                  selected = settings.asrJuristic == asr,
+                  onClick = { onAsrChange(asr) },
+                  label = {
+                    Text(
+                      when (asr) {
+                        AsrJuristic.STANDARD -> if (isAr) "الجمهور (الشافعي/المالكي/الحنبلي)" else "Standard (Shafi'i / Maliki / Hanbali)"
+                        AsrJuristic.HANAFI -> if (isAr) "الحنفي" else "Hanafi"
+                      }
+                    )
+                  },
+                )
+              }
+            }
+
+            Text(
+              text = if (isAr) "قاعدة خطوط العرض العالية" else "High-Latitude Rule",
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.primary,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+              HighLatitudeRuleOption.entries.forEach { rule ->
+                FilterChip(
+                  selected = settings.highLatitudeRule == rule,
+                  onClick = { onHighLatitudeRuleChange(rule) },
+                  label = {
+                    Text(
+                      when (rule) {
+                        HighLatitudeRuleOption.MIDDLE_OF_THE_NIGHT -> if (isAr) "منتصف الليل" else "Middle of the Night"
+                        HighLatitudeRuleOption.SEVENTH_OF_THE_NIGHT -> if (isAr) "سُبع الليل" else "Seventh of the Night"
+                        HighLatitudeRuleOption.TWILIGHT_ANGLE -> if (isAr) "زاوية الشفق" else "Twilight Angle"
+                      }
+                    )
+                  },
+                )
+              }
+            }
+
+            SettingsSwitchRow(
+              title = strings.summerTimeLabel,
+              checked = settings.isSummerTimeActive,
+              onCheckedChange = onSummerTimeChange,
+              testTag = "settings_dst_switch",
+            )
+
+            SettingsSwitchRow(
+              title = if (isAr) "تحديث المدينة تلقائياً أثناء السفر" else "Auto-Update City When Traveling",
+              subtitle = if (isAr) {
+                "يستخدم الموقع المخزّن بالنظام دون إيقاظ GPS لتوفير البطارية وتعديل المواقيت عند الانتقال ≥ 25 كم"
+              } else {
+                "Zero-battery passive location check refreshes prayer times & regional method when moving ≥ 25 km"
+              },
+              checked = settings.autoTravelLocationSyncEnabled,
+              onCheckedChange = onAutoTravelLocationSyncChange,
+              testTag = "settings_auto_travel_sync_switch",
+            )
+
+            HorizontalDivider()
+            Text(
+              text = if (isAr) "تعديل الدقائق يدوياً لكل صلاة" else "Manual Prayer Time Adjustments (min)",
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.primary,
+            )
+            PrayerName.entries.filter { it.isFard }.forEach { prayer ->
+              val currentOffset = settings.manualOffsets[prayer] ?: 0
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Text(strings.prayerLabel(prayer), style = MaterialTheme.typography.bodyMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                  IconButton(onClick = { onManualOffsetChange(prayer, (currentOffset - 1).coerceAtLeast(-30)) }) {
+                    Icon(Icons.Default.Remove, contentDescription = "Decrease ${prayer.key}")
+                  }
+                  Text(
+                    text = "${if (currentOffset > 0) "+" else ""}$currentOffset",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                  )
+                  IconButton(onClick = { onManualOffsetChange(prayer, (currentOffset + 1).coerceAtMost(30)) }) {
+                    Icon(Icons.Default.Add, contentDescription = "Increase ${prayer.key}")
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // 3. Azan, Khushu & Custom Audio
+        item(key = "sec_azan_khushu", contentType = "settings_section") {
+          SettingsSectionCard(
+            title = if (isAr) "الأذان والخشوع والصوت المخصص" else "Azan, Khushu & Custom Audio",
+            icon = Icons.Default.NotificationsActive,
+          ) {
+            SettingsSwitchRow(
+              title = if (isAr) "شاشة الأذان الكاملة عند وقت الصلاة" else "Full-Screen Azan Alert",
+              subtitle = if (isAr) "تغلق تلقائياً بعد 5 دقائق لحماية البطارية" else "Auto-dismisses after 5 minutes to protect battery",
+              checked = settings.fullScreenAzanEnabled,
+              onCheckedChange = onFullScreenAzanChange,
+              testTag = "settings_fullscreen_azan_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "تحدي الاستيقاظ لصلاة الفجر" else "Smart Fajr Awakening Challenge",
+              subtitle = if (isAr) {
+                "يتطلب حل مسألة حسابية بسيطة أو قراءة ذكر الاستيقاظ قبل إيقاف أذان الفجر"
+              } else {
+                "Requires solving a quick math puzzle or reading wake-up dhikr before stopping Fajr Azan"
+              },
+              checked = settings.smartFajrChallengeEnabled,
+              onCheckedChange = onSmartFajrChallengeChange,
+              testTag = "settings_smart_fajr_challenge_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "إشعار العدّ التنازلي المستمر للصلاة القادمة" else "Persistent Next-Prayer Countdown",
+              checked = settings.ongoingCountdownEnabled,
+              onCheckedChange = onOngoingCountdownChange,
+              testTag = "settings_ongoing_countdown_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "اقلب الهاتف لكتم الأذان فوراً" else "Flip Phone Face-Down to Silence Azan",
+              subtitle = if (isAr) "يعمل بحساس الحركة أثناء شاشة الأذان" else "Uses live accelerometer during full-screen Azan",
+              checked = settings.flipToSilenceEnabled,
+              onCheckedChange = { flip ->
+                onKhushuChange(flip, settings.fadeInAzanEnabled, settings.autoSilentDuringPrayer, settings.silentDurationMinutes)
+              },
+              testTag = "settings_flip_silence_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "رفع صوت الأذان تدريجياً (Fade-In)" else "Gradual Azan Volume Fade-In",
+              checked = settings.fadeInAzanEnabled,
+              onCheckedChange = { fade ->
+                onKhushuChange(settings.flipToSilenceEnabled, fade, settings.autoSilentDuringPrayer, settings.silentDurationMinutes)
+              },
+              testTag = "settings_fade_in_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "صامت تلقائي أثناء الصلاة (${settings.silentDurationMinutes} د)" else "Auto-Silent During Prayer (${settings.silentDurationMinutes}m)",
+              checked = settings.autoSilentDuringPrayer,
+              onCheckedChange = { autoSilent ->
+                if (autoSilent && !AutoSilentDndManager.hasNotificationPolicyAccess(context)) {
+                  AutoSilentDndManager.openDndPolicySettings(context)
+                }
+                onKhushuChange(settings.flipToSilenceEnabled, settings.fadeInAzanEnabled, autoSilent, settings.silentDurationMinutes)
+              },
+              testTag = "settings_auto_silent_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "تنبيه قبل الأذان (${settings.preReminderMinutes} د)" else "Pre-Azan Alert (${settings.preReminderMinutes}m)",
+              checked = settings.preReminder15mEnabled,
+              onCheckedChange = onPreReminder15mChange,
+              testTag = "settings_pre_reminder_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "تنبيه الإقامة (حي على الصلاة)" else "Iqamah Alert",
+              checked = settings.iqamah15mEnabled,
+              onCheckedChange = onIqamah15mChange,
+              testTag = "settings_iqamah_switch",
+            )
+            com.taha.azanquran.ui.components.ReminderVolumeControlsCard(
+              language = settings.language,
+              preReminderVolumePercent = settings.preReminderVolumePercent,
+              iqamahVolumePercent = settings.iqamahVolumePercent,
+              useFajrTathweebPreAlert = settings.useFajrTathweebPreAlert,
+              onPreReminderVolumeChange = onPreReminderVolumeChange,
+              onIqamahVolumeChange = onIqamahVolumeChange,
+              onUseFajrTathweebChange = onUseFajrTathweebChange,
+            )
+
+            HorizontalDivider()
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              FilledTonalButton(
+                onClick = { customAudioLauncher.launch(arrayOf("audio/*")) },
+                modifier = Modifier
+                  .weight(1f)
+                  .minimumInteractiveComponentSize()
+                  .testTag("settings_pick_custom_azan_button"),
+              ) {
+                Icon(Icons.Default.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                  text = if (settings.customAzanUri != null) {
+                    if (isAr) "تغيير صوت الأذان المخصص" else "Change Custom Azan MP3"
+                  } else {
+                    if (isAr) "اختيار ملف أذان مخصص (MP3)" else "Pick Custom Azan MP3"
+                  },
+                )
+              }
+              if (settings.customAzanUri != null) {
+                IconButton(
+                  onClick = {
+                    onCustomAzanUriChange(null)
+                    onNotifyStatus(if (isAr) "تمت إزالة صوت الأذان المخصص" else "Custom Azan cleared")
+                  },
+                  modifier = Modifier.testTag("settings_clear_custom_azan_button"),
+                ) {
+                  Icon(Icons.Default.DeleteOutline, contentDescription = "Clear custom Azan")
+                }
+              }
+            }
+            HorizontalDivider()
+            com.taha.azanquran.ui.components.LockScreenAzanTestCard(
+              language = settings.language,
+              settings = settings,
+            )
+          }
+        }
+
+        // 3b. Azan Diagnostics («تشخيص الأذان»)
+        item(key = "sec_azan_diagnostics", contentType = "settings_section") {
+          AzanDiagnosticsSectionCard(
+            settings = settings,
+            strings = strings,
+            isAr = isAr,
+            canExactAlarms = canExactAlarms,
+            areNotificationsEnabled = areNotificationsEnabled,
+            isBatteryUnrestricted = isBatteryUnrestricted,
+            onOpenBatterySettings = { DeviceCompatibilityHelper.openBatteryOptimizationSettings(context) },
+            onOpenExactAlarmSettings = { DeviceCompatibilityHelper.openExactAlarmSettings(context) },
+            onOpenNotificationSettings = { DeviceCompatibilityHelper.openAppNotificationSettings(context) },
+          )
+        }
+
+        // 4. Athkar, Periodic Voice Reminders & Sunnah Seasons
+        item(key = "sec_reminders", contentType = "settings_section") {
+          SettingsSectionCard(
+            title = if (isAr) "الأذكار والسنن والتذكير الصوتي" else "Athkar, Sunnah & Voice Reminders",
+            icon = Icons.Default.NotificationsActive,
+          ) {
+            PeriodicReminderSettingsCard(
+              language = settings.language,
+              enabled = settings.periodicReminderEnabled,
+              mode = settings.periodicReminderMode,
+              intervalMinutes = settings.periodicReminderIntervalMinutes,
+              reciter = settings.periodicReminderReciter,
+              onEnabledChange = onPeriodicReminderEnabledChange,
+              onModeChange = onPeriodicReminderModeChange,
+              onIntervalMinutesChange = onPeriodicReminderIntervalChange,
+              onReciterChange = onPeriodicReminderReciterChange,
+              onTestNow = onTestPeriodicReminder,
+            )
+
+            SettingsSwitchRow(
+              title = if (isAr) "تذكير أذكار الصباح (${settings.morningAthkarHour}:${settings.morningAthkarMinute.toString().padStart(2, '0')})" else "Morning Athkar Reminder",
+              checked = settings.morningAthkarEnabled,
+              onCheckedChange = { onMorningAthkarChange(it, settings.morningAthkarHour, settings.morningAthkarMinute) },
+              testTag = "settings_morning_athkar_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "تذكير أذكار المساء (${settings.eveningAthkarHour}:${settings.eveningAthkarMinute.toString().padStart(2, '0')})" else "Evening Athkar Reminder",
+              checked = settings.eveningAthkarEnabled,
+              onCheckedChange = { onEveningAthkarChange(it, settings.eveningAthkarHour, settings.eveningAthkarMinute) },
+              testTag = "settings_evening_athkar_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "تذكير سورة الكهف يوم الجمعة" else "Friday Surah Al-Kahf Reminder",
+              checked = settings.fridayKahfReminderEnabled,
+              onCheckedChange = onFridayKahfChange,
+              testTag = "settings_kahf_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "تذكير الثلث الأخير والتهجد" else "Last Third & Tahajjud Reminder",
+              checked = settings.tahajjudReminderEnabled,
+              onCheckedChange = onTahajjudChange,
+              testTag = "settings_tahajjud_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "تذكير صلاة الضحى (بعد الشروق بـ 25 دقيقة)" else "Duha Prayer Reminder (25m after Sunrise)",
+              checked = settings.duhaReminderEnabled,
+              onCheckedChange = onDuhaReminderChange,
+              testTag = "settings_duha_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "تذكير ليلة صيام السنة (الإثنين والخميس والأيام البيض وعرفة وعاشوراء)" else "Sunnah Fasting Eve Reminder (Mon/Thu, White Days, Arafah, Ashura)",
+              checked = settings.sunnahFastingReminderEnabled,
+              onCheckedChange = onSunnahFastingReminderChange,
+              testTag = "settings_sunnah_fasting_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "آية وحديث اليوم (تذكير صباحي)" else "Daily Inspiration Reminder",
+              checked = settings.dailyInspirationEnabled,
+              onCheckedChange = onDailyInspirationChange,
+              testTag = "settings_daily_inspiration_switch",
+            )
+            HorizontalDivider()
+            SettingsSwitchRow(
+              title = if (isAr) "معاينة وضع رمضان والإمساكية" else "Ramadan Mode Preview",
+              subtitle = if (isAr) {
+                "يفعّل بطاقة رمضان تلقائياً في الشهر التاسع الهجري، أو شغّله هنا للمعاينة"
+              } else {
+                "Activates automatically during Hijri month 9, or enable here to preview anytime"
+              },
+              checked = settings.ramadanPreviewModeEnabled,
+              onCheckedChange = onRamadanPreviewModeChange,
+              testTag = "settings_ramadan_preview_switch",
+            )
+            Text(
+              text = if (isAr) {
+                "هامش الإمساك قبل الفجر (${settings.ramadanImsakOffsetMinutes} د)"
+              } else {
+                "Imsak offset before Fajr (${settings.ramadanImsakOffsetMinutes} min)"
+              },
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              listOf(5, 10, 15, 20).forEach { mins ->
+                FilterChip(
+                  selected = settings.ramadanImsakOffsetMinutes == mins,
+                  onClick = { onRamadanImsakOffsetChange(mins) },
+                  label = { Text(if (isAr) "$mins د" else "${mins}m") },
+                  modifier = Modifier.testTag("settings_imsak_offset_${mins}_chip"),
+                )
+              }
+            }
+          }
+        }
+
+        // 5. Official Google Play App Updates
+        item(key = "sec_play_updates", contentType = "settings_section") {
+          SettingsSectionCard(
+            title = if (isAr) "تحديثات التطبيق" else "App Updates",
+            icon = Icons.Default.CloudDownload,
+          ) {
+            Text(
+              text = if (isAr) {
+                "الإصدار الحالي: ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})"
+              } else {
+                "Current Version: ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})"
+              },
+              style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            )
+            Text(
+              text = when (playUpdateState) {
+                PlayUpdateState.Checking -> if (isAr) "جاري التحقق عبر متجر Google Play..." else "Checking Google Play..."
+                PlayUpdateState.UpToDate -> if (isAr) "التطبيق محدّث لأحدث إصدار متاح على Google Play." else "Your app is up to date on Google Play."
+                is PlayUpdateState.UpdateAvailable -> if (isAr) "يتوفر تحديث رسمي جديد على Google Play." else "A new official update is available on Google Play."
+                is PlayUpdateState.Downloading -> if (isAr) "جاري تنزيل التحديث: ${playUpdateState.progressPercent}%" else "Downloading update: ${playUpdateState.progressPercent}%"
+                PlayUpdateState.ReadyToInstall -> if (isAr) "التحديث جاهز للتثبيت. أعد التشغيل لتطبيق التحديث." else "Update downloaded. Restart to install."
+                PlayUpdateState.Idle -> if (isAr) "تتم إدارة تحديثات تطبيق طه بشكل رسمي وآمن عبر متجر Google Play." else "App updates are managed securely via Google Play."
+              },
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            when (playUpdateState) {
+              is PlayUpdateState.UpdateAvailable -> {
+                Button(
+                  onClick = onStartPlayUpdate,
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .testTag("settings_play_update_install_button"),
+                ) {
+                  Text(if (isAr) "تحديث عبر Google Play" else "Update via Google Play")
+                }
+              }
+              PlayUpdateState.ReadyToInstall -> {
+                Button(
+                  onClick = onCompletePlayUpdate,
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .testTag("settings_play_update_restart_button"),
+                ) {
+                  Text(if (isAr) "إعادة التشغيل والتثبيت" else "Restart & Install")
+                }
+              }
+              else -> {
+                FilledTonalButton(
+                  onClick = onCheckPlayUpdates,
+                  enabled = playUpdateState !is PlayUpdateState.Checking,
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .testTag("settings_play_update_check_button"),
+                ) {
+                  Text(if (isAr) "التحقق من التحديثات على Google Play" else "Check for Google Play Updates")
+                }
+              }
+            }
+          }
+        }
+
+        // 6. Reliability, Backup & Support
+        item(key = "sec_reliability_backup", contentType = "settings_section") {
+          SettingsSectionCard(
+            title = if (isAr) "الموثوقية، النسخ الاحتياطي والدعم" else "Reliability, Backup & Support",
+            icon = Icons.Default.Shield,
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Icon(
+                imageVector = Icons.Default.BatteryChargingFull,
+                contentDescription = null,
+                tint = if (isBatteryUnrestricted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+              )
+              Text(
+                text = if (isBatteryUnrestricted) strings.batteryUnrestrictedLabel else strings.batteryOptimizedLabel,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = if (isBatteryUnrestricted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+              )
+            }
+
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              OutlinedButton(
+                onClick = { DeviceCompatibilityHelper.openBatteryOptimizationSettings(context) },
+                modifier = Modifier
+                  .weight(1f)
+                  .minimumInteractiveComponentSize(),
+              ) {
+                Text(if (isAr) "إعدادات البطارية" else "Battery", maxLines = 1)
+              }
+              Button(
+                onClick = onOpenOptimizationGuide,
+                modifier = Modifier
+                  .weight(1f)
+                  .minimumInteractiveComponentSize()
+                  .testTag("settings_open_optimization_guide"),
+              ) {
+                Text(if (isAr) "دليل دقة الأذان" else "Azan Guide", maxLines = 1)
+              }
+            }
+
+            if (!canExactAlarms) {
+              OutlinedButton(
+                onClick = { DeviceCompatibilityHelper.openExactAlarmSettings(context) },
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Text(if (isAr) "السماح بالمنبهات الدقيقة" else "Allow Exact Alarms")
+              }
+            }
+            if (!canFullScreenIntent) {
+              OutlinedButton(
+                onClick = { DeviceCompatibilityHelper.openFullScreenIntentSettings(context) },
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Text(if (isAr) "السماح بشاشة الأذان الكاملة" else "Allow Full-Screen Azan")
+              }
+            }
+
+            HorizontalDivider()
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              FilledTonalButton(
+                onClick = { exportBackupLauncher.launch("yaqeen_backup.json") },
+                modifier = Modifier
+                  .weight(1f)
+                  .minimumInteractiveComponentSize()
+                  .testTag("settings_export_backup_button"),
+              ) {
+                Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(if (isAr) "تصدير نسخة" else "Export JSON", maxLines = 1)
+              }
+              OutlinedButton(
+                onClick = { importBackupLauncher.launch(arrayOf("application/zip", "application/json", "*/*")) },
+                modifier = Modifier
+                  .weight(1f)
+                  .minimumInteractiveComponentSize()
+                  .testTag("settings_import_backup_button"),
+              ) {
+                Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(if (isAr) "استعادة نسخة" else "Restore", maxLines = 1)
+              }
+            }
+
+            FilledTonalButton(
+              onClick = {
+                scope.launch {
+                  val repo = BackupRepository(context)
+                  val path = repo.createBackup()
+                  if (path != null) {
+                    onNotifyStatus(
+                      if (isAr) "تم إنشاء نسخة احتياطية مضغوطة (ZIP) بنجاح" else "ZIP backup created successfully"
+                    )
+                    repo.shareBackupZip(
+                      file = File(path),
+                      chooserTitle = if (isAr) "مشاركة النسخة الاحتياطية" else "Share Backup Archive",
+                    )
+                  } else {
+                    onNotifyStatus(
+                      if (isAr) "تعذر إنشاء النسخة الاحتياطية المضغوطة" else "Failed to create ZIP backup"
+                    )
+                  }
+                }
+              },
+              modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .testTag("settings_create_zip_backup_button"),
+            ) {
+              Icon(Icons.Default.FolderZip, contentDescription = null, modifier = Modifier.size(16.dp))
+              Spacer(Modifier.width(6.dp))
+              Text(if (isAr) "نسخة احتياطية مضغوطة (ZIP)" else "Create Compressed Backup (ZIP)", maxLines = 1)
+            }
+
+            OutlinedButton(
+              onClick = onOpenAboutAndPrivacy,
+              modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .testTag("settings_about_privacy_screen_button"),
+            ) {
+              Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp))
+              Spacer(Modifier.width(4.dp))
+              Text(if (isAr) "الخصوصية والتطبيق" else "Privacy & About", maxLines = 1)
+            }
+
+            OutlinedButton(
+              onClick = {
+                com.taha.azanquran.ui.components.PlayComplianceActions.contactSupport(context, isAr)
+              },
+              modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .testTag("settings_contact_support_button"),
+            ) {
+              Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(16.dp))
+              Spacer(Modifier.width(6.dp))
+              Text(
+                text = if (isAr) {
+                  "الدعم الفني • ${com.taha.azanquran.ui.components.PlayComplianceActions.SUPPORT_EMAIL}"
+                } else {
+                  "Support • ${com.taha.azanquran.ui.components.PlayComplianceActions.SUPPORT_EMAIL}"
+                },
+                maxLines = 1,
+              )
+            }
+          }
+        }
+
+        // 7. Additional Features (Analytics Opt-in & Monthly Prayer Schedule PDF Export)
+        item(key = "sec_additional_features", contentType = "settings_section") {
+          SettingsSectionCard(
+            title = if (isAr) "ميزات إضافية" else "Additional Features",
+            icon = Icons.Default.Add,
+          ) {
+            var floatingAthkarActive by remember { mutableStateOf(FloatingAthkarService.isRunning) }
+            var hasOverlayPermission by remember {
+              mutableStateOf(FloatingAthkarService.canDrawOverlays(context))
+            }
+            var showOverlayOptInDialog by remember { mutableStateOf(false) }
+            val overlayLifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(overlayLifecycleOwner, context) {
+              val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                  hasOverlayPermission = FloatingAthkarService.canDrawOverlays(context)
+                  floatingAthkarActive = FloatingAthkarService.isRunning
+                }
+              }
+              overlayLifecycleOwner.lifecycle.addObserver(observer)
+              onDispose { overlayLifecycleOwner.lifecycle.removeObserver(observer) }
+            }
+
+            if (showOverlayOptInDialog) {
+              AlertDialog(
+                onDismissRequest = { showOverlayOptInDialog = false },
+                title = {
+                  Text(
+                    if (isAr) "الأذكار العائمة (ميزة اختيارية)" else "Floating Athkar (Optional)",
+                  )
+                },
+                text = {
+                  Text(
+                    if (isAr) {
+                      "هذه الميزة اختيارية بالكامل. لإظهار نافذة الذكر الصغيرة فوق التطبيقات الأخرى، يلزم منح صلاحية «الظهور فوق التطبيقات» من إعدادات النظام."
+                    } else {
+                      "This feature is completely optional. To display a compact Dhikr card over other apps, please grant the Display Over Other Apps permission in system settings."
+                    },
+                  )
+                },
+                confirmButton = {
+                  Button(
+                    onClick = {
+                      showOverlayOptInDialog = false
+                      FloatingAthkarService.openOverlayPermissionSettings(context)
+                      onNotifyStatus(
+                        if (isAr) {
+                          "يرجى منح إذن الظهور فوق التطبيقات ثم إعادة التفعيل"
+                        } else {
+                          "Please grant Overlay permission, then enable again"
+                        }
+                      )
+                    },
+                    modifier = Modifier.testTag("settings_overlay_confirm_button"),
+                  ) {
+                    Text(if (isAr) "فتح الإعدادات" else "Open Settings")
+                  }
+                },
+                dismissButton = {
+                  TextButton(
+                    onClick = { showOverlayOptInDialog = false },
+                    modifier = Modifier.testTag("settings_overlay_cancel_button"),
+                  ) {
+                    Text(if (isAr) "إلغاء" else "Cancel")
+                  }
+                },
+              )
+            }
+
+            SettingsSwitchRow(
+              title = if (isAr) "الأذكار العائمة فوق التطبيقات (اختياري)" else "Floating Athkar Bubble (Optional)",
+              subtitle = if (isAr) {
+                if (hasOverlayPermission) {
+                  "إظهار نافذة ذكر صغيرة قابلة للتحريك والإغلاق فوق الشاشة"
+                } else {
+                  "اختياري: لا يُطلب إذن الظهور فوق التطبيقات إلا عند التفعيل اليدوي"
+                }
+              } else {
+                if (hasOverlayPermission) {
+                  "Show a compact, draggable & dismissible Dhikr card on screen"
+                } else {
+                  "Optional: Overlay permission is only requested if you manually enable this"
+                }
+              },
+              checked = floatingAthkarActive,
+              onCheckedChange = { enabled ->
+                if (enabled) {
+                  if (FloatingAthkarService.canDrawOverlays(context)) {
+                    val started = FloatingAthkarService.start(context)
+                    floatingAthkarActive = started
+                    onNotifyStatus(
+                      if (started) {
+                        if (isAr) "تم تفعيل الأذكار العائمة" else "Floating Athkar enabled"
+                      } else {
+                        if (isAr) "تعذر تشغيل الأذكار العائمة" else "Could not start Floating Athkar"
+                      }
+                    )
+                  } else {
+                    floatingAthkarActive = false
+                    showOverlayOptInDialog = true
+                  }
+                } else {
+                  FloatingAthkarService.stop(context)
+                  floatingAthkarActive = false
+                  onNotifyStatus(
+                    if (isAr) "تم إيقاف الأذكار العائمة" else "Floating Athkar disabled"
+                  )
+                }
+              },
+              testTag = "settings_floating_athkar_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "تحليلات الاستخدام المجهولة (اختياري)" else "Anonymous Usage Analytics (Optional)",
+              subtitle = if (isAr) {
+                "معطّلة افتراضياً • إرسال إحصاءات استخدام مجمّعة ومجهولة الهوية بدون بيانات شخصية"
+              } else {
+                "Off by default • Share aggregated, anonymous usage metrics without personal data"
+              },
+              checked = settings.analyticsEnabled,
+              onCheckedChange = onAnalyticsToggle,
+              testTag = "settings_analytics_switch",
+            )
+            SettingsSwitchRow(
+              title = if (isAr) "تقارير الأعطال التقنية (اختياري)" else "Anonymous Crash Reports (Optional)",
+              subtitle = if (isAr) {
+                "معطّلة افتراضياً • إرسال تقارير أعطال تقنية بدون أي نصوص أو بيانات شخصية"
+              } else {
+                "Off by default • Send technical crash reports without personal data or user text"
+              },
+              checked = settings.crashlyticsEnabled,
+              onCheckedChange = onCrashlyticsToggle,
+              testTag = "settings_crashlytics_switch",
+            )
+            Button(
+              onClick = {
+                if (onGenerateSchedule != null) {
+                  onGenerateSchedule()
+                } else {
+                  scope.launch {
+                    val appContext = context.applicationContext
+                    val generated = withContext(Dispatchers.IO) {
+                      MonthlyScheduleShareHelper.generateCurrentMonthSchedulePdf(
+                        context = appContext,
+                        settings = settings,
+                        strings = strings,
+                      )
+                    }
+                    val shared = if (generated != null) {
+                      MonthlyScheduleShareHelper.launchPdfShareChooser(
+                        context = context,
+                        pdf = generated,
+                      )
+                    } else {
+                      false
+                    }
+                    onNotifyStatus(
+                      if (shared) {
+                        if (isAr) "تم تجهيز جدول مواقيت الشهر بصيغة PDF" else "Monthly prayer schedule PDF ready"
+                      } else {
+                        if (isAr) "تعذر إنشاء ملف PDF لجدول المواقيت" else "Failed to export monthly schedule PDF"
+                      }
+                    )
+                  }
+                }
+              },
+              modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .testTag("settings_export_monthly_pdf_button"),
+            ) {
+              Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(Modifier.width(8.dp))
+              Text(if (isAr) "تصدير جدول مواقيت الشهر (PDF)" else "Export Monthly Prayer Schedule (PDF)")
+            }
+            var showSmartwatchBridgeSheet by remember { mutableStateOf(false) }
+            if (onSyncWearOs != null) {
+              OutlinedButton(
+                onClick = { showSmartwatchBridgeSheet = true },
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .minimumInteractiveComponentSize()
+                  .testTag("settings_sync_wear_os_button"),
+              ) {
+                Icon(Icons.Default.Watch, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                  if (isAr) "الساعات الذكية و Wear OS (أي ساعة متصلة)" else "Smartwatch & Wear OS (Any Paired Watch)"
+                )
+              }
+            }
+            if (showSmartwatchBridgeSheet) {
+              SmartwatchBridgeSheet(
+                settings = settings,
+                onMirrorToggle = onSmartwatchMirrorChange,
+                onForceAllToggle = onSmartwatchForceAllChange,
+                onSyncAllResult = { msg -> onNotifyStatus(msg) },
+                onDismiss = { showSmartwatchBridgeSheet = false },
+              )
+            }
+          }
+        }
+
+        item(key = "settings_bottom_spacer", contentType = "spacer") { Spacer(Modifier.height(20.dp)) }
+      }
+      com.taha.azanquran.ui.components.TahaScrollToTopButton(
+        visible = showScrollToTop,
+        onClick = { scope.launch { listState.animateScrollToItem(0) } },
+        contentDescription = strings.settingsTitle,
+        testTag = "settings_scroll_top_button",
+        modifier = Modifier
+          .align(Alignment.BottomEnd)
+          .padding(16.dp),
+      )
+    }
+  }
+}
+
+@Composable
+private fun SettingsSectionCard(
+  title: String,
+  icon: ImageVector,
+  content: @Composable () -> Unit,
+) {
+  Card(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(20.dp),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+          color = MaterialTheme.colorScheme.primary,
+        )
+      }
+      content()
+    }
+  }
+}
+
+@Composable
+private fun SettingsSwitchRow(
+  title: String,
+  checked: Boolean,
+  onCheckedChange: (Boolean) -> Unit,
+  testTag: String,
+  subtitle: String? = null,
+) {
+  Row(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+      Text(title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
+      if (!subtitle.isNullOrBlank()) {
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      }
+    }
+    Switch(
+      checked = checked,
+      onCheckedChange = onCheckedChange,
+      modifier = Modifier.testTag(testTag),
+    )
+  }
+}
+
+@Composable
+private fun AzanDiagnosticsSectionCard(
+  settings: UserAppSettings,
+  strings: com.taha.azanquran.localization.AppStrings,
+  isAr: Boolean,
+  canExactAlarms: Boolean,
+  areNotificationsEnabled: Boolean,
+  isBatteryUnrestricted: Boolean,
+  onOpenBatterySettings: () -> Unit,
+  onOpenExactAlarmSettings: () -> Unit,
+  onOpenNotificationSettings: () -> Unit,
+) {
+  val fardPrayers = remember { PrayerName.entries.filter { it.isFard } }
+  val nextTriggers = remember(settings) {
+    val nowMillis = System.currentTimeMillis()
+    val tz = java.util.TimeZone.getTimeZone(settings.activeCity.timeZoneId)
+    val tomorrowCal = java.util.Calendar.getInstance(tz).apply {
+      timeInMillis = nowMillis
+      add(java.util.Calendar.DAY_OF_YEAR, 1)
+    }
+    val todaySched = com.taha.azanquran.domain.prayer.PrayerTimesCalculator.calculateDailySchedule(
+      settings = settings,
+      targetDate = java.util.Date(nowMillis),
+    )
+    val tomorrowSched = com.taha.azanquran.domain.prayer.PrayerTimesCalculator.calculateDailySchedule(
+      settings = settings,
+      targetDate = tomorrowCal.time,
+    )
+    val timeFmt = java.text.SimpleDateFormat(
+      if (settings.use24Hour) "HH:mm" else "hh:mm a",
+      if (isAr) java.util.Locale("ar") else java.util.Locale.US,
+    ).apply { timeZone = tz }
+
+    fardPrayers.map { prayer ->
+      val cfg = settings.reminderConfigs[prayer]
+        ?: com.taha.azanquran.domain.model.PrayerReminderConfig(prayer)
+      if (!cfg.enabled) {
+        prayer to (if (isAr) "معطّل" else "Disabled")
+      } else {
+        val shiftMillis = -(cfg.offsetMinutes * 60_000L)
+        val todayEntry = todaySched.entries.firstOrNull { it.prayer == prayer }
+        val tomorrowEntry = tomorrowSched.entries.firstOrNull { it.prayer == prayer }
+        val todayTrigger = (todayEntry?.epochMillis ?: 0L) + shiftMillis
+        val isToday = todayEntry != null && todayTrigger > nowMillis
+        val targetMillis = if (isToday) {
+          todayTrigger
+        } else {
+          (tomorrowEntry?.epochMillis ?: (todayTrigger + 86_400_000L)) + shiftMillis
+        }
+        val dayPrefix = if (isToday) {
+          if (isAr) "اليوم" else "Today"
+        } else {
+          if (isAr) "غداً" else "Tomorrow"
+        }
+        prayer to "$dayPrefix • ${timeFmt.format(java.util.Date(targetMillis))}"
+      }
+    }
+  }
+
+  SettingsSectionCard(
+    title = if (isAr) "تشخيص الأذان" else "Azan Diagnostics",
+    icon = Icons.Default.Tune,
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .testTag("settings_azan_diagnostics_section"),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      DiagnosticsStatusRow(
+        label = if (isAr) "المنبه الدقيق (Exact Alarm)" else "Exact Alarm Permission",
+        value = if (canExactAlarms) {
+          if (isAr) "مسموح" else "Allowed"
+        } else {
+          if (isAr) "غير مسموح" else "Not Allowed"
+        },
+        isHealthy = canExactAlarms,
+        testTag = "diag_exact_alarm_status",
+      )
+      DiagnosticsStatusRow(
+        label = if (isAr) "إشعارات التطبيق" else "App Notifications",
+        value = if (areNotificationsEnabled) {
+          if (isAr) "مسموحة" else "Enabled"
+        } else {
+          if (isAr) "مقفولة" else "Disabled"
+        },
+        isHealthy = areNotificationsEnabled,
+        testTag = "diag_notifications_status",
+      )
+      DiagnosticsStatusRow(
+        label = if (isAr) "الاستثناء من توفير البطارية" else "Battery Optimization Exemption",
+        value = if (isBatteryUnrestricted) {
+          if (isAr) "مستثنى" else "Exempt"
+        } else {
+          if (isAr) "غير مستثنى" else "Restricted"
+        },
+        isHealthy = isBatteryUnrestricted,
+        testTag = "diag_battery_status",
+      )
+
+      HorizontalDivider()
+
+      DiagnosticsInfoRow(
+        label = if (isAr) "المدينة الحالية" else "Current City",
+        value = "${settings.activeCity.name} (${settings.activeCity.country})",
+      )
+      DiagnosticsInfoRow(
+        label = if (isAr) "طريقة الحساب" else "Calculation Method",
+        value = settings.calculationMethod.localizedName(settings.language),
+      )
+      DiagnosticsInfoRow(
+        label = if (isAr) "التوقيت الصيفي" else "Daylight Saving Time",
+        value = if (settings.isSummerTimeActive) {
+          if (isAr) "مفعّل (+1 ساعة)" else "Active (+1h)"
+        } else {
+          if (isAr) "غير مفعّل" else "Inactive"
+        },
+      )
+
+      HorizontalDivider()
+
+      Text(
+        text = if (isAr) "التعديل اليدوي وميعاد التنبيه الجاي لكل صلاة" else "Manual Offsets & Next Alert Time",
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+      )
+
+      nextTriggers.forEach { (prayer, nextTimeLabel) ->
+        val manualOffset = settings.manualOffsets[prayer] ?: 0
+        val offsetText = "${if (manualOffset > 0) "+" else ""}$manualOffset ${if (isAr) "د" else "m"}"
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("diag_prayer_row_${prayer.name.lowercase()}"),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = "${strings.prayerLabel(prayer)} ($offsetText)",
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Text(
+            text = nextTimeLabel,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+
+      Spacer(Modifier.height(4.dp))
+
+      Button(
+        onClick = onOpenBatterySettings,
+        modifier = Modifier
+          .fillMaxWidth()
+          .minimumInteractiveComponentSize()
+          .testTag("settings_diagnostics_battery_button"),
+      ) {
+        Icon(Icons.Default.BatteryChargingFull, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(if (isAr) "فتح إعدادات البطارية" else "Open Battery Settings", maxLines = 1)
+      }
+
+      if (!canExactAlarms && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        OutlinedButton(
+          onClick = onOpenExactAlarmSettings,
+          modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .testTag("settings_diagnostics_exact_alarm_button"),
+        ) {
+          Text(if (isAr) "السماح بالمنبهات والتذكيرات" else "Allow Exact Alarms", maxLines = 1)
+        }
+      }
+
+      if (!areNotificationsEnabled) {
+        OutlinedButton(
+          onClick = onOpenNotificationSettings,
+          modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .testTag("settings_diagnostics_notifications_button"),
+        ) {
+          Text(if (isAr) "فتح إعدادات الإشعارات" else "Open Notification Settings", maxLines = 1)
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun DiagnosticsStatusRow(
+  label: String,
+  value: String,
+  isHealthy: Boolean,
+  testTag: String,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .testTag(testTag),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurface,
+      modifier = Modifier.weight(1f),
+    )
+    Text(
+      text = value,
+      style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+      color = if (isHealthy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+    )
+  }
+}
+
+@Composable
+private fun DiagnosticsInfoRow(
+  label: String,
+  value: String,
+) {
+  Row(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.width(8.dp))
+    Text(
+      text = value,
+      style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+  }
+}
+

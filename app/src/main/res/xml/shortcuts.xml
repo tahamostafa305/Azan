@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:targetApi="n_mr1">
+    <shortcut
+        android:shortcutId="open_qibla"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_qibla"
+        android:shortcutShortLabel="@string/shortcut_qibla_short"
+        android:shortcutLongLabel="@string/shortcut_qibla_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.taha.azanquran"
+            android:targetClass="com.taha.azanquran.MainActivity">
+            <extra android:name="extra_nav_destination" android:value="qibla" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_mushaf"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_mushaf"
+        android:shortcutShortLabel="@string/shortcut_mushaf_short"
+        android:shortcutLongLabel="@string/shortcut_mushaf_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.taha.azanquran"
+            android:targetClass="com.taha.azanquran.MainActivity">
+            <extra android:name="extra_nav_destination" android:value="quran" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_athkar"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_athkar"
+        android:shortcutShortLabel="@string/shortcut_athkar_short"
+        android:shortcutLongLabel="@string/shortcut_athkar_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.taha.azanquran"
+            android:targetClass="com.taha.azanquran.MainActivity">
+            <extra android:name="extra_nav_destination" android:value="dhikr" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="." />
+        <include domain="database" path="." />
+        <include domain="file" path="datastore" />
+        <exclude domain="sharedpref" path="com.google.android.gms.appid.xml" />
+        <exclude domain="sharedpref" path="com.google.android.gms.measurement.prefs.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.crashlytics.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.prefs.xml" />
+        <exclude domain="sharedpref" path="FirebaseAppHeartBeat.xml" />
+        <exclude domain="sharedpref" path="FirebaseHeartBeat.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.appcheck.store.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store.xml" />
+        <exclude domain="sharedpref" path="androidx.work.util.id.xml" />
+        <exclude domain="sharedpref" path="androidx.work.util.preferences.xml" />
+        <exclude domain="sharedpref" path="taha_startup_permission_prefs.xml" />
+        <exclude domain="sharedpref" path="floating_athkar_opt_in_prefs.xml" />
+        <exclude domain="database" path="google_app_measurement_local.db" />
+        <exclude domain="database" path="androidx.work.workdb" />
+        <exclude domain="database" path="noor_azan_offline.db" />
+        <exclude domain="database" path="noor_azan_offline.db-wal" />
+        <exclude domain="database" path="noor_azan_offline.db-shm" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="." />
+        <include domain="database" path="." />
+        <include domain="file" path="datastore" />
+        <exclude domain="sharedpref" path="com.google.android.gms.appid.xml" />
+        <exclude domain="sharedpref" path="com.google.android.gms.measurement.prefs.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.crashlytics.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.prefs.xml" />
+        <exclude domain="sharedpref" path="FirebaseAppHeartBeat.xml" />
+        <exclude domain="sharedpref" path="FirebaseHeartBeat.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.appcheck.store.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store.xml" />
+        <exclude domain="sharedpref" path="androidx.work.util.id.xml" />
+        <exclude domain="sharedpref" path="androidx.work.util.preferences.xml" />
+        <exclude domain="sharedpref" path="taha_startup_permission_prefs.xml" />
+        <exclude domain="sharedpref" path="floating_athkar_opt_in_prefs.xml" />
+        <exclude domain="database" path="google_app_measurement_local.db" />
+        <exclude domain="database" path="androidx.work.workdb" />
+        <exclude domain="database" path="noor_azan_offline.db" />
+        <exclude domain="database" path="noor_azan_offline.db-wal" />
+        <exclude domain="database" path="noor_azan_offline.db-shm" />
+    </device-transfer>
+</data-extraction-rules>

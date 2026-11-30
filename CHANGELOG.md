@@ -1,0 +1,27 @@
+# Changelog — Taha Azan & Quran
+
+## [3.0.0] — Production Hardening & Reliability Repair
+
+### Privacy & Firebase Telemetry
+- **Manifest-level opt-out by default**: Disabled `firebase_analytics_collection_enabled`, `firebase_crashlytics_collection_enabled`, `google_analytics_adid_collection_enabled`, and `google_analytics_ssaid_collection_enabled` in `app/src/main/AndroidManifest.xml` so zero telemetry starts before user consent.
+- **Separated Analytics & Crashlytics controls**: Split `UserAppSettings.analyticsEnabled` and `UserAppSettings.crashlyticsEnabled` (both defaulting to `false` in DataStore), mirrored via `TelemetryConsentPrefs` and enforced synchronously in `NoorAzanApplication.onCreate()`.
+- **Immediate application & PII sanitization**: Updated `AppCrashReporter` to gate all Crashlytics calls on explicit opt-in consent and strip emails, URLs, coordinates, and raw exception messages before logging.
+- **Settings UI & Policy alignment**: Added independent opt-in switches (`settings_analytics_switch`, `settings_crashlytics_switch`) in `SettingsScreen`, updated the in-app privacy summary (`PlayComplianceSheets.kt`), updated `public/privacy.html` & `public/index.html` (AR & EN), and updated `GOOGLE_PLAY_SUBMISSION_KIT.md` Data Safety documentation.
+
+### Notifications & Audio Reliability
+- **Fixed wrong notification sound bug (Daily Hadith playing Fajr pre-prayer audio)**: Replaced all volatile numeric `R.raw.*` integer resource IDs in `android.resource://` NotificationChannel sound URIs with stable name-based `android.resource://<package>/raw/<name>` URIs across `AzanNotificationHelper.kt`.
+- **Channel migration & cleanup**: Version-bumped all sound-bearing notification channels (`taha_azan_v3_*`, `taha_pre_*_v2`, `taha_pre_human_v4`, `taha_iqamah_v4`, `taha_athkar_v3`, `taha_spiritual_v2`, `taha_periodic_salawat_v5`) and deleted legacy cached numeric-ID channels during `ensureChannels()`.
+- **Dedicated Daily Ayah/Hadith channel**: Routed `showDailyInspirationNotification` to `CHANNEL_DAILY_INSPIRATION` (`taha_daily_inspiration_v2`) with the gentle default system notification tone instead of spoken prayer audio.
+
+### Prayer Times Accuracy & Polar Transparency
+- **Removed silent 66° latitude clamping**: `PrayerTimesCalculator` now calculates directly with the user's exact coordinates (`-90..90`, `-180..180`) first for all locations (including equinox/non-polar dates above 66°).
+- **Explicit polar-day / polar-night handling**: Only when no natural sunrise/sunset exists on a date (e.g., summer/winter solstice in Tromsø or Longyearbyen) does `resolveAdhanTimes()` step inward along the user's true longitude meridian to the nearest valid latitude, preserving the user's original coordinates and setting `DailyPrayerSchedule.isPolarApproximation = true` and `polarApproximationLatitude`.
+- **Transparent UI disclosure**: Added `PolarApproximationNoticeCard` in `PrayersDashboardScreen.kt` (shown exclusively on polar-estimated dates, with zero visual change for standard latitudes).
+- **Preserved all 8 calculation methods & DST wall-clock accuracy**: Preserved `TEHRAN` and `SINGAPORE` in Room 1:1 with domain enums and kept manual DST shifts wall-clock only without shifting UTC alarm epochs.
+
+### Security, Wear OS & Build Readiness
+- **App Check Play Integrity**: Release builds (`!BuildConfig.DEBUG`) unconditionally install `PlayIntegrityAppCheckProviderFactory` on Android.
+- **Locked down custom BroadcastReceivers**: Isolated internal widget and media actions into `android:exported="false"` receivers (`WidgetActionReceiver`, `QuranMediaActionReceiver`).
+- **Android 16 (API 36) target**: Updated `compileSdk = 36` and `targetSdk = 36` in both `:app` and `:wear`.
+- **Firestore Security Rules**: Hardened and expression-optimized `firestore.rules` (passing 7/7 local Firestore Emulator security tests with zero 1,000-expression-limit errors).
+- **CI Reliability**: Updated `.github/workflows/ci.yml` so release verification always validates R8/minification cleanly without silently falling back to `compileReleaseKotlin`.

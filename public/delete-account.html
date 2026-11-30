@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حذف الحساب والبيانات | Account &amp; Data Deletion - Taha Azan &amp; Quran</title>
+    <style>
+        :root { --primary: #0f5132; --primary-light: #e8f5e9; --danger: #b91c1c; --danger-light: #fef2f2; --text: #1f2937; --muted: #6b7280; --bg: #f9fafb; --card: #ffffff; --border: #e5e7eb; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: var(--bg); color: var(--text); line-height: 1.75; padding: 20px; }
+        .container { max-width: 820px; margin: 20px auto; background: var(--card); border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid var(--border); overflow: hidden; }
+        .header { background: linear-gradient(135deg, var(--primary) 0%, #093621 100%); color: #ffffff; padding: 36px 32px; text-align: center; }
+        .header h1 { font-size: 1.8rem; margin-bottom: 8px; }
+        .header p { color: #d1fae5; font-size: 1.05rem; font-weight: 600; }
+        .lang-switch { display: flex; justify-content: center; gap: 12px; padding: 16px; background: var(--primary-light); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+        .lang-btn { padding: 8px 20px; border: 1px solid var(--primary); border-radius: 999px; background: #ffffff; color: var(--primary); font-weight: 600; cursor: pointer; font-size: 0.9rem; text-decoration: none; }
+        .lang-btn.active { background: var(--primary); color: #ffffff; }
+        .content { padding: 32px; }
+        .section { display: none; }
+        .section.active { display: block; }
+        h2 { color: var(--primary); font-size: 1.25rem; margin: 26px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--primary-light); }
+        h2:first-of-type { margin-top: 8px; }
+        p { margin-bottom: 14px; }
+        ol, ul { margin: 12px 0 18px; padding-inline-start: 24px; }
+        li { margin-bottom: 10px; }
+        .meta-date { display: inline-block; background: var(--primary-light); color: var(--primary); padding: 4px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; margin-bottom: 18px; }
+        .action-box { background: var(--danger-light); border: 1px solid #fecaca; border-radius: 12px; padding: 20px; margin: 18px 0; }
+        .action-btn { display: inline-block; margin-top: 10px; padding: 12px 24px; background: var(--danger); color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 0.95rem; }
+        .info-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin-top: 12px; }
+        .info-box a { color: var(--primary); text-decoration: none; font-weight: 600; }
+        .footer { text-align: center; padding: 20px; font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--border); }
+        .footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1 id="page-title">طلب حذف الحساب والبيانات</h1>
+        <p>Taha Azan &amp; Quran • طه أذان وقرآن</p>
+    </div>
+    <div class="lang-switch">
+        <button class="lang-btn active" id="btn-ar" onclick="switchLang('ar')">العربية</button>
+        <button class="lang-btn" id="btn-en" onclick="switchLang('en')">English</button>
+        <a class="lang-btn" href="privacy.html" id="privacy-link">سياسة الخصوصية</a>
+    </div>
+    <div class="content">
+        <div id="content-ar" class="section active" dir="rtl" lang="ar">
+            <span class="meta-date">آخر تحديث: نوفمبر 2026</span>
+            <p>يحترم تطبيق <strong>طه أذان وقرآن (Taha Azan &amp; Quran)</strong> حقك الكامل في التحكم ببياناتك. إذا كنت قد سجّلت الدخول بحساب Google لتفعيل النسخ الاحتياطي السحابي الاختياري، يمكنك حذف حسابك وكافة بياناتك السحابية نهائياً بأي من الطريقتين التاليتين:</p>
+
+            <h2>1. الحذف الفوري من داخل التطبيق (موصى به)</h2>
+            <ol>
+                <li>افتح تطبيق <strong>طه أذان وقرآن</strong> على هاتفك.</li>
+                <li>انتقل إلى تبويب <strong>حسابي (Profile)</strong> أو <strong>الإعدادات</strong>.</li>
+                <li>افتح قسم <strong>النسخ الاحتياطي والمزامنة السحابية</strong>.</li>
+                <li>اضغط على <strong>حذف الحساب والبيانات السحابية</strong> وأكّد العملية.</li>
+            </ol>
+            <p>يؤدي ذلك فوراً إلى حذف حساب المصادقة الخاص بك في Firebase وكافة السجلات السحابية المرتبطة به نهائياً.</p>
+
+            <h2>2. طلب الحذف عبر البريد الإلكتروني (في حال حذف التطبيق من جهازك)</h2>
+            <div class="action-box">
+                <p>إذا قمت بإلغاء تثبيت التطبيق وتريد حذف حسابك وجميع بياناتك السحابية، أرسل رسالة من نفس بريد Google المستخدم في التسجيل، وسيتم حذف جميع بياناتك خلال 7 أيام كحد أقصى:</p>
+                <a class="action-btn" href="mailto:tahaquran.support@gmail.com?subject=Account%20Deletion%20Request%20-%20Taha%20Azan%20%26%20Quran">إرسال طلب حذف الحساب عبر البريد</a>
+            </div>
+
+            <h2>3. البيانات التي يتم حذفها وفترة الاحتفاظ</h2>
+            <ul>
+                <li><strong>البيانات التي يتم حذفها نهائياً:</strong> ملف المستخدم في Firebase Authentication، وسجلات العبادات اليومية، والنسخ الاحتياطية السحابية في Cloud Firestore، وعلامات القرآن السحابية، وملاحظات الآيات، والأدعية الشخصية، وإعدادات التطبيق المحفوظة سحابياً (بما في ذلك إحداثيات المدينة)، بالإضافة إلى حذف غرف الختمة الجماعية التي تملكها وإزالة معرفك واسم العرض وحجوزات الأجزاء الخاصة بك من الغرف التي انضممت إليها.</li>
+                <li><strong>فترة الاحتفاظ بعد الحذف:</strong> لا يتم الاحتفاظ بأي بيانات شخصية أو نسخ احتياطية سحابية بعد إتمام الحذف (صفر أيام).</li>
+                <li><strong>البيانات المحلية على جهازك:</strong> تبقى البيانات المحلية على هاتفك فقط ويمكنك مسحها في أي وقت عبر مسح بيانات التطبيق أو إلغاء تثبيته.</li>
+            </ul>
+        </div>
+
+        <div id="content-en" class="section" dir="ltr" lang="en">
+            <span class="meta-date">Last Updated: November 2026</span>
+            <p><strong>Taha Azan &amp; Quran</strong> respects your full control over your personal data. If you signed in with your Google Account to enable optional cloud backup, you can permanently delete your account and all cloud backup data using either method below:</p>
+
+            <h2>1. Instant In-App Deletion (Recommended)</h2>
+            <ol>
+                <li>Open <strong>Taha Azan &amp; Quran</strong> on your Android device.</li>
+                <li>Go to the <strong>Profile</strong> tab or <strong>Settings</strong>.</li>
+                <li>Open <strong>Cloud Backup &amp; Sync</strong>.</li>
+                <li>Tap <strong>Delete Account &amp; Cloud Data</strong> and confirm.</li>
+            </ol>
+            <p>This immediately and permanently deletes your Firebase Authentication account and all associated cloud records in Cloud Firestore.</p>
+
+            <h2>2. Request Deletion via Email (If You Uninstalled the App)</h2>
+            <div class="action-box">
+                <p>If you no longer have the App installed and would like your account and cloud data permanently deleted, send an email from the Google Account address used to sign in. Requests are completed within 7 days:</p>
+                <a class="action-btn" href="mailto:tahaquran.support@gmail.com?subject=Account%20Deletion%20Request%20-%20Taha%20Azan%20%26%20Quran">Email Account Deletion Request</a>
+            </div>
+
+            <h2>3. Data Deleted &amp; Retention Policy</h2>
+            <ul>
+                <li><strong>Data permanently deleted:</strong> Your Firebase Authentication user record, Cloud Firestore user profile, daily worship logs, cloud backups, synced Quran bookmarks, Ayah notes, personal Duas, synced app settings (including selected city coordinates), Group Khatmah rooms you own, and your UID, display name, and Juz claims in any Group Khatmah rooms you joined.</li>
+                <li><strong>Retention after deletion:</strong> Zero personal or cloud backup data is retained after deletion is completed (0 days retention).</li>
+                <li><strong>On-device local data:</strong> Offline data stored locally on your device is never uploaded unless you enabled cloud sync, and is removed when you clear app data or uninstall the app.</li>
+            </ul>
+        </div>
+    </div>
+    <div class="footer">&copy; 2026 Taha Azan &amp; Quran. <a id="footer-privacy-link" href="privacy.html">Privacy Policy / سياسة الخصوصية</a></div>
+</div>
+<script>
+    function switchLang(lang) {
+        var isAr = lang === 'ar';
+        var privacyHref = isAr ? 'privacy.html' : 'privacy.html?lang=en';
+        document.documentElement.lang = isAr ? 'ar' : 'en';
+        document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+        document.getElementById('page-title').textContent = isAr ? 'طلب حذف الحساب والبيانات' : 'Account & Data Deletion';
+        var privacyLink = document.getElementById('privacy-link');
+        privacyLink.textContent = isAr ? 'سياسة الخصوصية' : 'Privacy Policy';
+        privacyLink.setAttribute('href', privacyHref);
+        var footerLink = document.getElementById('footer-privacy-link');
+        if (footerLink) {
+            footerLink.setAttribute('href', privacyHref);
+        }
+        document.getElementById('btn-ar').classList.toggle('active', isAr);
+        document.getElementById('btn-en').classList.toggle('active', !isAr);
+        document.getElementById('content-ar').classList.toggle('active', isAr);
+        document.getElementById('content-en').classList.toggle('active', !isAr);
+    }
+
+    (function () {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('lang') === 'en') {
+            switchLang('en');
+        }
+    })();
+</script>
+</body>
+</html>

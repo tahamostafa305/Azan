@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_app_name">Taha Azan</string>
+    <string name="complication_next_prayer_label">Next Prayer</string>
+    <string name="complication_next_prayer_desc">Displays the next prayer name and time</string>
+    <string name="wear_sync_now">Sync</string>
+    <string name="wear_syncing">Syncing…</string>
+    <string name="wear_silence_azan">Silence Azan</string>
+    <string name="wear_azan_ringing">Azan is ringing</string>
+    <string name="wear_no_schedule">Open phone app to sync</string>
+    <string name="wear_today_schedule">Today\'s Prayers</string>
+    <string name="wear_qibla_title">Qibla</string>
+    <string name="wear_qibla_aligned">Facing Qibla</string>
+    <string name="wear_qibla_no_sensor">Bearing from North</string>
+    <string name="wear_tasbeeh_reset">Reset</string>
+    <string name="tile_next_prayer_label">Next Prayer &amp; Tasbeeh</string>
+    <string name="tile_next_prayer_desc">Shows next prayer time, countdown arc, and quick links to schedule and Tasbeeh</string>
+    <string name="complication_preview_prayer">Asr</string>
+    <string name="complication_preview_short_time">3:42</string>
+    <string name="complication_preview_long_text">Asr • 3:42 PM</string>
+</resources>

@@ -1,0 +1,38 @@
+# Built application files
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Gradle & Build directories
+.gradle/
+.kotlin
+build/
+app/build/
+wear/build/
+mushaf_pages_pack/build/
+captures/
+.externalNativeBuild
+.cxx
+
+# IDE & Local configuration
+.idea/
+*.iml
+local.properties
+.DS_Store
+
+# Sensitive keys & environment files
+.env
+*.jks
+*.keystore
+debug.keystore
+my-upload-key.jks
+keystore.properties
+app/google-services.json
+*.zip
+*-debug.log
+
+# AI Studio platform directories
+.aistudio/
+public/assets/aistudio/
+*.tempmediaStorage

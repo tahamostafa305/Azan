@@ -1,0 +1,8 @@
+{
+  "name": "Taha Azan & Quran",
+  "description": "Taha Azan & Quran (طه أذان وقرآن): OLED Obsidian & Warm Amber Sunset prayer times, custom Azan alerts, Qibla compass, offline Mushaf Quran reader, live Quran radio, daily Athkar, home widgets, and worship tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

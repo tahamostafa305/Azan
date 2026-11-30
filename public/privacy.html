@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سياسة الخصوصية | Privacy Policy - Taha Azan &amp; Quran</title>
+    <style>
+        :root { --primary: #0f5132; --primary-light: #e8f5e9; --text: #1f2937; --muted: #6b7280; --bg: #f9fafb; --card: #ffffff; --border: #e5e7eb; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: var(--bg); color: var(--text); line-height: 1.75; padding: 20px; }
+        .container { max-width: 820px; margin: 20px auto; background: var(--card); border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid var(--border); overflow: hidden; }
+        .header { background: linear-gradient(135deg, var(--primary) 0%, #093621 100%); color: #ffffff; padding: 36px 32px; text-align: center; }
+        .header h1 { font-size: 1.85rem; margin-bottom: 8px; }
+        .header p { color: #d1fae5; font-size: 1.05rem; font-weight: 600; }
+        .lang-switch { display: flex; justify-content: center; gap: 12px; padding: 16px; background: var(--primary-light); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+        .lang-btn { padding: 8px 20px; border: 1px solid var(--primary); border-radius: 999px; background: #ffffff; color: var(--primary); font-weight: 600; cursor: pointer; font-size: 0.9rem; text-decoration: none; }
+        .lang-btn.active { background: var(--primary); color: #ffffff; }
+        .content { padding: 32px; }
+        .section { display: none; }
+        .section.active { display: block; }
+        h2 { color: var(--primary); font-size: 1.25rem; margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--primary-light); }
+        h2:first-of-type { margin-top: 8px; }
+        p { margin-bottom: 14px; }
+        ul { margin: 12px 0 18px; padding-inline-start: 24px; }
+        li { margin-bottom: 10px; }
+        a.inline-link { color: var(--primary); font-weight: 600; }
+        .meta-date { display: inline-block; background: var(--primary-light); color: var(--primary); padding: 4px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; margin-bottom: 18px; }
+        .contact-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin-top: 12px; }
+        .contact-box a { color: var(--primary); text-decoration: none; font-weight: 600; }
+        .footer { text-align: center; padding: 20px; font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--border); }
+        .footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1 id="page-title">سياسة الخصوصية</h1>
+        <p>Taha Azan &amp; Quran • طه أذان وقرآن</p>
+    </div>
+    <div class="lang-switch">
+        <button class="lang-btn active" id="btn-ar" onclick="switchLang('ar')">العربية</button>
+        <button class="lang-btn" id="btn-en" onclick="switchLang('en')">English</button>
+        <a class="lang-btn" href="delete-account.html" id="delete-link">حذف الحساب</a>
+    </div>
+    <div class="content">
+        <div id="content-ar" class="section active" dir="rtl" lang="ar">
+            <span class="meta-date">آخر تحديث: نوفمبر 2026</span>
+            <p>نحن في تطبيق <strong>طه أذان وقرآن (Taha Azan &amp; Quran)</strong> نلتزم بحماية خصوصيتك. التطبيق <strong>خالٍ تماماً من الإعلانات</strong> ولا يبيع بياناتك لأي طرف ثالث. توضح هذه السياسة المعلومات التي يعالجها التطبيق وكيفية حمايتها.</p>
+            <h2>1. المعلومات التي نجمعها وكيفية استخدامها</h2>
+            <ul>
+                <li><strong>بيانات الموقع الجغرافي (الدقيق والتقريبي — أثناء الاستخدام فقط واختياري):</strong> نطلب الوصول إلى موقع جهازك الجغرافي حصرياً أثناء فتح التطبيق لحساب مواقيت الصلاة اليومية بدقة، وتحديد اتجاه القبلة، وعرض المساجد القريبة منك. لا يستخدم التطبيق إذن الموقع في الخلفية (<code>ACCESS_BACKGROUND_LOCATION</code>) نهائياً، وتتم معالجة الإحداثيات محلياً على جهازك دون بيعها أو مشاركتها لأغراض إعلانية. كما يمكنك اختيار المدينة يدوياً دون منح إذن الموقع.</li>
+                <li><strong>ميزة المساجد القريبة (Overpass API / OpenStreetMap — اختياري عند الطلب):</strong> عند فتح ميزة "المساجد القريبة"، يرسل التطبيق إحداثيات موقعك الحالي (أثناء الاستخدام فقط) عبر اتصال HTTPS مشفر إلى واجهة <strong>Overpass API (OpenStreetMap)</strong> لجلب مواقع المساجد المحيطة بك، وذلك دون إرسال أي بيانات حساب أو معرفات شخصية.</li>
+                <li><strong>بيانات الحساب والنسخ الاحتياطي السحابي (اختياري):</strong> في حال اختيارك تسجيل الدخول باستخدام حساب Google لتفعيل النسخ الاحتياطي السحابي، نستخدم خدمات <strong>Firebase Authentication</strong> و <strong>Cloud Firestore</strong> لحفظ ومزامنة سجل العبادات، والإشارات المرجعية في المصحف، وملاحظات الآيات، والأدعية الشخصية، وإعدادات التطبيق (بما في ذلك اسم المدينة والمنطقة الزمنية وإحداثيات المدينة المختارة لضبط المواقيت بدقة على أجهزتك الأخرى). ترتبط بيانات نسختك الاحتياطية بمعرف المستخدم الخاص بك فقط ولا يمكن لأي مستخدم آخر الوصول إليها.</li>
+                <li><strong>غرف الختمة الجماعية (Group Khatmah — اختياري):</strong> في حال اختيارك إنشاء غرفة ختمة جماعية أو الانضمام إليها عبر رمز دعوة في Cloud Firestore (مجموعة <code>khatmah_rooms</code>)، يتم تخزين معرف المستخدم (UID) واسم العرض الذي تختاره ضمن مستند الغرفة ويصبح مرئياً لباقي المشاركين المصادق عليهم في نفس الغرفة فقط لتنسيق توزيع الأجزاء الثلاثين. عند حذف حسابك، يتم حذف الغرف التي تملكها وإزالة عضويتك وحجوزات الأجزاء الخاصة بك من الغرف التي انضممت إليها.</li>
+                <li><strong>مزامنة ساعة Wear OS و Android Auto (اختياري):</strong> عند ربط التطبيق بتطبيق الساعة المرافق (Wear OS Companion)، تتم مزامنة جدول مواقيت اليوم، واتجاه القبلة، وحالة إيقاف الأذان محلياً بين هاتفك وساعتك عبر طبقة بيانات Google Wearable دون إرسالها لأي خادم خارجي.</li>
+                <li><strong>تقارير الأعطال وتشخيص الاستقرار (Firebase Crashlytics — اختياري ومعطّل افتراضياً):</strong> تكون خدمة تقارير الأعطال معطّلة تماماً افتراضياً ولا يُجمع أي سجل أعطال قبل قيامك بتفعيل خيار "تقارير الأعطال التقنية" يدوياً من <strong>الإعدادات</strong>. وعند التفعيل الاختياري، تُجمع فقط معلومات تقنية مجهولة الهوية (مثل إصدار Android ونوع العطل) دون إرسال أي بيانات شخصية أو نصوص مستخدم أو بريد إلكتروني أو إحداثيات موقع. يمكنك إيقافها في أي وقت ويُطبّق القرار فوراً.</li>
+                <li><strong>تحليلات الاستخدام المجهولة (Firebase Analytics — اختياري ومعطّل افتراضياً):</strong> تكون تحليلات الاستخدام معطّلة تماماً افتراضياً (بما في ذلك تعطيل معرف الإعلانات ADID ومعرف SSAID). لا يُجمع أي مؤشر استخدام إلا إذا فعّلت خيار "تحليلات الاستخدام المجهولة" بشكل منفصل من <strong>الإعدادات</strong>، ويمكنك إيقافه في أي وقت ويُطبّق القرار فوراً دون أي تتبع إعلاني.</li>
+                <li><strong>أمان وسلامة التطبيق (Firebase App Check و Google Play Integrity):</strong> نستخدم Firebase App Check عبر Google Play Integrity في إصدارات المتجر للتحقق من سلامة الجهاز والتطبيق وحماية خدمات Cloud Firestore وخدمات Firebase من الوصول غير المصرح به.</li>
+                <li><strong>مستشعرات الجهاز (البوصلة والكاميرا):</strong> يُستخدم الوصول إلى مستشعرات الحركة والمغناطيسية محلياً لتشغيل بوصلة القبلة. وفي حال استخدام ميزة "القبلة بالواقع المعزز (AR)"، تتم معالجة الكاميرا لحظياً على جهازك فقط دون تسجيل أو حفظ أو إرسال أي صور أو مقاطع فيديو.</li>
+                <li><strong>المنبهات والإشعارات والأذكار العائمة وتشغيل الوسائط ووضع عدم الإزعاج (DND):</strong> نستخدم إذن المنبهات الدقيقة (<code>SCHEDULE_EXACT_ALARM</code>) وإشعارات ملء الشاشة (<code>USE_FULL_SCREEN_INTENT</code>) وخدمة تشغيل الوسائط بالخلفية (<code>FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>) لتشغيل الأذان وتلاوات القرآن وإذاعة القرآن في وقتها. وإذا فعّلت اختيارياً "الأذكار العائمة" (<code>SYSTEM_ALERT_WINDOW</code>) أو "الوضع الصامت التلقائي أثناء الصلاة" (<code>ACCESS_NOTIFICATION_POLICY</code>)، يتم استخدام كل إذن لغرضه المحدد فقط.</li>
+                <li><strong>الصوتيات والتخزين المحلي:</strong> يقوم التطبيق بحفظ صفحات المصحف والتلاوات المحمّلة وجداول المواقيت وسجلاتك المحلية على ذاكرة جهازك لتمكينك من استخدام التطبيق بالكامل دون اتصال بالإنترنت.</li>
+            </ul>
+            <h2>2. خدمات الطرف الثالث</h2>
+            <ul>
+                <li><strong>خدمات Google Play و Firebase (Authentication و Cloud Firestore و App Check / Play Integrity و Crashlytics الاختياري و Analytics الاختياري):</strong> تُستخدم لتسجيل الدخول الاختياري، والنسخ الاحتياطي السحابي الشخصي، وغرف الختمة الجماعية الاختيارية، وحماية سلامة التطبيق، ومع الموافقة المسبقة فقط لتقارير الأعطال التقنية أو تحليلات الاستخدام المجهولة (كلاهما معطّل افتراضياً).</li>
+                <li><strong>OpenStreetMap / Overpass API:</strong> تُستخدم عبر HTTPS فقط عند البحث الاختياري عن المساجد القريبة لعرض مواقع المساجد دون إرسال أي بيانات تعريفية.</li>
+                <li><strong>خوادم التلاوات الصوتية والإذاعة والتفسير:</strong> تُستخدم عبر اتصالات HTTPS المشفرة فقط عند قيامك بتشغيل أو تحميل التلاوات أو البث المباشر لإذاعة القرآن أو التفسير عبر الإنترنت.</li>
+            </ul>
+            <h2>3. أمان البيانات والاحتفاظ بها</h2>
+            <ul>
+                <li>تُشفّر جميع الاتصالات الشبكية والسحابية إلزامياً باستخدام بروتوكول HTTPS/TLS (<code>cleartextTrafficPermitted="false"</code>).</li>
+                <li>تظل البيانات المحلية والملاحظات والأدعية والإعدادات محفوظة على جهازك حتى تقوم بمسح بيانات التطبيق أو إلغاء تثبيته.</li>
+                <li>تخضع بيانات النسخ الاحتياطي السحابي في Firebase لقواعد أمان صارمة تضمن عدم قدرة أي طرف غيرك على قراءة أو تعديل سجلاتك الشخصية.</li>
+            </ul>
+            <h2>4. حذف الحساب والبيانات</h2>
+            <p>يمكنك حذف حسابك وجميع بيانات النسخ الاحتياطي السحابي وغرف الختمة الجماعية الخاصة بك نهائياً في أي وقت من داخل قسم <strong>حسابي ← النسخ الاحتياطي السحابي</strong> في التطبيق، أو عبر صفحة <a class="inline-link" id="inline-delete-ar" href="delete-account.html">طلب حذف الحساب والبيانات</a>.</p>
+            <h2>5. خصوصية الأطفال</h2>
+            <p>التطبيق مناسب لجميع الفئات العمرية، ولا يقوم بجمع أي معلومات شخصية عن عمد من الأطفال دون سن 13 عاماً.</p>
+            <h2>6. التغييرات على سياسة الخصوصية</h2>
+            <p>قد نقوم بتحديث سياسة الخصوصية هذه من وقت لآخر، وسيتم نشر أي تعديلات على هذه الصفحة مع تحديث تاريخ "آخر تحديث".</p>
+            <h2>7. التواصل معنا</h2>
+            <div class="contact-box">
+                لأي استفسارات حول الخصوصية أو طلبات البيانات، يرجى التواصل عبر البريد الإلكتروني:
+                <a href="mailto:tahaquran.support@gmail.com">tahaquran.support@gmail.com</a>
+            </div>
+        </div>
+        <div id="content-en" class="section" dir="ltr" lang="en">
+            <span class="meta-date">Last Updated: November 2026</span>
+            <p><strong>Taha Azan &amp; Quran</strong> ("we," "our," or "us") is committed to protecting your privacy. The App is <strong>completely ad-free</strong> and never sells user data. This Privacy Policy explains how information is processed and safeguarded when you use <strong>Taha Azan &amp; Quran</strong> (the "App").</p>
+            <h2>1. Information We Collect and How We Use It</h2>
+            <ul>
+                <li><strong>Location Data (Precise &amp; Approximate — Foreground Only, Optional):</strong> We request access to your device's location strictly while the App is open to calculate accurate daily Islamic prayer times, determine the Qibla direction, and display nearby mosques. Background location (<code>ACCESS_BACKGROUND_LOCATION</code>) is never requested or used. Location coordinates are processed locally on your device and are never sold or shared with third parties for advertising purposes. You may also manually select a city without granting location permissions.</li>
+                <li><strong>Nearby Mosques Lookup (OpenStreetMap / Overpass API — On-Demand Optional):</strong> When you open the Nearby Mosques feature, the App sends your foreground location coordinates over encrypted HTTPS to the public <strong>OpenStreetMap Overpass API</strong> solely to retrieve nearby mosque listings. No account details or personal identifiers are transmitted.</li>
+                <li><strong>Account &amp; Cloud Backup Information (Optional):</strong> If you choose to sign in using Google Sign-In to enable cloud backup, we use <strong>Firebase Authentication</strong> and <strong>Cloud Firestore</strong> to securely store and sync your worship logs, Quran bookmarks, Ayah notes, personal Duas, and app settings (including your selected city name, timezone, and city coordinates so prayer schedules restore accurately on your other devices). Your personal backup data is strictly tied to your authenticated user ID and is inaccessible to other users.</li>
+                <li><strong>Collaborative Group Khatmah Rooms (<code>khatmah_rooms</code> — Optional):</strong> If you voluntarily create or join a Group Khatmah room using an invite code, your Firebase User ID (UID) and chosen display name are stored in that Cloud Firestore room document and visible only to other authenticated members of that same room to coordinate the 30 Juz assignments. When you delete your account, rooms you own are permanently deleted and your UID, display name, and Juz claims are removed from any rooms you joined.</li>
+                <li><strong>Wear OS Companion &amp; Android Auto (Optional):</strong> When paired with the Taha Azan &amp; Quran Wear OS companion app, daily prayer schedules, Qibla bearing, and Azan silence commands are synced directly between your phone and watch via the Google Wearable Data Layer without transmitting personal data to third-party servers.</li>
+                <li><strong>Crash Reports &amp; Stability Diagnostics (Firebase Crashlytics — Opt-In, Disabled by Default):</strong> Crash reporting is completely disabled by default and no diagnostic data is collected unless you explicitly enable "Anonymous Crash Reports" in <strong>Settings</strong>. When enabled, only anonymous technical crash metadata (such as Android SDK level and exception type) is sent — never personal identifiers, emails, coordinates, or user-authored text. You may disable it at any time and your choice takes effect immediately.</li>
+                <li><strong>Anonymous Usage Analytics (Firebase Analytics — Opt-In, Disabled by Default):</strong> Usage analytics (as well as ADID and SSAID collection) are completely disabled by default. No usage metrics are collected unless you separately enable "Anonymous Usage Analytics" in <strong>Settings</strong>, and you may disable it at any time with immediate effect and zero ad tracking.</li>
+                <li><strong>App Security &amp; Integrity (Firebase App Check &amp; Google Play Integrity):</strong> Release builds use Firebase App Check backed by Google Play Integrity to verify app and device authenticity and protect Cloud Firestore and Firebase backend endpoints from abuse.</li>
+                <li><strong>Device Sensors (Compass/Magnetometer &amp; Camera):</strong> Access to your device's motion sensors is used locally to operate the Qibla compass. If you use the optional Augmented Reality (AR) Qibla overlay feature, camera feed processing occurs entirely on your device in real time without recording, storing, or transmitting any images or video.</li>
+                <li><strong>Alarms, Notifications, Floating Athkar, Background Media &amp; Do Not Disturb (DND):</strong> We use exact alarm permissions (<code>SCHEDULE_EXACT_ALARM</code>), full-screen notifications (<code>USE_FULL_SCREEN_INTENT</code>), and media playback foreground services (<code>FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>) to deliver timely Azan alerts and background Quran/radio playback. Optional features such as "Floating Athkar" (<code>SYSTEM_ALERT_WINDOW</code>) and "Auto-Silent during Prayer" (<code>ACCESS_NOTIFICATION_POLICY</code>) are only activated if explicitly enabled by you.</li>
+                <li><strong>Audio &amp; Local Storage:</strong> The App stores bundled offline Mushaf pages, downloaded Quran recitations, offline prayer schedules, and local database records directly on your device for offline functionality.</li>
+            </ul>
+            <h2>2. Third-Party Services</h2>
+            <ul>
+                <li><strong>Google Play Services &amp; Firebase (Authentication, Cloud Firestore, App Check / Play Integrity, Optional Crashlytics &amp; Optional Analytics):</strong> Used for optional Google Sign-In, owner-only cloud backup, optional Group Khatmah rooms, backend integrity attestation, and — strictly when explicitly opted in by the user — anonymous crash diagnostics or usage analytics (both disabled by default).</li>
+                <li><strong>OpenStreetMap / Overpass API:</strong> Queried over HTTPS only when you actively search for nearby mosques, using foreground coordinates without personal account identifiers.</li>
+                <li><strong>Quran Audio, Radio &amp; Tafsir Content APIs:</strong> Used over encrypted HTTPS connections only when you actively stream or download Quran recitations, live Quran radio, or online Tafsir.</li>
+            </ul>
+            <h2>3. Data Security and Retention</h2>
+            <ul>
+                <li>All network and cloud communications are strictly encrypted in transit using HTTPS/TLS (<code>cleartextTrafficPermitted="false"</code>).</li>
+                <li>Local worship data, Ayah notes, personal Duas, and settings remain on your device until you clear app data or uninstall the App.</li>
+                <li>Personal cloud backup data stored in Firebase is protected by strict owner-only security rules ensuring only you can read or modify your records.</li>
+            </ul>
+            <h2>4. Account and Data Deletion</h2>
+            <p>You can permanently delete your account, cloud backups, and Group Khatmah participation data at any time from within the App's <strong>Profile &rarr; Cloud Backup &amp; Sync</strong> section, or via our <a class="inline-link" id="inline-delete-en" href="delete-account.html?lang=en">Account &amp; Data Deletion page</a>.</p>
+            <h2>5. Children’s Privacy</h2>
+            <p>Our App is suitable for general audiences and does not knowingly collect personally identifiable information from children under the age of 13.</p>
+            <h2>6. Changes to This Privacy Policy</h2>
+            <p>We may update this Privacy Policy from time to time. Any changes will be posted on this page with an updated "Last Updated" date.</p>
+            <h2>7. Contact Us</h2>
+            <div class="contact-box">
+                If you have any questions about this Privacy Policy or your data, please contact us at:
+                <a href="mailto:tahaquran.support@gmail.com">tahaquran.support@gmail.com</a>
+            </div>
+        </div>
+    </div>
+    <div class="footer">&copy; 2026 Taha Azan &amp; Quran. <a id="footer-delete-link" href="delete-account.html">Account Deletion / حذف الحساب</a></div>
+</div>
+<script>
+    function switchLang(lang) {
+        var isAr = lang === 'ar';
+        var deleteHref = isAr ? 'delete-account.html' : 'delete-account.html?lang=en';
+        document.documentElement.lang = isAr ? 'ar' : 'en';
+        document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+        document.getElementById('page-title').textContent = isAr ? 'سياسة الخصوصية' : 'Privacy Policy';
+        var deleteLink = document.getElementById('delete-link');
+        deleteLink.textContent = isAr ? 'حذف الحساب' : 'Delete Account';
+        deleteLink.setAttribute('href', deleteHref);
+        var footerLink = document.getElementById('footer-delete-link');
+        if (footerLink) {
+            footerLink.setAttribute('href', deleteHref);
+        }
+        document.getElementById('btn-ar').classList.toggle('active', isAr);
+        document.getElementById('btn-en').classList.toggle('active', !isAr);
+        document.getElementById('content-ar').classList.toggle('active', isAr);
+        document.getElementById('content-en').classList.toggle('active', !isAr);
+    }
+
+    (function () {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('lang') === 'en') {
+            switchLang('en');
+        }
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,776 @@
+package com.taha.azanquran.notifications
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import com.taha.azanquran.MainActivity
+import com.taha.azanquran.R
+import com.taha.azanquran.audio.QuranMediaPlaybackService
+import com.taha.azanquran.diagnostics.AppCrashReporter
+import com.taha.azanquran.domain.model.AdhanSound
+import com.taha.azanquran.domain.model.AppLanguage
+import com.taha.azanquran.domain.model.PrayerName
+import com.taha.azanquran.localization.stringsFor
+
+/**
+ * Play-compliant foreground service (`foregroundServiceType="mediaPlayback"`) dedicated to
+ * uninterrupted Azan playback under Android 13–15 Doze and OEM battery restrictions.
+ *
+ * Features:
+ * - Acquires a timed `PARTIAL_WAKE_LOCK` (auto-released on completion or 5-minute safety timeout).
+ * - Uses `AudioAttributes.USAGE_ALARM` + `CONTENT_TYPE_SONIFICATION`.
+ * - Supports progressive fade-in volume ramp, custom Azan URI with bundled raw fallback,
+ *   and accelerometer flip-to-silence.
+ * - Exposes one-tap Stop Azan, Snooze 5m, and "Prayed ✓" notification actions.
+ */
+class AzanPlaybackForegroundService : Service(), SensorEventListener {
+
+  private var mediaPlayer: MediaPlayer? = null
+  private var wakeLock: PowerManager.WakeLock? = null
+  private var audioFocusRequest: AudioFocusRequest? = null
+  private var hasAudioFocus: Boolean = false
+  private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { _ -> }
+  private var sensorManager: SensorManager? = null
+  private var flipListenerRegistered: Boolean = false
+  private var sawNonFaceDown: Boolean = false
+  private var faceDownSamples: Int = 0
+  private val handler = Handler(Looper.getMainLooper())
+  private var fadeRunnable: Runnable? = null
+  private var activePrayerDisplay: String = ""
+  private var activeFormattedTime: String = ""
+  private var wearAlertActive: Boolean = false
+
+  private val safetyTimeoutRunnable = Runnable {
+    stopPlaybackAndSelf()
+  }
+
+  override fun onBind(intent: Intent?): IBinder? = null
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    when (intent?.action) {
+      ACTION_STOP_AZAN -> {
+        stopPlaybackAndSelf()
+        return START_NOT_STICKY
+      }
+      ACTION_SNOOZE_AZAN -> {
+        val rawPrayer = intent.getStringExtra(EXTRA_PRAYER_ENUM) ?: PrayerName.DHUHR.name
+        val prayer = PrayerName.entries.firstOrNull {
+          it.name.equals(rawPrayer, ignoreCase = true) || it.key.equals(rawPrayer, ignoreCase = true)
+        } ?: PrayerName.DHUHR
+        val formattedTime = intent.getStringExtra(EXTRA_FORMATTED_TIME).orEmpty()
+        val cityName = intent.getStringExtra(EXTRA_CITY_NAME).orEmpty()
+        val sound = AdhanSound.fromKey(intent.getStringExtra(EXTRA_SOUND))
+        val volumePercent = intent.getIntExtra(EXTRA_VOLUME_PERCENT, 100).coerceIn(0, 100)
+        val language = AppLanguage.fromCode(intent.getStringExtra(EXTRA_LANGUAGE_CODE))
+        PrayerNotificationService.scheduleSnoozeReminder(
+          context = applicationContext,
+          prayer = prayer,
+          formattedTime = formattedTime,
+          cityName = cityName,
+          sound = sound,
+          minutes = 5,
+          volumePercent = volumePercent,
+          language = language,
+        )
+        stopPlaybackAndSelf()
+        return START_NOT_STICKY
+      }
+      ACTION_START_AZAN -> {
+        val prayerDisplay = intent.getStringExtra(EXTRA_PRAYER_DISPLAY) ?: "Prayer"
+        val prayerEnumName = intent.getStringExtra(EXTRA_PRAYER_ENUM)
+        val formattedTime = intent.getStringExtra(EXTRA_FORMATTED_TIME).orEmpty()
+        val cityName = intent.getStringExtra(EXTRA_CITY_NAME).orEmpty()
+        val sound = AdhanSound.fromKey(intent.getStringExtra(EXTRA_SOUND))
+        val soundLabel = intent.getStringExtra(EXTRA_SOUND_LABEL).orEmpty()
+        val language = AppLanguage.fromCode(intent.getStringExtra(EXTRA_LANGUAGE_CODE))
+        val volumePercent = intent.getIntExtra(EXTRA_VOLUME_PERCENT, 100).coerceIn(0, 100)
+        val customAzanUri = intent.getStringExtra(EXTRA_CUSTOM_AZAN_URI)
+        val fadeInEnabled = intent.getBooleanExtra(EXTRA_FADE_IN, true)
+        val flipToSilenceEnabled = intent.getBooleanExtra(EXTRA_FLIP_TO_SILENCE, true)
+        val openFullScreenOnTap = intent.getBooleanExtra(EXTRA_OPEN_FULL_SCREEN_ON_TAP, false)
+        val smartFajrChallengeEnabled = intent.getBooleanExtra(EXTRA_SMART_FAJR_CHALLENGE, false)
+        val offsetMinutes = intent.getIntExtra(EXTRA_OFFSET_MINUTES, 0)
+        val parsedPrayer = prayerEnumName?.let { raw ->
+          PrayerName.entries.firstOrNull {
+            it.name.equals(raw, ignoreCase = true) || it.key.equals(raw, ignoreCase = true)
+          }
+        }
+        val enforceFajrChallenge = SmartFajrChallengeHelper.isChallengeRequired(
+          prayer = parsedPrayer,
+          smartFajrChallengeEnabled = smartFajrChallengeEnabled,
+        )
+
+        val notification = buildAzanNotification(
+          prayerDisplay = prayerDisplay,
+          prayerEnumName = prayerEnumName,
+          formattedTime = formattedTime,
+          cityName = cityName,
+          sound = sound,
+          soundLabel = soundLabel,
+          language = language,
+          volumePercent = volumePercent,
+          customAzanUri = customAzanUri,
+          fadeInEnabled = fadeInEnabled,
+          flipToSilenceEnabled = flipToSilenceEnabled,
+          openFullScreenOnTap = openFullScreenOnTap || enforceFajrChallenge,
+          smartFajrChallengeEnabled = enforceFajrChallenge,
+          offsetMinutes = offsetMinutes,
+        )
+        if (!startForegroundSafe(notification)) {
+          postFallbackPrayerNotification(
+            prayerDisplay = prayerDisplay,
+            prayerEnum = parsedPrayer,
+            formattedTime = formattedTime,
+            cityName = cityName,
+            sound = sound,
+            soundLabel = soundLabel,
+            language = language,
+            offsetMinutes = offsetMinutes,
+          )
+          return START_NOT_STICKY
+        }
+        activePrayerDisplay = prayerDisplay
+        activeFormattedTime = formattedTime
+        isActivePlayback = true
+        wearAlertActive = true
+        com.taha.azanquran.wear.WearOsSyncManager.syncAzanPlaybackStateAsync(
+          context = applicationContext,
+          prayerName = prayerDisplay,
+          formattedTime = formattedTime,
+          isActive = true,
+        )
+        com.taha.azanquran.wear.SmartwatchBridgeManager.postAzanWatchMirrorAlertIfEnabled(
+          context = applicationContext,
+          prayerDisplay = prayerDisplay,
+          formattedTime = formattedTime,
+          cityName = cityName,
+          language = language,
+          prayerEnum = parsedPrayer,
+          requireSmartFajrChallenge = enforceFajrChallenge,
+        )
+        startAzanPlayback(
+          sound = sound,
+          customUri = customAzanUri,
+          volumePercent = volumePercent,
+          fadeInEnabled = fadeInEnabled,
+          flipToSilenceEnabled = flipToSilenceEnabled && !enforceFajrChallenge,
+        )
+      }
+      else -> {
+        stopPlaybackAndSelf()
+      }
+    }
+    return START_NOT_STICKY
+  }
+
+  private fun startForegroundSafe(notification: Notification): Boolean {
+    ensureChannel(this)
+    val serviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+    } else {
+      0
+    }
+    return runCatching {
+      androidx.core.app.ServiceCompat.startForeground(
+        this,
+        NOTIFICATION_ID,
+        notification,
+        serviceType,
+      )
+      true
+    }.onFailure { error ->
+      AppCrashReporter.recordNonFatal(applicationContext, "AzanPlaybackForegroundService.startForeground", error)
+      stopPlaybackAndSelf()
+    }.getOrDefault(false)
+  }
+
+  private fun postFallbackPrayerNotification(
+    prayerDisplay: String,
+    prayerEnum: PrayerName?,
+    formattedTime: String,
+    cityName: String,
+    sound: AdhanSound,
+    soundLabel: String,
+    language: AppLanguage,
+    offsetMinutes: Int,
+  ) {
+    runCatching {
+      AzanNotificationHelper.ensureChannels(applicationContext)
+      val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+      val isAr = language == AppLanguage.AR || language == AppLanguage.UR
+      val appBrand = stringsFor(language).appName
+      val voiceSuffix = if (soundLabel.isNotBlank()) " • $soundLabel" else ""
+      val body = when {
+        offsetMinutes > 0 && isAr ->
+          "متبقي $offsetMinutes د على صلاة $prayerDisplay ($formattedTime) • $cityName$voiceSuffix"
+        offsetMinutes > 0 ->
+          "$prayerDisplay in $offsetMinutes min ($formattedTime) • $cityName$voiceSuffix"
+        isAr ->
+          "حان الآن وقت صلاة $prayerDisplay ($formattedTime) • $cityName$voiceSuffix"
+        else ->
+          "It is time for $prayerDisplay ($formattedTime) • $cityName$voiceSuffix"
+      }
+      val openPending = PendingIntent.getActivity(
+        this,
+        3290,
+        Intent(this, MainActivity::class.java).apply {
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+      val channelId = AzanNotificationHelper.channelIdFor(
+        com.taha.azanquran.domain.model.AlertMode.FULL_ADHAN,
+        sound,
+      )
+      val fallbackNotif = NotificationCompat.Builder(this, channelId)
+        .setSmallIcon(R.drawable.ic_launcher_foreground)
+        .setContentTitle("$appBrand • $prayerDisplay")
+        .setContentText(body)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setCategory(NotificationCompat.CATEGORY_ALARM)
+        .setAutoCancel(true)
+        .setContentIntent(openPending)
+        .build()
+      val fallbackId = prayerEnum?.let { 2100 + it.ordinal } ?: FALLBACK_NOTIFICATION_ID
+      nm.notify(fallbackId, fallbackNotif)
+    }
+  }
+
+  private fun startAzanPlayback(
+    sound: AdhanSound,
+    customUri: String?,
+    volumePercent: Int,
+    fadeInEnabled: Boolean,
+    flipToSilenceEnabled: Boolean,
+  ) {
+    releaseMediaOnly()
+    cancelFade()
+    QuranMediaPlaybackService.pauseAllQuranPlayback()
+    handler.removeCallbacks(safetyTimeoutRunnable)
+    handler.postDelayed(safetyTimeoutRunnable, MAX_AZAN_DURATION_MILLIS)
+
+    val maxVol = volumePercent.coerceIn(0, 100) / 100f
+    if (maxVol <= 0f) {
+      stopPlaybackAndSelf()
+      return
+    }
+    val initialVol = if (fadeInEnabled) (0.18f * maxVol) else maxVol
+
+    requestAudioFocus()
+    acquireWakeLock()
+    if (flipToSilenceEnabled) {
+      registerFlipSensor()
+    } else {
+      unregisterFlipSensor()
+    }
+
+    if (!customUri.isNullOrBlank()) {
+      val startedCustom = runCatching {
+        val player = MediaPlayer()
+        mediaPlayer = player
+        player.setAudioAttributes(alarmAudioAttributes())
+        player.setDataSource(applicationContext, customUri.toUri())
+        player.setVolume(initialVol, initialVol)
+        player.setOnPreparedListener { mp ->
+          if (mediaPlayer === mp) {
+            mp.start()
+            if (fadeInEnabled) scheduleFadeIn(mp, maxVol)
+          }
+        }
+        player.setOnCompletionListener { stopPlaybackAndSelf() }
+        player.setOnErrorListener { _, _, _ ->
+          startBundledRaw(sound, initialVol, maxVol, fadeInEnabled)
+          true
+        }
+        player.prepareAsync()
+        true
+      }.getOrDefault(false)
+      if (startedCustom) return
+    }
+
+    startBundledRaw(sound, initialVol, maxVol, fadeInEnabled)
+  }
+
+  private fun startBundledRaw(
+    sound: AdhanSound,
+    initialVol: Float,
+    maxVol: Float,
+    fadeInEnabled: Boolean,
+  ) {
+    releaseMediaOnly()
+    requestAudioFocus()
+    runCatching {
+      val afd = resources.openRawResourceFd(AzanNotificationHelper.rawResIdFor(sound))
+        ?: run {
+          stopPlaybackAndSelf()
+          return
+        }
+      val player = MediaPlayer()
+      mediaPlayer = player
+      afd.use { d ->
+        player.setAudioAttributes(alarmAudioAttributes())
+        player.setDataSource(d.fileDescriptor, d.startOffset, d.length)
+        player.setVolume(initialVol, initialVol)
+        player.setOnCompletionListener { stopPlaybackAndSelf() }
+        player.setOnErrorListener { _, _, _ ->
+          stopPlaybackAndSelf()
+          true
+        }
+        player.prepare()
+      }
+      if (mediaPlayer === player) {
+        player.setVolume(initialVol, initialVol)
+        player.start()
+        if (fadeInEnabled) scheduleFadeIn(player, maxVol)
+      }
+    }.onFailure { err ->
+      AppCrashReporter.recordNonFatal(applicationContext, "AzanForegroundPlayback", err)
+      stopPlaybackAndSelf()
+    }
+  }
+
+  private fun scheduleFadeIn(player: MediaPlayer, maxVol: Float) {
+    cancelFade()
+    var step = 2
+    val runnable = object : Runnable {
+      override fun run() {
+        if (mediaPlayer !== player) return
+        val vol = ((step / 10f) * maxVol).coerceIn(0f, 1f)
+        runCatching { player.setVolume(vol, vol) }
+        if (step < 10) {
+          step += 1
+          handler.postDelayed(this, 800L)
+        }
+      }
+    }
+    fadeRunnable = runnable
+    handler.postDelayed(runnable, 800L)
+  }
+
+  private fun cancelFade() {
+    fadeRunnable?.let { handler.removeCallbacks(it) }
+    fadeRunnable = null
+  }
+
+  private fun alarmAudioAttributes(): AudioAttributes =
+    AudioAttributes.Builder()
+      .setUsage(AudioAttributes.USAGE_ALARM)
+      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+      .build()
+
+  private fun buildAzanNotification(
+    prayerDisplay: String,
+    prayerEnumName: String?,
+    formattedTime: String,
+    cityName: String,
+    sound: AdhanSound,
+    soundLabel: String,
+    language: AppLanguage,
+    volumePercent: Int,
+    customAzanUri: String? = null,
+    fadeInEnabled: Boolean = true,
+    flipToSilenceEnabled: Boolean = true,
+    openFullScreenOnTap: Boolean = false,
+    smartFajrChallengeEnabled: Boolean = false,
+    offsetMinutes: Int = 0,
+  ): Notification {
+    ensureChannel(this)
+    val isAr = language == AppLanguage.AR || language == AppLanguage.UR
+    val appBrand = stringsFor(language).appName
+    val prayerEnum = prayerEnumName?.let { raw ->
+      PrayerName.entries.firstOrNull {
+        it.name.equals(raw, ignoreCase = true) || it.key.equals(raw, ignoreCase = true)
+      }
+    }
+    val enforceFajrChallenge = SmartFajrChallengeHelper.isChallengeRequired(
+      prayer = prayerEnum,
+      smartFajrChallengeEnabled = smartFajrChallengeEnabled,
+    )
+    val voiceSuffix = if (soundLabel.isNotBlank()) " • $soundLabel" else ""
+    val body = when {
+      offsetMinutes > 0 && isAr ->
+        "متبقي $offsetMinutes د على صلاة $prayerDisplay ($formattedTime) • $cityName$voiceSuffix"
+      offsetMinutes > 0 ->
+        "$prayerDisplay in $offsetMinutes min ($formattedTime) • $cityName$voiceSuffix"
+      isAr ->
+        "حان الآن وقت صلاة $prayerDisplay ($formattedTime) • $cityName$voiceSuffix"
+      else ->
+        "It is time for $prayerDisplay ($formattedTime) • $cityName$voiceSuffix"
+    }
+
+    val fullScreenChallengeIntent = FullScreenAzanActivity.createIntent(
+      context = this,
+      prayerName = prayerEnum?.name ?: prayerDisplay,
+      formattedTime = formattedTime,
+      cityName = cityName,
+      soundKey = sound.key,
+      languageCode = language.code,
+      playAudio = volumePercent > 0,
+      volumePercent = volumePercent,
+      notificationId = NOTIFICATION_ID,
+      customAzanUri = customAzanUri,
+      fadeInAzanEnabled = fadeInEnabled,
+      flipToSilenceEnabled = flipToSilenceEnabled,
+      smartFajrChallengeEnabled = enforceFajrChallenge,
+    )
+
+    val openIntent = if (openFullScreenOnTap || enforceFajrChallenge) {
+      fullScreenChallengeIntent
+    } else {
+      Intent(this, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+      }
+    }
+    val openPending = PendingIntent.getActivity(
+      this,
+      3200,
+      openIntent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    val stopPending = PendingIntent.getBroadcast(
+      this,
+      3201,
+      Intent(this, AzanAlarmReceiver::class.java).apply {
+        action = ACTION_STOP_AZAN
+      },
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    val snoozePending = PendingIntent.getBroadcast(
+      this,
+      3202,
+      Intent(this, AzanAlarmReceiver::class.java).apply {
+        action = ACTION_SNOOZE_AZAN
+        putExtra(EXTRA_PRAYER_ENUM, prayerEnum?.name ?: PrayerName.DHUHR.name)
+        putExtra(EXTRA_FORMATTED_TIME, formattedTime)
+        putExtra(EXTRA_CITY_NAME, cityName)
+        putExtra(EXTRA_SOUND, sound.key)
+        putExtra(EXTRA_VOLUME_PERCENT, volumePercent)
+        putExtra(EXTRA_LANGUAGE_CODE, language.code)
+      },
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+      .setSmallIcon(R.drawable.ic_launcher_foreground)
+      .setContentTitle("$appBrand • $prayerDisplay")
+      .setContentText(body)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setCategory(NotificationCompat.CATEGORY_ALARM)
+      .setOngoing(true)
+      .setOnlyAlertOnce(true)
+      .setContentIntent(openPending)
+
+    if (enforceFajrChallenge) {
+      builder.addAction(
+        android.R.drawable.ic_lock_idle_alarm,
+        if (isAr) "حل تحدي الاستيقاظ لإيقاف الأذان" else "Solve Challenge to Stop Azan",
+        openPending,
+      )
+    } else {
+      builder
+        .setDeleteIntent(stopPending)
+        .addAction(
+          android.R.drawable.ic_lock_silent_mode,
+          if (isAr) "إيقاف الأذان" else "Stop Azan",
+          stopPending,
+        )
+        .addAction(
+          android.R.drawable.ic_lock_idle_alarm,
+          if (isAr) "تأجيل ٥ د" else "Snooze 5m",
+          snoozePending,
+        )
+
+      if (prayerEnum != null && prayerEnum.isFard) {
+        val markPrayedIntent = Intent(this, AzanAlarmReceiver::class.java).apply {
+          action = AzanAlarmReceiver.ACTION_MARK_PRAYER_DONE
+          putExtra(AzanAlarmReceiver.EXTRA_PRAYER_NAME, prayerEnum.name)
+          putExtra(AzanAlarmReceiver.EXTRA_NOTIFICATION_ID, NOTIFICATION_ID)
+          putExtra(AzanAlarmReceiver.EXTRA_LANGUAGE_CODE, language.code)
+        }
+        val markPrayedPending = PendingIntent.getBroadcast(
+          this,
+          3210 + prayerEnum.ordinal,
+          markPrayedIntent,
+          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        builder.addAction(
+          android.R.drawable.checkbox_on_background,
+          if (isAr) "صليت ✓" else "Prayed ✓",
+          markPrayedPending,
+        )
+      }
+
+      val wearSilenceAction = NotificationCompat.Action.Builder(
+        android.R.drawable.ic_lock_silent_mode,
+        if (isAr) "كتم الأذان" else "Silence Azan",
+        stopPending,
+      ).build()
+      val wearableExtender = NotificationCompat.WearableExtender()
+        .setBridgeTag("taha_azan_foreground")
+        .addAction(wearSilenceAction)
+
+      builder.extend(wearableExtender)
+    }
+
+    return builder.build()
+  }
+
+  private fun registerFlipSensor() {
+    unregisterFlipSensor()
+    sawNonFaceDown = false
+    faceDownSamples = 0
+    val mgr = getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
+    val acc = mgr.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+    sensorManager = mgr
+    flipListenerRegistered = runCatching {
+      mgr.registerListener(this, acc, SensorManager.SENSOR_DELAY_UI)
+    }.getOrDefault(false)
+  }
+
+  private fun unregisterFlipSensor() {
+    if (flipListenerRegistered) {
+      runCatching { sensorManager?.unregisterListener(this) }
+      flipListenerRegistered = false
+    }
+  }
+
+  override fun onSensorChanged(event: SensorEvent?) {
+    if (event?.sensor?.type != Sensor.TYPE_ACCELEROMETER) return
+    val z = event.values.getOrNull(2) ?: return
+    if (z > -4.0f) {
+      sawNonFaceDown = true
+      faceDownSamples = 0
+      return
+    }
+    if (sawNonFaceDown && z <= -7.5f) {
+      faceDownSamples += 1
+      if (faceDownSamples >= 3) {
+        stopPlaybackAndSelf()
+      }
+    }
+  }
+
+  override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+  private fun acquireWakeLock() {
+    releaseWakeLock()
+    runCatching {
+      val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+      wakeLock = pm.newWakeLock(
+        PowerManager.PARTIAL_WAKE_LOCK,
+        "TahaAzan:ForegroundAzanWakeLock",
+      ).apply {
+        setReferenceCounted(false)
+        acquire(MAX_AZAN_DURATION_MILLIS)
+      }
+    }
+  }
+
+  private fun releaseWakeLock() {
+    val lock = wakeLock
+    wakeLock = null
+    if (lock != null) {
+      runCatching { if (lock.isHeld) lock.release() }
+    }
+  }
+
+  private fun requestAudioFocus() {
+    val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+    if (hasAudioFocus) return
+    val result = runCatching {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+          .setAudioAttributes(alarmAudioAttributes())
+          .setOnAudioFocusChangeListener(audioFocusChangeListener)
+          .build()
+          .also { audioFocusRequest = it }
+        am.requestAudioFocus(req)
+      } else {
+        @Suppress("DEPRECATION")
+        am.requestAudioFocus(
+          audioFocusChangeListener,
+          AudioManager.STREAM_ALARM,
+          AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
+        )
+      }
+    }.getOrDefault(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+    hasAudioFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+  }
+
+  private fun abandonAudioFocus() {
+    val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+    if (!hasAudioFocus && audioFocusRequest == null) return
+    runCatching {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        audioFocusRequest?.let { am.abandonAudioFocusRequest(it) }
+      } else {
+        @Suppress("DEPRECATION")
+        am.abandonAudioFocus(audioFocusChangeListener)
+      }
+    }
+    hasAudioFocus = false
+  }
+
+  private fun releaseMediaOnly() {
+    val player = mediaPlayer
+    mediaPlayer = null
+    player?.run {
+      runCatching { if (isPlaying) stop() }
+      runCatching { release() }
+    }
+    abandonAudioFocus()
+  }
+
+  private fun clearWearAzanAlertIfNeeded() {
+    if (!wearAlertActive) return
+    wearAlertActive = false
+    com.taha.azanquran.wear.SmartwatchBridgeManager.cancelAzanWatchMirrorAlert(applicationContext)
+    com.taha.azanquran.wear.WearOsSyncManager.syncAzanPlaybackStateAsync(
+      context = applicationContext,
+      prayerName = activePrayerDisplay,
+      formattedTime = activeFormattedTime,
+      isActive = false,
+    )
+  }
+
+  private fun stopPlaybackAndSelf() {
+    isActivePlayback = false
+    handler.removeCallbacks(safetyTimeoutRunnable)
+    cancelFade()
+    unregisterFlipSensor()
+    releaseMediaOnly()
+    releaseWakeLock()
+    clearWearAzanAlertIfNeeded()
+    stopForeground(STOP_FOREGROUND_REMOVE)
+    stopSelf()
+  }
+
+  override fun onDestroy() {
+    isActivePlayback = false
+    handler.removeCallbacks(safetyTimeoutRunnable)
+    cancelFade()
+    unregisterFlipSensor()
+    releaseMediaOnly()
+    releaseWakeLock()
+    clearWearAzanAlertIfNeeded()
+    super.onDestroy()
+  }
+
+  companion object {
+    @Volatile
+    var isActivePlayback: Boolean = false
+      private set
+
+    const val CHANNEL_ID = "taha_azan_foreground_playback"
+    const val NOTIFICATION_ID = 3201
+    private const val FALLBACK_NOTIFICATION_ID = 3299
+    private const val MAX_AZAN_DURATION_MILLIS = 5L * 60L * 1000L
+
+    const val ACTION_START_AZAN = "com.taha.azanquran.notifications.ACTION_START_AZAN"
+    const val ACTION_STOP_AZAN = "com.taha.azanquran.notifications.ACTION_STOP_AZAN"
+    const val ACTION_SNOOZE_AZAN = "com.taha.azanquran.notifications.ACTION_SNOOZE_AZAN"
+
+    const val EXTRA_PRAYER_DISPLAY = "extra_prayer_display"
+    const val EXTRA_PRAYER_ENUM = "extra_prayer_enum"
+    const val EXTRA_FORMATTED_TIME = "extra_formatted_time"
+    const val EXTRA_CITY_NAME = "extra_city_name"
+    const val EXTRA_SOUND = "extra_sound"
+    const val EXTRA_SOUND_LABEL = "extra_sound_label"
+    const val EXTRA_LANGUAGE_CODE = "extra_language_code"
+    const val EXTRA_VOLUME_PERCENT = "extra_volume_percent"
+    const val EXTRA_CUSTOM_AZAN_URI = "extra_custom_azan_uri"
+    const val EXTRA_FADE_IN = "extra_fade_in"
+    const val EXTRA_FLIP_TO_SILENCE = "extra_flip_to_silence"
+    const val EXTRA_OPEN_FULL_SCREEN_ON_TAP = "extra_open_full_screen_on_tap"
+    const val EXTRA_SMART_FAJR_CHALLENGE = "extra_smart_fajr_challenge"
+    const val EXTRA_OFFSET_MINUTES = "extra_offset_minutes"
+
+    fun ensureChannel(context: Context) {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+      val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      val channel = NotificationChannel(
+        CHANNEL_ID,
+        "Active Azan Playback",
+        NotificationManager.IMPORTANCE_HIGH,
+      ).apply {
+        description = "Foreground service notification keeping Azan audio uninterrupted"
+        setSound(null, null)
+        enableVibration(true)
+      }
+      nm.createNotificationChannel(channel)
+    }
+
+    fun start(
+      context: Context,
+      prayerDisplay: String,
+      prayerEnumName: String?,
+      formattedTime: String,
+      cityName: String,
+      sound: AdhanSound,
+      soundLabel: String,
+      language: AppLanguage,
+      volumePercent: Int,
+      customAzanUri: String?,
+      fadeInEnabled: Boolean,
+      flipToSilenceEnabled: Boolean,
+      openFullScreenOnTap: Boolean = false,
+      smartFajrChallengeEnabled: Boolean = false,
+      offsetMinutes: Int = 0,
+    ): Boolean {
+      val intent = Intent(context, AzanPlaybackForegroundService::class.java).apply {
+        action = ACTION_START_AZAN
+        putExtra(EXTRA_PRAYER_DISPLAY, prayerDisplay)
+        if (!prayerEnumName.isNullOrBlank()) putExtra(EXTRA_PRAYER_ENUM, prayerEnumName)
+        putExtra(EXTRA_FORMATTED_TIME, formattedTime)
+        putExtra(EXTRA_CITY_NAME, cityName)
+        putExtra(EXTRA_SOUND, sound.key)
+        putExtra(EXTRA_SOUND_LABEL, soundLabel)
+        putExtra(EXTRA_LANGUAGE_CODE, language.code)
+        putExtra(EXTRA_VOLUME_PERCENT, volumePercent.coerceIn(0, 100))
+        if (!customAzanUri.isNullOrBlank()) putExtra(EXTRA_CUSTOM_AZAN_URI, customAzanUri)
+        putExtra(EXTRA_FADE_IN, fadeInEnabled)
+        putExtra(EXTRA_FLIP_TO_SILENCE, flipToSilenceEnabled)
+        putExtra(EXTRA_OPEN_FULL_SCREEN_ON_TAP, openFullScreenOnTap)
+        putExtra(EXTRA_SMART_FAJR_CHALLENGE, smartFajrChallengeEnabled)
+        putExtra(EXTRA_OFFSET_MINUTES, offsetMinutes)
+      }
+      return runCatching {
+        ContextCompat.startForegroundService(context, intent)
+        isActivePlayback = true
+        true
+      }.getOrDefault(false)
+    }
+
+    fun stop(context: Context) {
+      isActivePlayback = false
+      runCatching {
+        context.stopService(Intent(context, AzanPlaybackForegroundService::class.java))
+      }
+    }
+  }
+}
