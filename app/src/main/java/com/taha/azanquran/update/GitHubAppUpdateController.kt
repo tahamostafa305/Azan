@@ -33,10 +33,16 @@ data class GitHubReleaseInfo(
 class GitHubAppUpdateController(context: Context) {
 
   private val appContext: Context = context.applicationContext
+  @Volatile
+  private var activeReceiver: BroadcastReceiver? = null
 
   companion object {
     const val GITHUB_USER: String = "tahamostafa305"
     const val GITHUB_REPO: String = "Azan"
+
+    private const val PREFS_NAME: String = "taha_github_ota_prefs"
+    private const val KEY_LAST_CHECK_MS: String = "last_check_ms"
+    private const val CHECK_INTERVAL_MS: Long = 12L * 60L * 60L * 1000L
 
     private const val API_URL: String =
       "https://api.github.com/repos/$GITHUB_USER/$GITHUB_REPO/releases/latest"
@@ -87,7 +93,11 @@ class GitHubAppUpdateController(context: Context) {
         val asset = assets.optJSONObject(i) ?: continue
         val name = asset.optString("name", "")
         val downloadUrl = asset.optString("browser_download_url", "")
-        if (name.endsWith(".apk", ignoreCase = true) && isTrustedDownloadUrl(downloadUrl)) {
+        if (
+          name.endsWith(".apk", ignoreCase = true) &&
+          !name.contains("wear", ignoreCase = true) &&
+          isTrustedDownloadUrl(downloadUrl)
+        ) {
           apkUrl = downloadUrl
           break
         }
@@ -105,8 +115,18 @@ class GitHubAppUpdateController(context: Context) {
     }
   }
 
-  suspend fun checkForUpdate(): GitHubReleaseInfo? = withContext(Dispatchers.IO) {
+  suspend fun checkForUpdate(force: Boolean = false): GitHubReleaseInfo? = withContext(Dispatchers.IO) {
     if (!isConfigured()) return@withContext null
+    val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    val now = System.currentTimeMillis()
+    if (!force) {
+      val lastCheck = prefs.getLong(KEY_LAST_CHECK_MS, 0L)
+      if (lastCheck > 0L && (now - lastCheck) < CHECK_INTERVAL_MS) {
+        return@withContext null
+      }
+    }
+    prefs.edit().putLong(KEY_LAST_CHECK_MS, now).apply()
+
     runCatching {
       val connection = (URL(API_URL).openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
@@ -156,14 +176,31 @@ class GitHubAppUpdateController(context: Context) {
     val dm = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager ?: return false
     val downloadId = runCatching { dm.enqueue(request) }.getOrNull() ?: return false
 
+    cleanup()
     val receiver = object : BroadcastReceiver() {
       override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) == downloadId) {
           runCatching { appContext.unregisterReceiver(this) }
-          installApk(destFile)
+          if (activeReceiver === this) {
+            activeReceiver = null
+          }
+          val succeeded = runCatching {
+            dm.query(DownloadManager.Query().setFilterById(downloadId))?.use { cursor ->
+              if (cursor.moveToFirst()) {
+                val statusCol = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                statusCol >= 0 && cursor.getInt(statusCol) == DownloadManager.STATUS_SUCCESSFUL
+              } else {
+                false
+              }
+            } ?: false
+          }.getOrDefault(false)
+          if (succeeded) {
+            installApk(destFile)
+          }
         }
       }
     }
+    activeReceiver = receiver
     ContextCompat.registerReceiver(
       appContext,
       receiver,
@@ -171,6 +208,14 @@ class GitHubAppUpdateController(context: Context) {
       ContextCompat.RECEIVER_EXPORTED,
     )
     return true
+  }
+
+  fun cleanup() {
+    val receiver = activeReceiver
+    activeReceiver = null
+    if (receiver != null) {
+      runCatching { appContext.unregisterReceiver(receiver) }
+    }
   }
 
   private fun installApk(apkFile: File) {

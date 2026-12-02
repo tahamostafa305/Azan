@@ -521,8 +521,13 @@ class FullScreenAzanActivity : ComponentActivity(), SensorEventListener {
   override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
     if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
       if (!challengeLocked) {
-        stopAzanAudio()
-        AzanPlaybackForegroundService.stop(applicationContext)
+        wearAlertActive = false
+        AzanNotificationHelper.silenceAllAzanAlerts(
+          context = applicationContext,
+          prayerName = activePrayerDisplay,
+          formattedTime = activeFormattedTime,
+          cancelNotificationId = activeNotificationId,
+        )
       }
       return true
     }

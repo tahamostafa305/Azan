@@ -152,7 +152,11 @@ object WearOsSyncManager {
       // Ignore capability lookup error if NodeClient already succeeded
     }
 
-    return nodesById.values.toList()
+    val nodes = nodesById.values.toList()
+    if (nodes.isNotEmpty()) {
+      SmartwatchBridgeManager.recordWearOsNodeSeen(appCtx)
+    }
+    return nodes
   }
 
   /**
@@ -417,18 +421,19 @@ object WearOsSyncManager {
     syncScope.launch {
       if (!isWearableApiAvailable(appCtx)) return@launch
       try {
+        val updatedAtMillis = System.currentTimeMillis()
         val dataClient = Wearable.getDataClient(appCtx)
         val request = PutDataMapRequest.create(PATH_AZAN_ALERT).apply {
           dataMap.putString(KEY_PRAYER_NAME, prayerName)
           dataMap.putString(KEY_FORMATTED_TIME, formattedTime)
           dataMap.putBoolean(KEY_AZAN_ACTIVE, isActive)
-          dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
+          dataMap.putLong(KEY_UPDATED_AT, updatedAtMillis)
         }.asPutDataRequest().setUrgent()
         runCatching { dataClient.putDataItem(request).await() }
 
         val nodes = discoverReachableWatchNodes(appCtx)
         val messageClient = Wearable.getMessageClient(appCtx)
-        val payload = "$prayerName|$formattedTime|$isActive".toByteArray(Charsets.UTF_8)
+        val payload = "$prayerName|$formattedTime|$isActive|$updatedAtMillis".toByteArray(Charsets.UTF_8)
         for (node in nodes) {
           runCatching {
             messageClient.sendMessage(node.id, PATH_AZAN_ALERT, payload).await()

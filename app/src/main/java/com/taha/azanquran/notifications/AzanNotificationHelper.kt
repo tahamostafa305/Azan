@@ -71,7 +71,7 @@ object AzanNotificationHelper {
   const val CHANNEL_PERIODIC_SALAWAT = "taha_periodic_salawat_v5"
   const val CHANNEL_PERIODIC_QURAN_AYAH = "yaqeen_periodic_quran_ayah_v1"
   private const val CHANNEL_SILENT = "noor_azan_silent"
-  private const val CHANNEL_VIBRATE = "noor_azan_vibrate"
+  internal const val CHANNEL_VIBRATE = "noor_azan_vibrate"
 
   const val EXTRA_NAV_DESTINATION = "extra_nav_destination"
   const val EXTRA_ATHKAR_PERIOD = "extra_athkar_period"
@@ -640,6 +640,10 @@ object AzanNotificationHelper {
       .setAutoCancel(true)
       .setContentIntent(openAppIntent)
 
+    if (startedForeground) {
+      builder.setLocalOnly(true)
+    }
+
     if (resolvedPrayer != null && resolvedPrayer.isFard) {
       val prayedIntent = Intent(context, AzanAlarmReceiver::class.java).apply {
         action = AzanAlarmReceiver.ACTION_MARK_PRAYER_DONE
@@ -722,14 +726,47 @@ object AzanNotificationHelper {
       }
     }
 
-    com.taha.azanquran.wear.WearOsSyncManager.syncAzanPlaybackStateAsync(
-      context = context,
-      prayerName = prayerName,
-      formattedTime = formattedTime,
-      isActive = usesAudioMode && clampedVol > 0,
-    )
+    if (!startedForeground && mode == AlertMode.FULL_ADHAN && clampedVol > 0) {
+      com.taha.azanquran.wear.WearOsSyncManager.syncAzanPlaybackStateAsync(
+        context = context,
+        prayerName = prayerName,
+        formattedTime = formattedTime,
+        isActive = true,
+      )
+    }
 
     runCatching { nm.notify(notificationId, builder.build()) }
+  }
+
+  fun silenceAllAzanAlerts(
+    context: Context,
+    prayerName: String = "",
+    formattedTime: String = "",
+    cancelNotificationId: Int = -1,
+  ) {
+    val appCtx = context.applicationContext
+    FullScreenAzanActivity.silenceActiveIfRunning()
+    AzanPlaybackForegroundService.stop(appCtx)
+    stopPreview()
+    com.taha.azanquran.wear.SmartwatchBridgeManager.cancelAzanWatchMirrorAlert(appCtx)
+    runCatching {
+      val nm = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        ?: return@runCatching
+      nm.cancel(AzanPlaybackForegroundService.NOTIFICATION_ID)
+      for (id in 2100..2105) {
+        nm.cancel(id)
+      }
+      nm.cancel(2199)
+      if (cancelNotificationId > 0) {
+        nm.cancel(cancelNotificationId)
+      }
+    }
+    com.taha.azanquran.wear.WearOsSyncManager.syncAzanPlaybackStateAsync(
+      context = appCtx,
+      prayerName = prayerName,
+      formattedTime = formattedTime,
+      isActive = false,
+    )
   }
 
   fun showPrePrayerReminderNotification(
@@ -768,9 +805,13 @@ object AzanNotificationHelper {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val openAppIntent = createOpenAppPendingIntent(context, requestCode = 2)
     val appBrand = stringsFor(language).appName
-    val targetChannelId = preReminderChannelId(prayer, useFajrTathweeb)
-    val soundUri = prePrayerSoundUri(context, prayer, useFajrTathweeb)
     val playViaMediaPlayer = clampedVol in 1..99 || isTest || Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+    val targetChannelId = if (playViaMediaPlayer) {
+      CHANNEL_VIBRATE
+    } else {
+      preReminderChannelId(prayer, useFajrTathweeb)
+    }
+    val soundUri = prePrayerSoundUri(context, prayer, useFajrTathweeb)
 
     val builder = NotificationCompat.Builder(context, targetChannelId)
       .setSmallIcon(R.drawable.ic_launcher_foreground)
@@ -778,14 +819,14 @@ object AzanNotificationHelper {
       .setContentText(subtitle)
       .setStyle(NotificationCompat.BigTextStyle().bigText(subtitle))
       .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setCategory(NotificationCompat.CATEGORY_REMINDER)
       .setAutoCancel(true)
       .setContentIntent(openAppIntent)
 
-    if (clampedVol == 0 || playViaMediaPlayer) {
-      // Mute channel audio so custom MediaPlayer volume (0..99%) or test preview never echoes,
-      // and 0% produces a silent visual reminder.
+    if (clampedVol == 0) {
+      // 0% produces a silent visual reminder.
       builder.setSilent(true)
-    } else {
+    } else if (!playViaMediaPlayer) {
       builder.setSound(soundUri)
     }
 
@@ -869,19 +910,21 @@ object AzanNotificationHelper {
     val openAppIntent = createOpenAppPendingIntent(context, requestCode = 3)
     val appBrand = stringsFor(language).appName
     val playViaMediaPlayer = speakPhrase && (clampedVol in 1..99 || isTest || Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+    val targetChannelId = if (playViaMediaPlayer) CHANNEL_VIBRATE else CHANNEL_IQAMAH
 
-    val builder = NotificationCompat.Builder(context, CHANNEL_IQAMAH)
+    val builder = NotificationCompat.Builder(context, targetChannelId)
       .setSmallIcon(R.drawable.ic_launcher_foreground)
       .setContentTitle("$appBrand • $title")
       .setContentText(subtitle)
       .setStyle(NotificationCompat.BigTextStyle().bigText(subtitle))
       .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setCategory(NotificationCompat.CATEGORY_REMINDER)
       .setAutoCancel(true)
       .setContentIntent(openAppIntent)
 
-    if (clampedVol == 0 || !speakPhrase || playViaMediaPlayer) {
+    if (clampedVol == 0 || !speakPhrase) {
       builder.setSilent(true)
-    } else {
+    } else if (!playViaMediaPlayer) {
       builder.setSound(iqamahSoundUri(context))
     }
 

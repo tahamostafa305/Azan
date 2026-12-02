@@ -13,6 +13,7 @@ import android.os.Build
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
 import com.taha.azanquran.data.local.SmartwatchMirrorPrefs
@@ -87,6 +88,10 @@ object SmartwatchBridgeManager {
   const val NOTIFICATION_ID_WATCH_SCHEDULE = 2950
   const val NOTIFICATION_ID_AZAN_MIRROR = 2955
 
+  private const val PREFS_SMARTWATCH_MIRROR = "taha_smartwatch_mirror_prefs"
+  private const val KEY_LAST_WEAR_OS_NODE_SEEN_AT = "last_wear_os_node_seen_at_millis"
+  internal const val WEAR_OS_NODE_SEEN_TTL_MILLIS = 7L * 24L * 60L * 60L * 1000L
+
   val knownCompanions: List<SmartwatchCompanionApp> = listOf(
     SmartwatchCompanionApp("com.google.android.wearable.app", "Wear OS", "Wear OS", "wear"),
     SmartwatchCompanionApp("com.google.android.apps.wear.companion", "Google Pixel Watch", "Pixel Watch", "wear"),
@@ -95,11 +100,24 @@ object SmartwatchBridgeManager {
     SmartwatchCompanionApp("com.huami.watch.hmwatchmanager", "Zepp / Amazfit", "Zepp / Amazfit", "amazfit"),
     SmartwatchCompanionApp("com.xiaomi.wearable", "Mi Fitness (شاومي)", "Xiaomi Mi Fitness", "xiaomi"),
     SmartwatchCompanionApp("com.xiaomi.hm.health", "Zepp Life / Mi Fit", "Zepp Life / Mi Fit", "xiaomi"),
+    SmartwatchCompanionApp("com.mi.health", "Mi Health (شاومي)", "Xiaomi Mi Health", "xiaomi"),
     SmartwatchCompanionApp("com.hihonor.health", "Honor Health (أونر)", "Honor Health", "honor"),
     SmartwatchCompanionApp("com.garmin.android.apps.connectmobile", "Garmin Connect (جارمن)", "Garmin Connect", "garmin"),
     SmartwatchCompanionApp("com.realme.link", "Realme Link (ريلمي)", "Realme Link", "realme"),
     SmartwatchCompanionApp("com.heytap.health.international", "OnePlus / HeyTap Health", "OnePlus / HeyTap Health", "oneplus"),
+    SmartwatchCompanionApp("com.oplus.health", "OHealth (ون بلس)", "OHealth (OnePlus / OPPO)", "oneplus"),
+    SmartwatchCompanionApp("com.oneplus.health", "OnePlus Health (ون بلس)", "OnePlus Health", "oneplus"),
+    SmartwatchCompanionApp("com.heytap.health", "HeyTap Health", "HeyTap Health", "oneplus"),
+    SmartwatchCompanionApp("com.mobvoi.companion.at", "Mobvoi Health (تيك ووتش)", "Mobvoi / TicWatch", "wear"),
+    SmartwatchCompanionApp("com.fossil.wearables.fossil", "Fossil Smartwatches", "Fossil Smartwatches", "wear"),
     SmartwatchCompanionApp("com.fitbit.FitbitMobile", "Fitbit", "Fitbit", "fitbit"),
+    SmartwatchCompanionApp("com.oraimo.sound", "oraimo Health", "oraimo Health", "generic"),
+    SmartwatchCompanionApp("com.haylou.fun", "Haylou Fun", "Haylou Fun", "generic"),
+    SmartwatchCompanionApp("com.nothing.cmf.watch", "CMF Watch (Nothing)", "CMF Watch (Nothing)", "generic"),
+    SmartwatchCompanionApp("com.coros.coros", "COROS", "COROS", "sports"),
+    SmartwatchCompanionApp("com.suunto.movescountandroid", "Suunto", "Suunto", "sports"),
+    SmartwatchCompanionApp("com.polar.polarflow", "Polar Flow", "Polar Flow", "sports"),
+    SmartwatchCompanionApp("com.withings.wiscale2", "Withings", "Withings", "health"),
     SmartwatchCompanionApp("com.crrepa.band.dafit", "Da Fit", "Da Fit", "generic"),
     SmartwatchCompanionApp("com.veryfit.multi", "VeryFit", "VeryFit", "generic"),
     SmartwatchCompanionApp("com.noisefit", "NoiseFit", "NoiseFit", "generic"),
@@ -189,11 +207,33 @@ object SmartwatchBridgeManager {
     }
   }
 
+  fun recordWearOsNodeSeen(
+    context: Context,
+    nowMillis: Long = System.currentTimeMillis(),
+  ) {
+    context.applicationContext
+      .getSharedPreferences(PREFS_SMARTWATCH_MIRROR, Context.MODE_PRIVATE)
+      .edit {
+        putLong(KEY_LAST_WEAR_OS_NODE_SEEN_AT, nowMillis)
+      }
+  }
+
+  fun hasRecentWearOsNode(
+    context: Context,
+    nowMillis: Long = System.currentTimeMillis(),
+  ): Boolean {
+    val lastSeen = context.applicationContext
+      .getSharedPreferences(PREFS_SMARTWATCH_MIRROR, Context.MODE_PRIVATE)
+      .getLong(KEY_LAST_WEAR_OS_NODE_SEEN_AT, 0L)
+    if (lastSeen <= 0L) return false
+    return (nowMillis - lastSeen) in 0L..WEAR_OS_NODE_SEEN_TTL_MILLIS
+  }
+
   fun shouldAutoMirrorAzan(context: Context): Boolean {
     val appCtx = context.applicationContext
     if (!SmartwatchMirrorPrefs.isMirrorEnabled(appCtx, fallback = true)) return false
     if (SmartwatchMirrorPrefs.isForceAllWatches(appCtx, fallback = false)) return true
-    return hasCompanionOrBluetoothWatchSync(appCtx)
+    return hasCompanionOrBluetoothWatchSync(appCtx) || hasRecentWearOsNode(appCtx)
   }
 
   fun canPostNotifications(context: Context): Boolean {

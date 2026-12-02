@@ -160,13 +160,7 @@ class AzanAlarmReceiver : BroadcastReceiver() {
         AzanNotificationHelper.stopPeriodicReminderAudio()
       }
       AzanPlaybackForegroundService.ACTION_STOP_AZAN -> {
-        FullScreenAzanActivity.silenceActiveIfRunning()
-        AzanPlaybackForegroundService.stop(context)
-        AzanNotificationHelper.stopPreview()
-        runCatching {
-          val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-          nm.cancel(AzanPlaybackForegroundService.NOTIFICATION_ID)
-        }
+        AzanNotificationHelper.silenceAllAzanAlerts(context)
       }
       AzanPlaybackForegroundService.ACTION_SNOOZE_AZAN -> {
         val rawPrayer = intent.getStringExtra(AzanPlaybackForegroundService.EXTRA_PRAYER_ENUM) ?: PrayerName.DHUHR.name
@@ -186,26 +180,18 @@ class AzanAlarmReceiver : BroadcastReceiver() {
           volumePercent = volumePercent,
           language = language,
         )
-        FullScreenAzanActivity.silenceActiveIfRunning()
-        AzanPlaybackForegroundService.stop(context)
-        AzanNotificationHelper.stopPreview()
+        AzanNotificationHelper.silenceAllAzanAlerts(
+          context = context,
+          prayerName = prayer.name,
+          formattedTime = formattedTime,
+        )
       }
       ACTION_SILENCE_AZAN_FROM_WEAR -> {
-        FullScreenAzanActivity.silenceActiveIfRunning()
-        AzanPlaybackForegroundService.stop(context)
-        AzanNotificationHelper.stopPreview()
-        com.taha.azanquran.wear.SmartwatchBridgeManager.cancelAzanWatchMirrorAlert(context)
-        val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
-        runCatching {
-          val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-          if (notifId != -1) nm.cancel(notifId)
-          nm.cancel(AzanPlaybackForegroundService.NOTIFICATION_ID)
-        }
-        com.taha.azanquran.wear.WearOsSyncManager.syncAzanPlaybackStateAsync(
+        AzanNotificationHelper.silenceAllAzanAlerts(
           context = context,
           prayerName = intent.getStringExtra(EXTRA_PRAYER_NAME).orEmpty(),
           formattedTime = intent.getStringExtra(EXTRA_FORMATTED_TIME).orEmpty(),
-          isActive = false,
+          cancelNotificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1),
         )
       }
       ACTION_SYNC_WATCH_CARD -> {
@@ -370,14 +356,12 @@ class AzanAlarmReceiver : BroadcastReceiver() {
     val prayer = resolvePrayerEnum(rawPrayer) ?: return
     if (!prayer.isFard) return
 
-    AzanPlaybackForegroundService.stop(context)
-    AzanNotificationHelper.stopPreview()
     val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 2100 + prayer.ordinal)
-    runCatching {
-      val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-      nm.cancel(notifId)
-      nm.cancel(AzanPlaybackForegroundService.NOTIFICATION_ID)
-    }
+    AzanNotificationHelper.silenceAllAzanAlerts(
+      context = context,
+      prayerName = prayer.name,
+      cancelNotificationId = notifId,
+    )
 
     val pendingResult: PendingResult? = runCatching { goAsync() }.getOrNull()
     trackIoJob {

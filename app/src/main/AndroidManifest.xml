@@ -66,6 +66,19 @@
         <package android:name="com.noisefit" />
         <package android:name="com.wakeup.howear" />
         <package android:name="cn.xiaofengkj.fitpro" />
+        <package android:name="com.oplus.health" />
+        <package android:name="com.oneplus.health" />
+        <package android:name="com.heytap.health" />
+        <package android:name="com.mobvoi.companion.at" />
+        <package android:name="com.fossil.wearables.fossil" />
+        <package android:name="com.mi.health" />
+        <package android:name="com.oraimo.sound" />
+        <package android:name="com.haylou.fun" />
+        <package android:name="com.nothing.cmf.watch" />
+        <package android:name="com.coros.coros" />
+        <package android:name="com.suunto.movescountandroid" />
+        <package android:name="com.polar.polarflow" />
+        <package android:name="com.withings.wiscale2" />
     </queries>
 
     <uses-feature android:name="android.hardware.location" android:required="false" />

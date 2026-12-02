@@ -1,10 +1,15 @@
 package com.taha.azanquran.wear
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,9 +46,14 @@ class WearMainActivity : ComponentActivity() {
   private var requestedPageIndex by mutableIntStateOf(0)
   private var navigationRequestNonce by mutableIntStateOf(0)
 
+  private val requestNotificationPermissionLauncher = registerForActivityResult(
+    ActivityResultContracts.RequestPermission(),
+  ) { _ -> }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     applyDeepLinkIntent(intent)
+    requestPostNotificationsPermissionIfNeeded()
     setContent {
       TahaWearTheme {
         WearCompanionApp(
@@ -70,6 +80,17 @@ class WearMainActivity : ComponentActivity() {
     val pageKey = intent?.getStringExtra(WearTileDeepLinks.EXTRA_WEAR_PAGE) ?: return
     requestedPageIndex = WearTileDeepLinks.resolvePageIndex(pageKey)
     navigationRequestNonce += 1
+  }
+
+  private fun requestPostNotificationsPermissionIfNeeded() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val granted = ContextCompat.checkSelfPermission(
+      this,
+      Manifest.permission.POST_NOTIFICATIONS,
+    ) == PackageManager.PERMISSION_GRANTED
+    if (!granted) {
+      requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
   }
 }
 

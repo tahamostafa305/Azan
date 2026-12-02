@@ -70,4 +70,47 @@ class GitHubAppUpdateControllerTest {
     val untrustedJson = validJson.replace("https://github.com/", "https://evil.example/")
     assertNull(GitHubAppUpdateController.parseReleaseJson(untrustedJson, "3.0.0"))
   }
+
+  @Test
+  fun parseReleaseJson_excludesWearApkAndSelectsPhoneApk() {
+    val mixedAssetsJson = """
+      {
+        "tag_name": "v3.2.0",
+        "body": "Wear + Phone release",
+        "assets": [
+          {
+            "name": "taha-azan-wear-v3.2.0.apk",
+            "browser_download_url": "https://github.com/user/repo/releases/download/v3.2.0/taha-azan-wear-v3.2.0.apk"
+          },
+          {
+            "name": "taha-azan-phone-v3.2.0.apk",
+            "browser_download_url": "https://github.com/user/repo/releases/download/v3.2.0/taha-azan-phone-v3.2.0.apk"
+          }
+        ]
+      }
+    """.trimIndent()
+
+    val parsed = GitHubAppUpdateController.parseReleaseJson(mixedAssetsJson, "3.1.0")
+    assertNotNull(parsed)
+    assertEquals("3.2.0", parsed?.versionName)
+    assertEquals(
+      "https://github.com/user/repo/releases/download/v3.2.0/taha-azan-phone-v3.2.0.apk",
+      parsed?.apkDownloadUrl,
+    )
+
+    val wearOnlyJson = """
+      {
+        "tag_name": "v3.2.0",
+        "body": "Wear only release",
+        "assets": [
+          {
+            "name": "taha-azan-WearOS-v3.2.0.apk",
+            "browser_download_url": "https://github.com/user/repo/releases/download/v3.2.0/taha-azan-WearOS-v3.2.0.apk"
+          }
+        ]
+      }
+    """.trimIndent()
+
+    assertNull(GitHubAppUpdateController.parseReleaseJson(wearOnlyJson, "3.1.0"))
+  }
 }

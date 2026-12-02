@@ -8,6 +8,7 @@ import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
+import com.taha.azanquran.wear.tile.NextPrayerTileService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -416,6 +417,8 @@ object WearPrayerStore {
   suspend fun sendSilenceAzanToPhone(context: Context): Boolean = withContext(Dispatchers.IO) {
     val appCtx = context.applicationContext
     saveAzanAlertState(appCtx, "", "", isActive = false)
+    WearDataSyncListenerService.cancelLocalAzanNotification(appCtx)
+    NextPrayerTileService.requestUpdate(appCtx)
     if (!isWearableApiAvailable(appCtx)) return@withContext false
     try {
       val nodes = discoverPhoneNodes(appCtx)

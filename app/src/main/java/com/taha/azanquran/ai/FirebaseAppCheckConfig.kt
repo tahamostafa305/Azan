@@ -3,6 +3,7 @@ package com.taha.azanquran.ai
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
 import androidx.core.content.edit
 import com.google.android.gms.common.ConnectionResult
@@ -85,16 +86,20 @@ private fun configureAppCheckInternal(context: Context, intent: Intent? = null):
         GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) ==
           ConnectionResult.SUCCESS
       }.getOrDefault(true)
+      val installedFromPlay = isInstalledFromGooglePlay(context)
       val siteKey = runCatching { context.getString(R.string.recaptcha_site_key) }
         .getOrDefault("")
         .trim()
-      if ((forceRecaptcha || !playServicesAvailable) && siteKey.isNotBlank()) {
+      if ((forceRecaptcha || !playServicesAvailable || !installedFromPlay) && siteKey.isNotBlank()) {
         Firebase.appCheck.installAppCheckProviderFactory(
           RecaptchaAppCheckProviderFactory.getInstance(siteKey)
         )
-        Log.d(TAG, "Installed RecaptchaAppCheckProviderFactory (non-Play fallback)")
+        Log.d(
+          TAG,
+          "Installed RecaptchaAppCheckProviderFactory (playServices=$playServicesAvailable, fromPlay=$installedFromPlay)"
+        )
       } else {
-        // Always enforce Google Play Integrity verification on Play-capable Android release builds
+        // Always enforce Google Play Integrity verification on Play-installed Android release builds
         Firebase.appCheck.installAppCheckProviderFactory(
           PlayIntegrityAppCheckProviderFactory.getInstance()
         )
@@ -104,5 +109,17 @@ private fun configureAppCheckInternal(context: Context, intent: Intent? = null):
     true
   }.onFailure { error ->
     Log.e(TAG, "Failed to initialize Firebase App Check", error)
+  }.getOrDefault(false)
+}
+
+private fun isInstalledFromGooglePlay(context: Context): Boolean {
+  return runCatching {
+    val installer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+    } else {
+      @Suppress("DEPRECATION")
+      context.packageManager.getInstallerPackageName(context.packageName)
+    }
+    installer == "com.android.vending"
   }.getOrDefault(false)
 }

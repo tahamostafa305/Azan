@@ -82,6 +82,7 @@ fun WearNextPrayerPage(
   }
 
   val snapshot = uiState.snapshot
+  val isAzanRinging = snapshot.isAzanAlertActive(nowMillis)
   val upcoming = remember(snapshot, nowMillis / 10_000L) {
     snapshot.resolveUpcomingPrayer(nowMillis)
   }
@@ -93,7 +94,7 @@ fun WearNextPrayerPage(
       .background(
         Brush.radialGradient(
           colors = listOf(
-            if (snapshot.azanActive) Color(0x40EF4444) else Color(0x33F59E0B),
+            if (isAzanRinging) Color(0x40EF4444) else Color(0x33F59E0B),
             TahaWearColors.OledBlack,
           ),
         ),
@@ -116,7 +117,7 @@ fun WearNextPrayerPage(
       )
       if (progress > 0f) {
         drawArc(
-          color = if (snapshot.azanActive) TahaWearColors.AlertCrimson else TahaWearColors.AmberPrimary,
+          color = if (isAzanRinging) TahaWearColors.AlertCrimson else TahaWearColors.AmberPrimary,
           startAngle = 140f,
           sweepAngle = 260f * progress,
           useCenter = false,
@@ -127,7 +128,7 @@ fun WearNextPrayerPage(
       }
     }
 
-    if (snapshot.azanActive) {
+    if (isAzanRinging) {
       // High-priority one-tap Silence Azan control when Azan is actively ringing on phone
       Column(
         modifier = Modifier

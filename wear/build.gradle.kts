@@ -16,8 +16,8 @@ android {
     applicationId = "com.taha.azanquran"
     minSdk = 30
     targetSdk = 36
-    versionCode = 100007
-    versionName = "3.0.1-wear"
+    versionCode = 100008
+    versionName = "3.0.2-wear"
   }
 
   val keystoreProps = Properties().apply {
@@ -26,16 +26,23 @@ android {
       propsFile.inputStream().use { load(it) }
     }
   }
+  val releaseKeystorePath = keystoreProps.getProperty("storeFile")
+    ?: System.getenv("KEYSTORE_PATH")
+    ?: "${rootDir}/my-upload-key.jks"
+  val releaseKeystoreFile = rootProject.file(releaseKeystorePath)
+  val releaseStorePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("STORE_PASSWORD")
+  val releaseKeyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS") ?: "upload"
+  val releaseKeyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+  val hasReleaseKeystore = releaseKeystoreFile.isFile &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
   val customDebugKeystore = file("${rootDir}/debug.keystore")
   signingConfigs {
     create("release") {
-      val keystorePath = keystoreProps.getProperty("storeFile")
-        ?: System.getenv("KEYSTORE_PATH")
-        ?: "${rootDir}/my-upload-key.jks"
-      storeFile = rootProject.file(keystorePath)
-      storePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("STORE_PASSWORD")
-      keyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS") ?: "upload"
-      keyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+      storeFile = releaseKeystoreFile
+      storePassword = releaseStorePassword
+      keyAlias = releaseKeyAlias
+      keyPassword = releaseKeyPassword
     }
     if (customDebugKeystore.exists()) {
       create("debugConfig") {
@@ -52,7 +59,9 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("release")
+      if (hasReleaseKeystore) {
+        signingConfig = signingConfigs.getByName("release")
+      }
     }
     debug {
       if (customDebugKeystore.exists()) {
@@ -85,6 +94,7 @@ dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.activity.compose)
+  implementation(libs.androidx.fragment.ktx) // Required (>= 1.3.0) for ActivityResult lint check
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.viewmodel.compose)

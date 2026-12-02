@@ -41,6 +41,7 @@ object WearNextPrayerTileStateCalculator {
     val safeCity = snapshot.cityName.ifBlank { if (isArabic) "طه أذان" else "Taha Azan" }
     val upcoming = if (snapshot.hasData) snapshot.resolveUpcomingPrayer(nowMillis) else null
 
+    val isAzanActive = snapshot.isAzanAlertActive(nowMillis)
     if (!snapshot.hasData || upcoming == null) {
       return WearNextPrayerTileState(
         hasData = false,
@@ -51,7 +52,7 @@ object WearNextPrayerTileStateCalculator {
         progressFraction = 0f,
         progressSweepDegrees = 0f,
         tasbeehCount = tasbeehCount.coerceAtLeast(0),
-        isAzanActive = snapshot.azanActive,
+        isAzanActive = isAzanActive,
       )
     }
 
@@ -77,7 +78,7 @@ object WearNextPrayerTileStateCalculator {
       progressFraction = progress,
       progressSweepDegrees = sweepDegrees,
       tasbeehCount = tasbeehCount.coerceAtLeast(0),
-      isAzanActive = snapshot.azanActive,
+      isAzanActive = isAzanActive,
     )
   }
 }

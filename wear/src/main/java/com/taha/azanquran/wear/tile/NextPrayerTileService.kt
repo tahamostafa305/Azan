@@ -92,7 +92,8 @@ class NextPrayerTileService : TileService() {
       tasbeehCount = tasbeehCount,
       isArabic = isArabic,
     )
-    if (!initialState.hasData || snapshot.azanActive) {
+    val azanActiveNow = snapshot.isAzanAlertActive(nowMillis)
+    if (!initialState.hasData && !azanActiveNow) {
       return TimelineBuilders.Timeline.fromLayoutElement(
         buildTileLayout(state = initialState, isArabic = isArabic),
       )
@@ -102,6 +103,12 @@ class NextPrayerTileService : TileService() {
     val horizonEnd = nowMillis + TIMELINE_HORIZON_MILLIS
     val boundarySet = sortedSetOf<Long>()
     boundarySet.add(nowMillis)
+    if (azanActiveNow && snapshot.azanUpdatedAtMillis > 0L) {
+      val azanExpiryBoundary = snapshot.azanUpdatedAtMillis + WearPrayerStore.AZAN_ALERT_STALE_MILLIS + 1L
+      if (azanExpiryBoundary in (nowMillis + 1L)..horizonEnd) {
+        boundarySet.add(azanExpiryBoundary)
+      }
+    }
     var step = nowMillis + TIMELINE_STEP_MILLIS
     while (step < horizonEnd) {
       boundarySet.add(step)

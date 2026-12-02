@@ -69,4 +69,34 @@ class WearNextPrayerTileStateTest {
     assertEquals(2, WearTileDeepLinks.resolvePageIndex(WearTileDeepLinks.PAGE_QIBLA))
     assertEquals(3, WearTileDeepLinks.resolvePageIndex(WearTileDeepLinks.PAGE_TASBEEH))
   }
+
+  @Test
+  fun treatsExpiredAzanActiveSnapshotAsNotRinging() {
+    val azanStartedAt = 1_750_000_000_000L
+    val snapshot = WearPrayerSnapshot(
+      cityName = "Makkah",
+      nextPrayerName = "Maghrib",
+      nextPrayerKey = "MAGHRIB",
+      nextPrayerTime = "6:45 PM",
+      nextPrayerEpochMillis = azanStartedAt + 3_600_000L,
+      azanActive = true,
+      azanPrayerName = "Asr",
+      azanFormattedTime = "3:30 PM",
+      azanUpdatedAtMillis = azanStartedAt,
+    )
+
+    val freshState = WearNextPrayerTileStateCalculator.compute(
+      snapshot = snapshot,
+      nowMillis = azanStartedAt + (2L * 60_000L),
+      isArabic = false,
+    )
+    assertTrue(freshState.isAzanActive)
+
+    val expiredState = WearNextPrayerTileStateCalculator.compute(
+      snapshot = snapshot,
+      nowMillis = azanStartedAt + (5L * 60_000L) + 1_000L,
+      isArabic = false,
+    )
+    assertFalse(expiredState.isAzanActive)
+  }
 }

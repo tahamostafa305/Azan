@@ -1,5 +1,14 @@
 # Changelog — Taha Azan & Quran
 
+## [3.0.2] — Wear OS, OTA Hardening, Mushaf UX & CI Reliability
+
+- **Wear OS & Smartwatch Companions**: Fixed Wear OS notification delivery/handling and expanded `<queries>` package visibility for additional smartwatch companion apps (OHealth/OnePlus/HeyTap, Mobvoi, Fossil, Mi Fitness, Oraimo, Haylou, CMF Watch, COROS, Suunto, Polar, Withings).
+- **Hardened GitHub Releases OTA & Sideload App Check**: Hardened in-app GitHub Releases OTA update flow and added Play-installer detection in `FirebaseAppCheckConfig` so sideloaded GitHub APKs fall back to `RecaptchaAppCheckProviderFactory` (avoiding Play Integrity `UNRECOGNIZED_VERSION`) while Play Store installs continue enforcing Play Integrity.
+- **Offline 604-Page Mushaf Download UI**: Added dedicated offline 604-page Mushaf pack download progress and management UX.
+- **Voice Coach Permission UX**: Improved microphone permission flow and user guidance for the Quran Voice Coach.
+- **CI & Build Reliability**: Upgraded Firestore Rules CI job to JDK 21 (required by `firebase-tools` v15), aligned `firestore.test.js` default project ID (`demo-taha-test`), added empty `default_web_client_id` resource fallback for builds without gitignored `google-services.json`, and guarded release `signingConfig` in `:app` and `:wear` when `keystore.properties` / env credentials are absent.
+- **Legal & Documentation**: Standardized GitHub Pages legal URLs (`privacy.html` and `delete-account.html`), documented `keystore.properties` and GitHub Releases OTA in `README.md`, and aligned `GOOGLE_PLAY_SUBMISSION_KIT.md`.
+
 ## [3.0.0] — Production Hardening & Reliability Repair
 
 ### Privacy & Firebase Telemetry

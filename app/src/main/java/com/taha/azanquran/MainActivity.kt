@@ -169,6 +169,7 @@ class MainActivity : ComponentActivity() {
   private var pendingAthkarPeriod by mutableStateOf<String?>(null)
   private var playUpdateEvent by mutableStateOf<PlayUpdateState?>(null)
   private var availableGitHubRelease by mutableStateOf<GitHubReleaseInfo?>(null)
+  private var pendingUnknownSourcesRelease: GitHubReleaseInfo? = null
   private var isAppReady by mutableStateOf(false)
   private lateinit var playUpdateController: PlayInAppUpdateController
   private lateinit var gitHubUpdateController: GitHubAppUpdateController
@@ -239,12 +240,6 @@ class MainActivity : ComponentActivity() {
       playUpdateEvent = status
     }
     gitHubUpdateController = GitHubAppUpdateController(this)
-    lifecycleScope.launch {
-      val release = gitHubUpdateController.checkForUpdate()
-      if (release != null) {
-        availableGitHubRelease = release
-      }
-    }
 
     setContent {
       AzanAppRoot(
@@ -256,12 +251,6 @@ class MainActivity : ComponentActivity() {
         onConsumePlayUpdateEvent = { playUpdateEvent = null },
         onCheckPlayUpdate = { onResult ->
           playUpdateController.checkForPlayUpdate(onResult)
-          lifecycleScope.launch {
-            val release = gitHubUpdateController.checkForUpdate()
-            if (release != null) {
-              availableGitHubRelease = release
-            }
-          }
         },
         onLaunchPlayUpdateFlow = { preferImmediate ->
           playUpdateController.startPlayUpdateFlow(playUpdateLauncher, preferImmediate)
@@ -269,31 +258,23 @@ class MainActivity : ComponentActivity() {
         onCompletePlayUpdate = {
           playUpdateController.completeFlexibleUpdate()
         },
+        availableGitHubRelease = availableGitHubRelease,
+        onDismissGitHubRelease = { availableGitHubRelease = null },
+        onInstallGitHubRelease = { release ->
+          val started = gitHubUpdateController.downloadAndInstall(release)
+          availableGitHubRelease = null
+          pendingUnknownSourcesRelease = if (!started) release else null
+        },
+        onCheckGitHubUpdate = { force ->
+          lifecycleScope.launch {
+            val release = gitHubUpdateController.checkForUpdate(force = force)
+            if (release != null) {
+              availableGitHubRelease = release
+            }
+          }
+        },
         onInitialReady = { isAppReady = true },
       )
-
-      availableGitHubRelease?.let { release ->
-        AlertDialog(
-          onDismissRequest = { availableGitHubRelease = null },
-          title = { Text("تحديث جديد متاح (v${release.versionName})") },
-          text = { Text(release.releaseNotes) },
-          confirmButton = {
-            TextButton(
-              onClick = {
-                gitHubUpdateController.downloadAndInstall(release)
-                availableGitHubRelease = null
-              },
-            ) {
-              Text("تحديث الآن")
-            }
-          },
-          dismissButton = {
-            TextButton(onClick = { availableGitHubRelease = null }) {
-              Text("لاحقاً")
-            }
-          },
-        )
-      }
     }
   }
 
@@ -301,6 +282,14 @@ class MainActivity : ComponentActivity() {
     super.onResume()
     if (::playUpdateController.isInitialized) {
       playUpdateController.resumeStalledUpdateIfNeeded(playUpdateLauncher)
+    }
+    val pendingRelease = pendingUnknownSourcesRelease
+    if (pendingRelease != null &&
+      ::gitHubUpdateController.isInitialized &&
+      (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls())
+    ) {
+      pendingUnknownSourcesRelease = null
+      gitHubUpdateController.downloadAndInstall(pendingRelease)
     }
     val appCtx = applicationContext
     lifecycleScope.launch(Dispatchers.IO) {
@@ -388,6 +377,9 @@ class MainActivity : ComponentActivity() {
     if (::playUpdateController.isInitialized) {
       playUpdateController.unregisterListener()
     }
+    if (::gitHubUpdateController.isInitialized) {
+      gitHubUpdateController.cleanup()
+    }
     super.onDestroy()
   }
 
@@ -421,6 +413,10 @@ fun AzanAppRoot(
   onCheckPlayUpdate: (onResult: (Boolean, Int?, Boolean) -> Unit) -> Unit = { cb -> cb(false, null, false) },
   onLaunchPlayUpdateFlow: (preferImmediate: Boolean) -> Boolean = { false },
   onCompletePlayUpdate: () -> Unit = {},
+  availableGitHubRelease: GitHubReleaseInfo? = null,
+  onDismissGitHubRelease: () -> Unit = {},
+  onInstallGitHubRelease: (GitHubReleaseInfo) -> Unit = {},
+  onCheckGitHubUpdate: (force: Boolean) -> Unit = {},
   onInitialReady: () -> Unit = {},
 ) {
   val prayerViewModel: PrayerDashboardViewModel = viewModel(
@@ -456,6 +452,11 @@ fun AzanAppRoot(
   }
 
   val appSettings by prayerViewModel.settings.collectAsStateWithLifecycle()
+  LaunchedEffect(settingsLoaded, appSettings.onboardingCompleted) {
+    if (settingsLoaded && appSettings.onboardingCompleted) {
+      onCheckGitHubUpdate(false)
+    }
+  }
   val rootContext = LocalContext.current.applicationContext
   LaunchedEffect(settingsLoaded, appSettings.analyticsEnabled, appSettings.crashlyticsEnabled, appSettings.language) {
     if (settingsLoaded) {
@@ -494,6 +495,7 @@ fun AzanAppRoot(
           onCheckPlayUpdate = onCheckPlayUpdate,
           onLaunchPlayUpdateFlow = onLaunchPlayUpdateFlow,
           onCompletePlayUpdate = onCompletePlayUpdate,
+          onCheckGitHubUpdate = onCheckGitHubUpdate,
         )
       }
 
@@ -503,6 +505,35 @@ fun AzanAppRoot(
           onSelect = { prayerViewModel.setLanguage(it) },
           onDismiss = { showLanguageDialog = false },
         )
+      }
+
+      if (settingsLoaded && appSettings.onboardingCompleted) {
+        availableGitHubRelease?.let { release ->
+          val isAr = appSettings.language.isRtl
+          AlertDialog(
+            onDismissRequest = onDismissGitHubRelease,
+            title = {
+              Text(
+                if (isAr) {
+                  "تحديث جديد متاح (v${release.versionName})"
+                } else {
+                  "New Update Available (v${release.versionName})"
+                }
+              )
+            },
+            text = { Text(release.releaseNotes) },
+            confirmButton = {
+              TextButton(onClick = { onInstallGitHubRelease(release) }) {
+                Text(if (isAr) "تحديث الآن" else "Update Now")
+              }
+            },
+            dismissButton = {
+              TextButton(onClick = onDismissGitHubRelease) {
+                Text(if (isAr) "لاحقاً" else "Later")
+              }
+            },
+          )
+        }
       }
     }
   }
@@ -520,6 +551,7 @@ private fun AzanMainScaffold(
   onCheckPlayUpdate: (onResult: (Boolean, Int?, Boolean) -> Unit) -> Unit = { cb -> cb(false, null, false) },
   onLaunchPlayUpdateFlow: (preferImmediate: Boolean) -> Boolean = { false },
   onCompletePlayUpdate: () -> Unit = {},
+  onCheckGitHubUpdate: (force: Boolean) -> Unit = {},
 ) {
   val context = LocalContext.current
   val strings = LocalAppStrings.current
@@ -1298,7 +1330,10 @@ private fun AzanMainScaffold(
                 onOpenAboutAndPrivacy = { showAboutPrivacy = true },
                 onNotifyStatus = { prayerViewModel.notifyStatus(it) },
                 playUpdateState = playUpdateState,
-                onCheckPlayUpdates = { triggerPlayUpdateCheck(false) },
+                onCheckPlayUpdates = {
+                  triggerPlayUpdateCheck(false)
+                  onCheckGitHubUpdate(true)
+                },
                 onStartPlayUpdate = startPlayUpdateAction,
                 onCompletePlayUpdate = onCompletePlayUpdate,
                 onAutoTravelLocationSyncChange = { prayerViewModel.setAutoTravelLocationSyncEnabled(it) },

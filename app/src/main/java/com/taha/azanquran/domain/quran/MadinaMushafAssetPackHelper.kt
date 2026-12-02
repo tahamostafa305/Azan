@@ -1,6 +1,7 @@
 package com.taha.azanquran.domain.quran
 
 import android.content.Context
+import android.os.Build
 import com.google.android.play.core.assetpacks.AssetPackManagerFactory
 import java.io.File
 import java.util.Locale
@@ -18,13 +19,31 @@ object MadinaMushafAssetPackHelper {
 
   const val PACK_NAME: String = "mushaf_pages_pack"
   private const val SUB_DIR: String = "madina_pages"
+  private const val PLAY_STORE_PACKAGE: String = "com.android.vending"
   private val fetchTriggered = AtomicBoolean(false)
+
+  /**
+   * Returns `true` when the app was installed from Google Play Store (`com.android.vending`).
+   * Sideloaded GitHub Releases APKs and local debug installs return `false`.
+   */
+  fun isInstalledFromPlayStore(context: Context): Boolean = runCatching {
+    val appCtx = context.applicationContext
+    val pm = appCtx.packageManager
+    val installer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      pm.getInstallSourceInfo(appCtx.packageName).installingPackageName
+    } else {
+      @Suppress("DEPRECATION")
+      pm.getInstallerPackageName(appCtx.packageName)
+    }
+    installer == PLAY_STORE_PACKAGE
+  }.getOrDefault(false)
 
   /**
    * Returns the resolved `madina_pages/` directory inside the installed Play Asset Pack,
    * or `null` if the pack has not been delivered yet.
    */
   fun resolvePackPagesDir(context: Context): File? {
+    if (!isInstalledFromPlayStore(context)) return null
     val assetsPath = runCatching {
       AssetPackManagerFactory.getInstance(context.applicationContext)
         .getPackLocation(PACK_NAME)
@@ -74,6 +93,7 @@ object MadinaMushafAssetPackHelper {
    * (e.g., if delivery was deferred on metered data). Safe no-op on non-Play installs.
    */
   fun ensurePackFetched(context: Context) {
+    if (!isInstalledFromPlayStore(context)) return
     if (resolvePackPagesDir(context) != null) return
     if (!fetchTriggered.compareAndSet(false, true)) return
     runCatching {

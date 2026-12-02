@@ -19,8 +19,8 @@ android {
     applicationId = "com.taha.azanquran"
     minSdk = 24
     targetSdk = 36
-    versionCode = 7
-    versionName = "3.0.1"
+    versionCode = 8
+    versionName = "3.0.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -39,16 +39,23 @@ android {
       propsFile.inputStream().use { load(it) }
     }
   }
+  val releaseKeystorePath = keystoreProps.getProperty("storeFile")
+    ?: System.getenv("KEYSTORE_PATH")
+    ?: "${rootDir}/my-upload-key.jks"
+  val releaseKeystoreFile = rootProject.file(releaseKeystorePath)
+  val releaseStorePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("STORE_PASSWORD")
+  val releaseKeyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS") ?: "upload"
+  val releaseKeyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+  val hasReleaseKeystore = releaseKeystoreFile.isFile &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
   val customDebugKeystore = file("${rootDir}/debug.keystore")
   signingConfigs {
     create("release") {
-      val keystorePath = keystoreProps.getProperty("storeFile")
-        ?: System.getenv("KEYSTORE_PATH")
-        ?: "${rootDir}/my-upload-key.jks"
-      storeFile = rootProject.file(keystorePath)
-      storePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("STORE_PASSWORD")
-      keyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS") ?: "upload"
-      keyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+      storeFile = releaseKeystoreFile
+      storePassword = releaseStorePassword
+      keyAlias = releaseKeyAlias
+      keyPassword = releaseKeyPassword
     }
     if (customDebugKeystore.exists()) {
       create("debugConfig") {
@@ -68,7 +75,9 @@ android {
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
-      signingConfig = signingConfigs.getByName("release")
+      if (hasReleaseKeystore) {
+        signingConfig = signingConfigs.getByName("release")
+      }
     }
     debug {
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in

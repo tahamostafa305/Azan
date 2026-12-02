@@ -3,6 +3,7 @@ package com.taha.azanquran.wear.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.taha.azanquran.wear.data.WearDataSyncListenerService
 import com.taha.azanquran.wear.data.WearPrayerSnapshot
 import com.taha.azanquran.wear.data.WearPrayerStore
 import com.taha.azanquran.wear.tile.NextPrayerTileService
@@ -75,6 +76,8 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun silenceAzanOnPhone() {
+    WearDataSyncListenerService.cancelLocalAzanNotification(appContext)
+    NextPrayerTileService.requestUpdate(appContext)
     viewModelScope.launch {
       WearPrayerStore.sendSilenceAzanToPhone(appContext)
     }

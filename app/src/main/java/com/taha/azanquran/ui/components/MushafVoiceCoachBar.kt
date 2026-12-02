@@ -3,7 +3,9 @@ package com.taha.azanquran.ui.components
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -62,6 +64,11 @@ private data class VoiceCoachCopy(
   val idleHint: String,
   val unavailableMsg: String,
   val permissionDeniedMsg: String,
+  val openSettingsLabel: String,
+  val networkErrorMsg: String,
+  val noMatchErrorMsg: String,
+  val speechTimeoutMsg: String,
+  val languageNotSupportedMsg: String,
   val accuracyLabel: (Int) -> String,
   val matchedCountLabel: (Int) -> String,
   val clearDesc: String,
@@ -76,6 +83,11 @@ private data class VoiceCoachCopy(
         idleHint = "اضغط ابدأ التسميع واقرأ الآيات ليتم مطابقتها وتظليلها تلقائياً",
         unavailableMsg = "خدمة التعرف الصوتي غير متوفرة على هذا الجهاز.",
         permissionDeniedMsg = "يرجى منح إذن الميكروفون لاستخدام مدقق التلاوة.",
+        openSettingsLabel = "فتح الإعدادات",
+        networkErrorMsg = "تعذر الاتصال بخدمة التعرف الصوتي. تحقق من اتصال الإنترنت.",
+        noMatchErrorMsg = "لم يتم التعرف على التلاوة، حاول القراءة بوضوح مجدداً.",
+        speechTimeoutMsg = "لم يتم سماع صوت. اضغط ابدأ التسميع وحاول مجدداً.",
+        languageNotSupportedMsg = "التعرف الصوتي باللغة العربية غير مدعوم على هذا الجهاز.",
         accuracyLabel = { p -> "الدقة $p%" },
         matchedCountLabel = { n -> "$n آيات مطابقة" },
         clearDesc = "مسح النتيجة",
@@ -88,6 +100,11 @@ private data class VoiceCoachCopy(
         idleHint = "شروع دبائیں اور آیات تلاوت کریں تاکہ خودکار جانچ ہو سکے",
         unavailableMsg = "اس ڈیوائس پر آواز کی شناخت دستیاب نہیں ہے۔",
         permissionDeniedMsg = "تلاوت کی جانچ کے لیے مائیکروفون کی اجازت دیں۔",
+        openSettingsLabel = "فتح الإعدادات",
+        networkErrorMsg = "آواز کی شناخت کے لیے انٹرنیٹ کنکشن درکار ہے۔",
+        noMatchErrorMsg = "تلاوت کی شناخت نہ ہو سکی، براہ کرم واضح آواز میں دوبارہ پڑھیں۔",
+        speechTimeoutMsg = "کوئی آواز سنائی نہیں دی، دوبارہ کوشش کریں۔",
+        languageNotSupportedMsg = "اس ڈیوائس پر عربی آواز کی شناخت دستیاب نہیں ہے۔",
         accuracyLabel = { p -> "درستگی $p%" },
         matchedCountLabel = { n -> "$n آیات درست" },
         clearDesc = "صاف کریں",
@@ -100,6 +117,11 @@ private data class VoiceCoachCopy(
         idleHint = "Sayfadaki ayetleri otomatik doğrulamak için mikrofona dokunun",
         unavailableMsg = "Bu cihazda ses tanıma hizmeti kullanılamıyor.",
         permissionDeniedMsg = "Kıraat koçu için mikrofon izni gereklidir.",
+        openSettingsLabel = "Open Settings",
+        networkErrorMsg = "Network error during voice recognition. Check your connection.",
+        noMatchErrorMsg = "Could not recognize recitation. Please try speaking clearly.",
+        speechTimeoutMsg = "No speech detected. Tap Recite and try again.",
+        languageNotSupportedMsg = "Arabic voice recognition is not supported on this device.",
         accuracyLabel = { p -> "Doğruluk %$p" },
         matchedCountLabel = { n -> "$n ayet eşleşti" },
         clearDesc = "Sıfırla",
@@ -112,6 +134,11 @@ private data class VoiceCoachCopy(
         idleHint = "Ketuk mikrofon lalu baca ayat di halaman ini untuk verifikasi otomatis",
         unavailableMsg = "Pengenalan suara tidak tersedia di perangkat ini.",
         permissionDeniedMsg = "Izin mikrofon diperlukan untuk pelatih tilawah.",
+        openSettingsLabel = "Open Settings",
+        networkErrorMsg = "Network error during voice recognition. Check your connection.",
+        noMatchErrorMsg = "Could not recognize recitation. Please try speaking clearly.",
+        speechTimeoutMsg = "No speech detected. Tap Recite and try again.",
+        languageNotSupportedMsg = "Arabic voice recognition is not supported on this device.",
         accuracyLabel = { p -> "Akurasi $p%" },
         matchedCountLabel = { n -> "$n ayat cocok" },
         clearDesc = "Hapus",
@@ -124,6 +151,11 @@ private data class VoiceCoachCopy(
         idleHint = "Ketik mikrofon dan baca ayat pada halaman ini untuk semakan automatik",
         unavailableMsg = "Pengecaman suara tidak tersedia pada peranti ini.",
         permissionDeniedMsg = "Kebenaran mikrofon diperlukan untuk menyemak bacaan.",
+        openSettingsLabel = "Open Settings",
+        networkErrorMsg = "Network error during voice recognition. Check your connection.",
+        noMatchErrorMsg = "Could not recognize recitation. Please try speaking clearly.",
+        speechTimeoutMsg = "No speech detected. Tap Recite and try again.",
+        languageNotSupportedMsg = "Arabic voice recognition is not supported on this device.",
         accuracyLabel = { p -> "Ketepatan $p%" },
         matchedCountLabel = { n -> "$n ayat sepadan" },
         clearDesc = "Kosongkan",
@@ -136,6 +168,11 @@ private data class VoiceCoachCopy(
         idleHint = "স্বয়ংক্রিয়ভাবে আয়াত যাচাই করতে মাইক্রোফোনে ট্যাপ করে তিলাওয়াত করুন",
         unavailableMsg = "এই ডিভাইসে ভয়েস রিকগনিশন উপলব্ধ নয়।",
         permissionDeniedMsg = "তিলাওয়াত যাচাইয়ের জন্য মাইক্রোফোনের অনুমতি দিন।",
+        openSettingsLabel = "Open Settings",
+        networkErrorMsg = "Network error during voice recognition. Check your connection.",
+        noMatchErrorMsg = "Could not recognize recitation. Please try speaking clearly.",
+        speechTimeoutMsg = "No speech detected. Tap Recite and try again.",
+        languageNotSupportedMsg = "Arabic voice recognition is not supported on this device.",
         accuracyLabel = { p -> "সঠিকতা $p%" },
         matchedCountLabel = { n -> "$n টি আয়াত মিলেছে" },
         clearDesc = "মুছুন",
@@ -148,6 +185,11 @@ private data class VoiceCoachCopy(
         idleHint = "Touchez le micro et récitez la page pour vérifier vos versets",
         unavailableMsg = "La reconnaissance vocale n'est pas disponible sur cet appareil.",
         permissionDeniedMsg = "L'autorisation du microphone est requise pour le coach vocal.",
+        openSettingsLabel = "Open Settings",
+        networkErrorMsg = "Network error during voice recognition. Check your connection.",
+        noMatchErrorMsg = "Could not recognize recitation. Please try speaking clearly.",
+        speechTimeoutMsg = "No speech detected. Tap Recite and try again.",
+        languageNotSupportedMsg = "Arabic voice recognition is not supported on this device.",
         accuracyLabel = { p -> "Précision $p%" },
         matchedCountLabel = { n -> "$n versets validés" },
         clearDesc = "Effacer",
@@ -160,6 +202,11 @@ private data class VoiceCoachCopy(
         idleHint = "Mikrofon antippen und Verse dieser Seite zur Prüfung vorlesen",
         unavailableMsg = "Spracherkennung ist auf diesem Gerät nicht verfügbar.",
         permissionDeniedMsg = "Mikrofonberechtigung ist für den Rezitations-Coach erforderlich.",
+        openSettingsLabel = "Open Settings",
+        networkErrorMsg = "Network error during voice recognition. Check your connection.",
+        noMatchErrorMsg = "Could not recognize recitation. Please try speaking clearly.",
+        speechTimeoutMsg = "No speech detected. Tap Recite and try again.",
+        languageNotSupportedMsg = "Arabic voice recognition is not supported on this device.",
         accuracyLabel = { p -> "Treffer $p%" },
         matchedCountLabel = { n -> "$n Verse erkannt" },
         clearDesc = "Zurücksetzen",
@@ -172,6 +219,11 @@ private data class VoiceCoachCopy(
         idleHint = "Pulsa el micrófono y recita los versos para verificarlos automáticamente",
         unavailableMsg = "El reconocimiento de voz no está disponible en este dispositivo.",
         permissionDeniedMsg = "Se requiere permiso de micrófono para verificar tu recitación.",
+        openSettingsLabel = "Open Settings",
+        networkErrorMsg = "Network error during voice recognition. Check your connection.",
+        noMatchErrorMsg = "Could not recognize recitation. Please try speaking clearly.",
+        speechTimeoutMsg = "No speech detected. Tap Recite and try again.",
+        languageNotSupportedMsg = "Arabic voice recognition is not supported on this device.",
         accuracyLabel = { p -> "Precisión $p%" },
         matchedCountLabel = { n -> "$n aleyas coinciden" },
         clearDesc = "Limpiar",
@@ -184,6 +236,11 @@ private data class VoiceCoachCopy(
         idleHint = "Tap Recite and read aloud in Arabic to verify & highlight Ayahs",
         unavailableMsg = "Voice recognition service is unavailable on this device.",
         permissionDeniedMsg = "Microphone permission is required for voice recitation check.",
+        openSettingsLabel = "Open Settings",
+        networkErrorMsg = "Network error during voice recognition. Check your connection.",
+        noMatchErrorMsg = "Could not recognize recitation. Please try speaking clearly.",
+        speechTimeoutMsg = "No speech detected. Tap Recite and try again.",
+        languageNotSupportedMsg = "Arabic voice recognition is not supported on this device.",
         accuracyLabel = { p -> "Accuracy $p%" },
         matchedCountLabel = { n -> "$n Ayahs matched" },
         clearDesc = "Reset",
@@ -210,10 +267,12 @@ internal fun MushafVoiceCoachBar(
   }
 
   var isListening by remember { mutableStateOf(false) }
+  var micPermissionDenied by remember { mutableStateOf(false) }
   var statusError by remember { mutableStateOf<String?>(null) }
   var transcript by remember { mutableStateOf("") }
   var matchResult by remember { mutableStateOf(RecitationMatchResult.EMPTY) }
 
+  val latestCopy by rememberUpdatedState(copy)
   val latestPageAyahs by rememberUpdatedState(
     pageData?.sections?.flatMap { sec -> sec.ayahs.map { sec.meta.number to it } } ?: emptyList()
   )
@@ -252,8 +311,24 @@ internal fun MushafVoiceCoachBar(
 
           override fun onError(error: Int) {
             isListening = false
-            if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-              statusError = copy.permissionDeniedMsg
+            when (error) {
+              SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
+                micPermissionDenied = true
+                statusError = latestCopy.permissionDeniedMsg
+              }
+              SpeechRecognizer.ERROR_NETWORK,
+              SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> {
+                statusError = latestCopy.networkErrorMsg
+              }
+              SpeechRecognizer.ERROR_NO_MATCH -> {
+                statusError = latestCopy.noMatchErrorMsg
+              }
+              SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
+                statusError = latestCopy.speechTimeoutMsg
+              }
+              SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> {
+                statusError = latestCopy.languageNotSupportedMsg
+              }
             }
           }
 
@@ -311,8 +386,10 @@ internal fun MushafVoiceCoachBar(
     contract = ActivityResultContracts.RequestPermission(),
   ) { granted ->
     if (granted) {
+      micPermissionDenied = false
       startSpeechSession()
     } else {
+      micPermissionDenied = true
       statusError = copy.permissionDeniedMsg
     }
   }
@@ -389,6 +466,7 @@ internal fun MushafVoiceCoachBar(
                 Manifest.permission.RECORD_AUDIO,
               ) == PackageManager.PERMISSION_GRANTED
               if (hasMic) {
+                micPermissionDenied = false
                 startSpeechSession()
               } else {
                 micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
@@ -431,6 +509,23 @@ internal fun MushafVoiceCoachBar(
                 color = MaterialTheme.colorScheme.error,
                 maxLines = 2,
               )
+              if (micPermissionDenied) {
+                TextButton(
+                  onClick = {
+                    val settingsIntent = Intent(
+                      Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                      Uri.fromParts("package", context.packageName, null),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(settingsIntent) }
+                  },
+                  modifier = Modifier.testTag("mushaf_voice_open_settings_button"),
+                ) {
+                  Text(
+                    text = copy.openSettingsLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                  )
+                }
+              }
             }
             transcript.isNotBlank() -> {
               Text(

@@ -308,12 +308,13 @@ class PlayReadinessAndHumanVoiceAlertsTest {
 
     val notifications = shadowNm.allNotifications
     val preNotif = notifications.first {
-      it.channelId == AzanNotificationHelper.preReminderChannelId(PrayerName.FAJR, useFajrTathweeb = true)
+      it.channelId == AzanNotificationHelper.CHANNEL_VIBRATE
     }
     val iqamahNotif = notifications.first {
       it.channelId == AzanNotificationHelper.iqamahChannelId()
     }
-    // Both scaled-volume (50%) and muted (0%) notifications silence native channel audio to prevent echo / mute cleanly.
+    // Scaled-volume (50%) pre-prayer uses CHANNEL_VIBRATE (preserves watch vibration while preventing channel-sound echo),
+    // and muted (0%) iqamah uses setSilent(true) on its channel.
     assertTrue((preNotif.flags and Notification.FLAG_ONLY_ALERT_ONCE) >= 0)
     assertNull(preNotif.sound)
     assertNull(iqamahNotif.sound)

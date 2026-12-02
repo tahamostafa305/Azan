@@ -8,11 +8,11 @@
 ## 1. مفتاح التوقيع (Upload Keystore) وبصمات Firebase
 
 * **الاسم المستعار (Alias):** `upload`
-* **توقيع الحزمة:** يستخدم المشروع متغيرات البيئة الآمنة (`KEYSTORE_PATH` و `STORE_PASSWORD` و `KEY_PASSWORD`) أو ملف `my-upload-key.jks` المحلي خارج Git (مضاف مسبقاً إلى `.gitignore`).
+* **توقيع الحزمة:** يستخدم المشروع ملف `keystore.properties` المحلي (مضاف إلى `.gitignore` ويحوي `storeFile` و `storePassword` و `keyAlias` و `keyPassword`) أو متغيرات البيئة الآمنة (`KEYSTORE_PATH` و `STORE_PASSWORD` و `KEY_ALIAS` و `KEY_PASSWORD`) مع ملف `my-upload-key.jks` المحلي خارج Git (مضاف مسبقاً إلى `.gitignore`).
 
 > [!IMPORTANT]
 > **أمان مفتاح التوقيع:**
-> 1. لا تضع كلمات مرور مفتاح التوقيع داخل أي ملف نصي أو داخل Git.
+> 1. لا ترفع ملف `keystore.properties` أو كلمات مرور مفتاح التوقيع إلى Git أبداً.
 > 2. احتفظ بنسخة احتياطية مشفّرة من ملف الـ Keystore خارج مجلد المشروع، لأنه في حال فقدانه ستحتاج لطلب إعادة تعيين المفتاح من دعم Google Play.
 
 ### خطوة إلزامية لعمل تسجيل الدخول بحساب Google على نسخة المتجر:
@@ -29,10 +29,8 @@
 * **سياسة الخصوصية:** `public/privacy.html` (متطابقة مع `public/index.html` وتتضمن الإفصاح عن Firebase Crashlytics وجميع الصلاحيات بدقة).
 * **طلب حذف الحساب والبيانات:** `public/delete-account.html` (مطابقة لسياسة حذف الحساب في Google Play).
 
-### لنشرها مجاناً عبر Firebase Hosting:
-```bash
-firebase deploy --only hosting
-```
+### النشر عبر GitHub Pages:
+يتم نشر صفحات `public/` مباشرةً عبر **GitHub Pages** على المستودع الرسمي:
 * **رابط سياسة الخصوصية:** `https://tahamostafa305.github.io/Azan/privacy.html`
 * **رابط طلب حذف الحساب:** `https://tahamostafa305.github.io/Azan/delete-account.html`
 
@@ -191,8 +189,8 @@ firebase deploy --only hosting
    * بعد رفع أول حزمة وتفعيل **Play App Signing**، أضف بصمات **SHA-1** و **SHA-256** (لشهادتَي App Signing و Upload) في **Firebase Console** لكي يعمل **Google Sign-In** و **Play Integrity (App Check)** بنجاح على أجهزة المستخدمين.
 3. **تنظيف الحزم القديمة من `app/google-services.json`:**
    * قبل النشر العام، احذف التطبيقات الأربعة القديمة/الموروثة غير المستخدمة من مشروع Firebase وأعد تنزيل `app/google-services.json` بحيث يحتوي فقط على `com.taha.azanquran` (ومعرّفات التطبيقات النشطة).
-4. **ربط نطاق مخصص لصفحات الخصوصية وحذف الحساب (Custom Hosting Domain):**
-   * اربط نطاقاً مخصصاً (مثل `privacy.tahaazan.app`) في **Firebase Hosting** بدلاً من نطاق `gen-lang-client-*.web.app` الافتراضي، وحدّث الروابط في `Store Listing` و `App Content` داخل Google Play Console.
+4. **التحقق من روابط صفحات الخصوصية وحذف الحساب على GitHub Pages:**
+   * تأكد من مطابقة الروابط المنشورة (`https://tahamostafa305.github.io/Azan/privacy.html` و `https://tahamostafa305.github.io/Azan/delete-account.html`) مع ما هو مُدخل في `Store Listing` و `App Content` داخل Google Play Console.
 5. **تجربة نسخة Release (المُقلَّصة بـ R8 Full Mode) على هاتف فعلي وساعة Wear OS:**
    * اختبر الأذان وشاشة القفل، المصحف (صفحات WebP)، تسجيل الدخول بـ Google، النسخ الاحتياطي، غرف الختمة الجماعية، الراديو، القبلة، ومزامنة Wear OS.
 6. **الاختبار المغلق (Closed Testing):** إذا كان حساب Google Play Developer شخصياً جديداً، أكمل 14 يوماً متواصلة مع 12 مختبراً على الأقل قبل تقديم طلب الإنتاج (Production).

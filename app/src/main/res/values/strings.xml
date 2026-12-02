@@ -41,4 +41,6 @@
     <string name="widget_ayah_placeholder_ref">Ar-Ra\'d 13:28</string>
     <string name="widget_progress_description">Elapsed progress toward next prayer</string>
     <string name="widget_placeholder_progress" translatable="false">45%</string>
+    <!-- Safe empty fallback for CI builds where gitignored app/google-services.json is absent; overridden automatically by Google Services plugin when present -->
+    <string name="default_web_client_id" translatable="false"></string>
 </resources>

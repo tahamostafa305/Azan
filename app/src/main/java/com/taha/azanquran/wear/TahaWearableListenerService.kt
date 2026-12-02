@@ -1,16 +1,11 @@
 package com.taha.azanquran.wear
 
-import android.app.NotificationManager
-import android.content.Context
 import com.google.android.gms.wearable.CapabilityInfo
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.WearableListenerService
 import com.taha.azanquran.data.local.SettingsRepository
 import com.taha.azanquran.diagnostics.AppCrashReporter
-import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.notifications.AzanNotificationHelper
-import com.taha.azanquran.notifications.AzanPlaybackForegroundService
-import com.taha.azanquran.notifications.FullScreenAzanActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +28,7 @@ class TahaWearableListenerService : WearableListenerService() {
 
   override fun onMessageReceived(messageEvent: MessageEvent) {
     super.onMessageReceived(messageEvent)
+    SmartwatchBridgeManager.recordWearOsNodeSeen(applicationContext)
     when (messageEvent.path) {
       WearOsSyncManager.PATH_SILENCE_AZAN -> handleSilenceFromWatch()
       WearOsSyncManager.PATH_REQUEST_SYNC -> handleSyncRequestFromWatch()
@@ -42,28 +38,13 @@ class TahaWearableListenerService : WearableListenerService() {
   override fun onCapabilityChanged(capabilityInfo: CapabilityInfo) {
     super.onCapabilityChanged(capabilityInfo)
     if (capabilityInfo.name == WearOsSyncManager.CAPABILITY_WATCH_APP && capabilityInfo.nodes.isNotEmpty()) {
+      SmartwatchBridgeManager.recordWearOsNodeSeen(applicationContext)
       handleSyncRequestFromWatch()
     }
   }
 
   private fun handleSilenceFromWatch() {
-    FullScreenAzanActivity.silenceActiveIfRunning()
-    AzanPlaybackForegroundService.stop(applicationContext)
-    AzanNotificationHelper.stopPreview()
-    SmartwatchBridgeManager.cancelAzanWatchMirrorAlert(applicationContext)
-    runCatching {
-      val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return@runCatching
-      nm.cancel(AzanPlaybackForegroundService.NOTIFICATION_ID)
-      for (prayer in PrayerName.entries) {
-        nm.cancel(2100 + prayer.ordinal)
-      }
-    }
-    WearOsSyncManager.syncAzanPlaybackStateAsync(
-      context = applicationContext,
-      prayerName = "",
-      formattedTime = "",
-      isActive = false,
-    )
+    AzanNotificationHelper.silenceAllAzanAlerts(applicationContext)
   }
 
   private fun handleSyncRequestFromWatch() {
