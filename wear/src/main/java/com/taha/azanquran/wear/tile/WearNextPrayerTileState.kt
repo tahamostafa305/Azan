@@ -28,6 +28,7 @@ data class WearNextPrayerTileState(
   val progressSweepDegrees: Float,
   val tasbeehCount: Int,
   val isAzanActive: Boolean,
+  val targetEpochMillis: Long = 0L,
 )
 
 object WearNextPrayerTileStateCalculator {
@@ -53,6 +54,7 @@ object WearNextPrayerTileStateCalculator {
         progressSweepDegrees = 0f,
         tasbeehCount = tasbeehCount.coerceAtLeast(0),
         isAzanActive = isAzanActive,
+        targetEpochMillis = 0L,
       )
     }
 
@@ -79,6 +81,7 @@ object WearNextPrayerTileStateCalculator {
       progressSweepDegrees = sweepDegrees,
       tasbeehCount = tasbeehCount.coerceAtLeast(0),
       isAzanActive = isAzanActive,
+      targetEpochMillis = upcoming.epochMillis,
     )
   }
 }

@@ -1320,6 +1320,21 @@ object PrayerNotificationService {
     }
 
     if (!isTest) {
+      runCatching {
+        val tz = TimeZone.getTimeZone(settings.activeCity.timeZoneId)
+        val seasonalReminders = com.taha.azanquran.domain.prayer.SeasonalReminderEngine.evaluateForToday(
+          nowMillis = nowMillis,
+          timeZone = tz,
+          hijriDayAdjustment = settings.hijriDayAdjustment,
+        )
+        seasonalReminders.firstOrNull()?.let { seasonal ->
+          AzanNotificationHelper.showSeasonalReminderNotification(
+            context = context,
+            reminder = seasonal,
+            language = settings.language,
+          )
+        }
+      }
       schedulePeriodicSpiritualReminder(
         context = context,
         settings = settings,

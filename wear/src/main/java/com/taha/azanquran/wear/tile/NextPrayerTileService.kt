@@ -12,6 +12,8 @@ import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.ResourceBuilders
 import androidx.wear.protolayout.TimelineBuilders
+import androidx.wear.protolayout.TypeBuilders
+import androidx.wear.protolayout.expression.DynamicBuilders
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
@@ -26,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.util.Locale
 
 /**
@@ -95,7 +98,7 @@ class NextPrayerTileService : TileService() {
     val azanActiveNow = snapshot.isAzanAlertActive(nowMillis)
     if (!initialState.hasData && !azanActiveNow) {
       return TimelineBuilders.Timeline.fromLayoutElement(
-        buildTileLayout(state = initialState, isArabic = isArabic),
+        buildTileLayout(state = initialState, nowMillis = nowMillis, isArabic = isArabic),
       )
     }
 
@@ -146,7 +149,7 @@ class NextPrayerTileService : TileService() {
           )
           .setLayout(
             LayoutElementBuilders.Layout.fromLayoutElement(
-              buildTileLayout(state = entryState, isArabic = isArabic),
+              buildTileLayout(state = entryState, nowMillis = start, isArabic = isArabic),
             ),
           )
           .build(),
@@ -164,7 +167,7 @@ class NextPrayerTileService : TileService() {
       TimelineBuilders.TimelineEntry.Builder()
         .setLayout(
           LayoutElementBuilders.Layout.fromLayoutElement(
-            buildTileLayout(state = fallbackState, isArabic = isArabic),
+            buildTileLayout(state = fallbackState, nowMillis = fallbackStart, isArabic = isArabic),
           ),
         )
         .build(),
@@ -174,6 +177,7 @@ class NextPrayerTileService : TileService() {
 
   private fun buildTileLayout(
     state: WearNextPrayerTileState,
+    nowMillis: Long,
     isArabic: Boolean,
   ): LayoutElementBuilders.LayoutElement {
     val trackArc = LayoutElementBuilders.Arc.Builder()
@@ -293,16 +297,11 @@ class NextPrayerTileService : TileService() {
           .build(),
       )
       .addContent(
-        LayoutElementBuilders.Text.Builder()
-          .setText(state.countdownLabel)
-          .setMaxLines(1)
-          .setFontStyle(
-            LayoutElementBuilders.FontStyle.Builder()
-              .setSize(sp(12f))
-              .setColor(argb(COLOR_EMERALD_ACCENT))
-              .build(),
-          )
-          .build(),
+        buildCountdownText(
+          state = state,
+          nowMillis = nowMillis,
+          isArabic = isArabic,
+        ),
       )
       .addContent(
         LayoutElementBuilders.Spacer.Builder()
@@ -337,6 +336,74 @@ class NextPrayerTileService : TileService() {
       .addContent(progressArc)
       .addContent(contentColumn)
       .build()
+  }
+
+  private fun buildCountdownText(
+    state: WearNextPrayerTileState,
+    nowMillis: Long,
+    isArabic: Boolean,
+  ): LayoutElementBuilders.Text {
+    val textBuilder = LayoutElementBuilders.Text.Builder()
+      .setMaxLines(1)
+      .setFontStyle(
+        LayoutElementBuilders.FontStyle.Builder()
+          .setSize(sp(12f))
+          .setColor(argb(COLOR_EMERALD_ACCENT))
+          .build(),
+      )
+
+    if (state.hasData && !state.isAzanActive && state.targetEpochMillis > nowMillis) {
+      val nowInstant = DynamicBuilders.DynamicInstant.platformTimeWithSecondsPrecision()
+      val targetInstant = DynamicBuilders.DynamicInstant.withSecondsPrecision(
+        Instant.ofEpochMilli(state.targetEpochMillis),
+      )
+      val remaining = nowInstant.durationUntil(targetInstant)
+      val twoDigit = DynamicBuilders.DynamicInt32.IntFormatter.Builder()
+        .setMinIntegerDigits(2)
+        .setGroupingUsed(false)
+        .build()
+      val hours = remaining.toIntHours()
+      val minutes = remaining.getMinutesPart()
+      val seconds = remaining.getSecondsPart()
+
+      val hmsString = DynamicBuilders.DynamicString.onCondition(hours.gt(0))
+        .use(
+          hours.format()
+            .concat(DynamicBuilders.DynamicString.constant(":"))
+            .concat(minutes.format(twoDigit))
+            .concat(DynamicBuilders.DynamicString.constant(":"))
+            .concat(seconds.format(twoDigit)),
+        )
+        .elseUse(
+          minutes.format(twoDigit)
+            .concat(DynamicBuilders.DynamicString.constant(":"))
+            .concat(seconds.format(twoDigit)),
+        )
+
+      val prefix = if (isArabic) "بعد " else "in "
+      val nowLabel = if (isArabic) "الآن" else "Now"
+      val dynamicCountdown = DynamicBuilders.DynamicString.onCondition(remaining.toIntSeconds().gt(0))
+        .use(DynamicBuilders.DynamicString.constant(prefix).concat(hmsString))
+        .elseUse(nowLabel)
+
+      val stringProp = TypeBuilders.StringProp.Builder(state.countdownLabel)
+        .setDynamicValue(dynamicCountdown)
+        .build()
+
+      val layoutConstraint = TypeBuilders.StringLayoutConstraint.Builder(
+        if (isArabic) "بعد 88:88:88" else "in 88:88:88",
+      )
+        .setAlignment(LayoutElementBuilders.TEXT_ALIGN_CENTER)
+        .build()
+
+      textBuilder
+        .setText(stringProp)
+        .setLayoutConstraintsForDynamicText(layoutConstraint)
+    } else {
+      textBuilder.setText(state.countdownLabel)
+    }
+
+    return textBuilder.build()
   }
 
   private fun buildActionPill(

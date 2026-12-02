@@ -1,7 +1,11 @@
 package com.taha.azanquran
 
+import com.taha.azanquran.audio.QuranAudioPlayer
+import com.taha.azanquran.audio.QuranPlaybackState
 import com.taha.azanquran.data.local.HifzMaskMode
 import com.taha.azanquran.data.local.HifzSpacedRepetition
+import com.taha.azanquran.domain.model.KhatmahSmartPlanner
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -128,5 +132,65 @@ class HifzSpacedRepetitionTest {
       isFullAyahRevealed = true,
     )
     assertTrue(revealedAll.all { it.isRevealed })
+  }
+
+  @Test
+  fun playbackStateAndAudioPlayerSupportRepeatPauseAndRangeRepeatCount() {
+    val defaultState = QuranPlaybackState()
+    assertEquals(0, defaultState.repeatPauseSeconds)
+    assertEquals(0, defaultState.rangeRepeatCount)
+    assertEquals(1, defaultState.currentRangeIteration)
+
+    val player = QuranAudioPlayer(mainDispatcher = Dispatchers.Unconfined)
+    try {
+      player.setRepeatPauseSeconds(4)
+      assertEquals(4, player.state.value.repeatPauseSeconds)
+
+      player.setRepeatPauseSeconds(99) // invalid falls back to 0
+      assertEquals(0, player.state.value.repeatPauseSeconds)
+
+      player.setRangeRepeatCount(5)
+      assertEquals(5, player.state.value.rangeRepeatCount)
+      assertEquals(1, player.state.value.currentRangeIteration)
+
+      player.setRangeRepeatCount(7) // invalid falls back to 0 (infinite)
+      assertEquals(0, player.state.value.rangeRepeatCount)
+
+      assertFalse(QuranAudioPlayer.shouldStopRangeLoop(rangeRepeatCount = 0, currentRangeIteration = 100))
+      assertFalse(QuranAudioPlayer.shouldStopRangeLoop(rangeRepeatCount = 3, currentRangeIteration = 2))
+      assertTrue(QuranAudioPlayer.shouldStopRangeLoop(rangeRepeatCount = 3, currentRangeIteration = 3))
+    } finally {
+      player.release()
+    }
+  }
+
+  @Test
+  fun khatmahSmartPlannerCalculatesAndRedistributesDailyPages() {
+    assertEquals(listOf(15, 30, 60), KhatmahSmartPlanner.presetTargetDays)
+    assertEquals(21, KhatmahSmartPlanner.recommendedDailyPages(remainingPages = 604, targetDays = 30))
+    assertEquals(20, KhatmahSmartPlanner.recommendedDailyPages(remainingPages = 600, targetDays = 30))
+    assertEquals(41, KhatmahSmartPlanner.recommendedDailyPages(remainingPages = 604, targetDays = 15))
+    assertEquals(11, KhatmahSmartPlanner.recommendedDailyPages(remainingPages = 604, targetDays = 60))
+    assertEquals(1, KhatmahSmartPlanner.recommendedDailyPages(remainingPages = 0, targetDays = 30))
+    assertEquals(604, KhatmahSmartPlanner.recommendedDailyPages(remainingPages = 999, targetDays = 1))
+
+    // Missed days redistribution: 400 pages left out of 30-day plan with 10 days elapsed -> 20 days left -> 20 pages/day
+    assertEquals(
+      20,
+      KhatmahSmartPlanner.redistributeAfterMissedDays(
+        remainingPages = 400,
+        totalTargetDays = 30,
+        elapsedDays = 10,
+      ),
+    )
+    // Clamped to at least 1 remaining day if elapsed >= totalTargetDays
+    assertEquals(
+      120,
+      KhatmahSmartPlanner.redistributeAfterMissedDays(
+        remainingPages = 120,
+        totalTargetDays = 30,
+        elapsedDays = 35,
+      ),
+    )
   }
 }

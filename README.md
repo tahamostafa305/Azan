@@ -1,4 +1,4 @@
-# Taha Azan & Quran (طه أذان وقرآن) — v3.0.2
+# Taha Azan & Quran (طه أذان وقرآن) — v3.1.0
 
 An offline-first, ad-free Islamic companion for **Android (API 24–36)**, **Wear OS (API 30–36)**, and **Android Auto**, built with **Kotlin**, **Jetpack Compose (Material 3)**, **Room**, **DataStore**, **Media3**, and **Firebase**.
 
@@ -37,6 +37,13 @@ With `keystore.properties` or signing environment variables (`KEYSTORE_PATH`, `S
 ./gradlew :app:bundleRelease :wear:bundleRelease
 ```
 For direct **GitHub Releases OTA** distribution (sideloaded APKs outside Google Play), build the signed release APK (`./gradlew :app:assembleRelease`) and attach it to a tagged GitHub Release. The in-app OTA updater verifies release metadata and HTTPS downloads from GitHub Releases before invoking the Android package installer.
+
+### Automatic GitHub Releases Workflow (Optional Secrets)
+Pushing a semantic version tag (`v*.*.*`) or manually running `.github/workflows/release.yml` automatically builds `:app:assembleRelease` and `:wear:assembleRelease` and publishes the APKs to GitHub Releases. Configure the following optional repository secrets in **Settings → Secrets and variables → Actions** for signed, Firebase-enabled release builds:
+- `KEYSTORE_BASE64`: Base64-encoded contents of your release keystore (`my-upload-key.jks`).
+- `STORE_PASSWORD`: Keystore password.
+- `KEY_PASSWORD`: Signing key password.
+- `GOOGLE_SERVICES_JSON_BASE64`: Base64-encoded contents of `app/google-services.json`.
 
 ## Legal & Google Play Readiness
 - Privacy Policy: `public/privacy.html` (synced with `public/index.html`, hosted on GitHub Pages at `https://tahamostafa305.github.io/Azan/privacy.html`)

@@ -178,6 +178,11 @@ data class AppStrings(
   val mushafBookmarksEmpty: String,
   val addBookmarkLabel: String,
   val removeBookmarkLabel: String,
+  val qiblaDistanceLabel: String = "Distance",
+  val qiblaDegreeLabel: String = "Degree",
+  val qiblaMapModeLabel: String = "Map",
+  val qiblaKaabaLabel: String = "Kaaba",
+  val distanceUnitKm: String = "km",
 ) {
   fun prayerLabel(prayer: PrayerName): String = when (prayer) {
     PrayerName.FAJR -> prayerFajr
@@ -617,6 +622,11 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     mushafBookmarksEmpty = "No bookmarks yet. Tap the bookmark icon on any page to save.",
     addBookmarkLabel = "Bookmark Page",
     removeBookmarkLabel = "Remove Bookmark",
+    qiblaDistanceLabel = "Distance",
+    qiblaDegreeLabel = "Degree",
+    qiblaMapModeLabel = "Map",
+    qiblaKaabaLabel = "Kaaba",
+    distanceUnitKm = "km",
   )
 
   AppLanguage.AR -> AppStrings(
@@ -790,6 +800,11 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     mushafBookmarksEmpty = "لا توجد علامات مرجعية بعد. اضغط على أيقونة الحفظ لإضافة علامة.",
     addBookmarkLabel = "حفظ علامة مرجعية",
     removeBookmarkLabel = "إزالة العلامة",
+    qiblaDistanceLabel = "المسافة",
+    qiblaDegreeLabel = "الدرجة",
+    qiblaMapModeLabel = "الخريطة",
+    qiblaKaabaLabel = "اتجاه الكعبة",
+    distanceUnitKm = "كم",
   )
 
   AppLanguage.TR -> AppStrings(
@@ -963,6 +978,11 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     mushafBookmarksEmpty = "Henüz yer imi yok. Kaydetmek için yer imi simgesine dokunun.",
     addBookmarkLabel = "Sayfayı Yer İmine Ekle",
     removeBookmarkLabel = "Yer İmini Kaldır",
+    qiblaDistanceLabel = "Mesafe",
+    qiblaDegreeLabel = "Derece",
+    qiblaMapModeLabel = "Harita",
+    qiblaKaabaLabel = "Kâbe",
+    distanceUnitKm = "km",
   )
 
   AppLanguage.ID -> AppStrings(
@@ -1136,6 +1156,11 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     mushafBookmarksEmpty = "Belum ada penanda. Ketuk ikon penanda pada halaman untuk menyimpan.",
     addBookmarkLabel = "Tandai Halaman",
     removeBookmarkLabel = "Hapus Penanda",
+    qiblaDistanceLabel = "Jarak",
+    qiblaDegreeLabel = "Derajat",
+    qiblaMapModeLabel = "Peta",
+    qiblaKaabaLabel = "Ka'bah",
+    distanceUnitKm = "km",
   )
 
   AppLanguage.FR -> AppStrings(
@@ -1309,6 +1334,11 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     mushafBookmarksEmpty = "Aucun signet. Touchez l'icône signet pour enregistrer une page.",
     addBookmarkLabel = "Marquer la page",
     removeBookmarkLabel = "Retirer le signet",
+    qiblaDistanceLabel = "Distance",
+    qiblaDegreeLabel = "Degré",
+    qiblaMapModeLabel = "Carte",
+    qiblaKaabaLabel = "Kaaba",
+    distanceUnitKm = "km",
   )
 
   AppLanguage.UR -> AppStrings(
@@ -1482,6 +1512,11 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     mushafBookmarksEmpty = "ابھی کوئی بک مارک نہیں۔ صفحہ محفوظ کرنے کے لیے بک مارک آئیکن دبائیں۔",
     addBookmarkLabel = "صفحہ بک مارک کریں",
     removeBookmarkLabel = "بک مارک ہٹائیں",
+    qiblaDistanceLabel = "فاصلہ",
+    qiblaDegreeLabel = "درجہ",
+    qiblaMapModeLabel = "نقشہ",
+    qiblaKaabaLabel = "سمتِ کعبہ",
+    distanceUnitKm = "کلومیٹر",
   )
 
   AppLanguage.MS -> AppStrings(
@@ -1655,6 +1690,11 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     mushafBookmarksEmpty = "Tiada penanda lagi. Ketik ikon penanda untuk menyimpan.",
     addBookmarkLabel = "Tanda Halaman",
     removeBookmarkLabel = "Buang Penanda",
+    qiblaDistanceLabel = "Jarak",
+    qiblaDegreeLabel = "Darjah",
+    qiblaMapModeLabel = "Peta",
+    qiblaKaabaLabel = "Kaabah",
+    distanceUnitKm = "km",
   )
 
   AppLanguage.BN -> AppStrings(
@@ -1828,6 +1868,11 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     mushafBookmarksEmpty = "এখনো কোনো বুকমার্ক নেই। সংরক্ষণ করতে বুকমার্ক আইকনে ট্যাপ করুন।",
     addBookmarkLabel = "পৃষ্ঠা বুকমার্ক করুন",
     removeBookmarkLabel = "বুকমার্ক সরান",
+    qiblaDistanceLabel = "দূরত্ব",
+    qiblaDegreeLabel = "ডিগ্রি",
+    qiblaMapModeLabel = "মানচিত্র",
+    qiblaKaabaLabel = "কাবা",
+    distanceUnitKm = "কিমি",
   )
 
   AppLanguage.DE -> AppStrings(
@@ -2001,6 +2046,11 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     mushafBookmarksEmpty = "Noch keine Lesezeichen. Tippen Sie auf das Lesezeichen-Symbol.",
     addBookmarkLabel = "Seite merken",
     removeBookmarkLabel = "Lesezeichen entfernen",
+    qiblaDistanceLabel = "Entfernung",
+    qiblaDegreeLabel = "Grad",
+    qiblaMapModeLabel = "Karte",
+    qiblaKaabaLabel = "Kaaba",
+    distanceUnitKm = "km",
   )
 
   AppLanguage.ES -> AppStrings(
@@ -2174,5 +2224,10 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     mushafBookmarksEmpty = "Sin marcadores. Toca el icono de marcador para guardar una página.",
     addBookmarkLabel = "Marcar Página",
     removeBookmarkLabel = "Quitar Marcador",
+    qiblaDistanceLabel = "Distancia",
+    qiblaDegreeLabel = "Grado",
+    qiblaMapModeLabel = "Mapa",
+    qiblaKaabaLabel = "Kaaba",
+    distanceUnitKm = "km",
   )
 }

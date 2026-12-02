@@ -26,6 +26,7 @@ class WearNextPrayerTileStateTest {
     assertEquals(0f, state.progressFraction, 0.0001f)
     assertEquals(0f, state.progressSweepDegrees, 0.0001f)
     assertEquals(12, state.tasbeehCount)
+    assertEquals(0L, state.targetEpochMillis)
   }
 
   @Test
@@ -59,6 +60,7 @@ class WearNextPrayerTileStateTest {
     assertEquals(0.5f, state.progressFraction, 0.01f)
     assertEquals(180f, state.progressSweepDegrees, 1.5f)
     assertEquals(33, state.tasbeehCount)
+    assertEquals(base + 4 * hour, state.targetEpochMillis)
   }
 
   @Test

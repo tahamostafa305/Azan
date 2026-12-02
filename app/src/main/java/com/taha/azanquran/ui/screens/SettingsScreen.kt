@@ -111,6 +111,8 @@ import com.taha.azanquran.notifications.AutoSilentDndManager
 import com.taha.azanquran.notifications.DeviceCompatibilityHelper
 import com.taha.azanquran.notifications.FloatingAthkarService
 import com.taha.azanquran.notifications.MonthlyScheduleShareHelper
+import com.taha.azanquran.ui.components.AppUpdatesSettingsCard
+import com.taha.azanquran.ui.components.OfflineMadinaMushafSettingsCard
 import com.taha.azanquran.ui.components.PeriodicReminderSettingsCard
 import com.taha.azanquran.ui.components.SmartwatchBridgeSheet
 import com.taha.azanquran.ui.theme.paletteAccentsFor
@@ -902,186 +904,18 @@ fun SettingsScreen(
 
         // 4b. Offline Madina Mushaf Pages
         item(key = "sec_offline_mushaf", contentType = "settings_section") {
-          val bulkProgress by MadinaMushafPageCache.bulkDownloadProgress.collectAsStateWithLifecycle()
-          var offlinePagesCount by remember { mutableIntStateOf(0) }
-          LaunchedEffect(bulkProgress?.isRunning) {
-            offlinePagesCount = MadinaMushafPageCache.countOfflineAvailablePages(context)
-          }
-          val isDownloading = bulkProgress?.isRunning == true
-          val displayedCount = if (isDownloading) {
-            bulkProgress?.completedPages ?: offlinePagesCount
-          } else {
-            maxOf(offlinePagesCount, bulkProgress?.completedPages ?: 0)
-          }.coerceIn(0, MadinaMushafPageCache.TOTAL_PAGES)
-          val allDownloaded = displayedCount >= MadinaMushafPageCache.TOTAL_PAGES
-
-          SettingsSectionCard(
-            title = if (isAr) "تحميل صفحات مصحف المدينة أوفلاين" else "Offline Madina Mushaf Pages",
-            icon = Icons.AutoMirrored.Filled.MenuBook,
-          ) {
-            Text(
-              text = if (isAr) {
-                "الصفحات المحفوظة: $displayedCount / ${MadinaMushafPageCache.TOTAL_PAGES}"
-              } else {
-                "Downloaded pages: $displayedCount / ${MadinaMushafPageCache.TOTAL_PAGES}"
-              },
-              style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-              modifier = Modifier.testTag("settings_offline_mushaf_count"),
-            )
-            if (isDownloading) {
-              LinearProgressIndicator(
-                progress = { bulkProgress?.fraction ?: 0f },
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .testTag("settings_offline_mushaf_progress"),
-              )
-            } else if (allDownloaded) {
-              Text(
-                text = if (isAr) {
-                  "جميع صفحات مصحف المدينة جاهزة للقراءة بدون إنترنت."
-                } else {
-                  "All Madina Mushaf pages are ready for offline reading."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-              )
-            }
-            val downloadErr = bulkProgress?.errorMessage
-            if (!downloadErr.isNullOrBlank()) {
-              Text(
-                text = downloadErr,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-              )
-            }
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-              if (isDownloading) {
-                OutlinedButton(
-                  onClick = { MadinaMushafPageCache.cancelOfflineDownload() },
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("settings_offline_mushaf_cancel_button"),
-                ) {
-                  Text(if (isAr) "إلغاء التحميل" else "Cancel Download")
-                }
-              } else {
-                FilledTonalButton(
-                  onClick = { MadinaMushafPageCache.downloadAllPagesOffline(context) },
-                  enabled = !allDownloaded,
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("settings_offline_mushaf_download_button"),
-                ) {
-                  Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                  Spacer(Modifier.width(6.dp))
-                  Text(
-                    if (allDownloaded) {
-                      if (isAr) "مكتمل أوفلاين" else "Downloaded Offline"
-                    } else {
-                      if (isAr) "تحميل الصفحات أوفلاين" else "Download Pages Offline"
-                    }
-                  )
-                }
-              }
-            }
-          }
+          OfflineMadinaMushafSettingsCard(isAr = isAr)
         }
 
         // 5. App Updates (Google Play or GitHub OTA)
         item(key = "sec_play_updates", contentType = "settings_section") {
-          val installedFromPlay = remember(context) {
-            MadinaMushafAssetPackHelper.isInstalledFromPlayStore(context)
-          }
-          SettingsSectionCard(
-            title = if (installedFromPlay) {
-              if (isAr) "تحديثات التطبيق" else "App Updates"
-            } else {
-              if (isAr) "التحديثات الهوائية عبر GitHub" else "GitHub OTA Updates"
-            },
-            icon = Icons.Default.CloudDownload,
-          ) {
-            Text(
-              text = if (isAr) {
-                "الإصدار الحالي: ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})"
-              } else {
-                "Current Version: ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})"
-              },
-              style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-            )
-            Text(
-              text = if (installedFromPlay) {
-                when (playUpdateState) {
-                  PlayUpdateState.Checking -> if (isAr) "جاري التحقق عبر متجر Google Play..." else "Checking Google Play..."
-                  PlayUpdateState.UpToDate -> if (isAr) "التطبيق محدّث لأحدث إصدار متاح على Google Play." else "Your app is up to date on Google Play."
-                  is PlayUpdateState.UpdateAvailable -> if (isAr) "يتوفر تحديث رسمي جديد على Google Play." else "A new official update is available on Google Play."
-                  is PlayUpdateState.Downloading -> if (isAr) "جاري تنزيل التحديث: ${playUpdateState.progressPercent}%" else "Downloading update: ${playUpdateState.progressPercent}%"
-                  PlayUpdateState.ReadyToInstall -> if (isAr) "التحديث جاهز للتثبيت. أعد التشغيل لتطبيق التحديث." else "Update downloaded. Restart to install."
-                  PlayUpdateState.Idle -> if (isAr) "تتم إدارة تحديثات تطبيق طه بشكل رسمي وآمن عبر متجر Google Play." else "App updates are managed securely via Google Play."
-                }
-              } else {
-                when (playUpdateState) {
-                  PlayUpdateState.Checking -> if (isAr) "جاري التحقق من أحدث إصدار عبر GitHub Releases..." else "Checking GitHub Releases for updates..."
-                  PlayUpdateState.UpToDate -> if (isAr) "التطبيق محدّث لأحدث إصدار متاح على GitHub." else "Your app is up to date with the latest GitHub release."
-                  else -> if (isAr) "تتم إدارة التحديثات الهوائية (OTA) مباشرة عبر إصدارات GitHub الرسمية." else "Over-the-air (OTA) updates are delivered directly via official GitHub Releases."
-                }
-              },
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            when (playUpdateState) {
-              is PlayUpdateState.UpdateAvailable -> {
-                Button(
-                  onClick = onStartPlayUpdate,
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("settings_play_update_install_button"),
-                ) {
-                  Text(
-                    if (installedFromPlay) {
-                      if (isAr) "تحديث عبر Google Play" else "Update via Google Play"
-                    } else {
-                      if (isAr) "تحديث الآن" else "Update Now"
-                    }
-                  )
-                }
-              }
-              PlayUpdateState.ReadyToInstall -> {
-                Button(
-                  onClick = onCompletePlayUpdate,
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("settings_play_update_restart_button"),
-                ) {
-                  Text(if (isAr) "إعادة التشغيل والتثبيت" else "Restart & Install")
-                }
-              }
-              else -> {
-                FilledTonalButton(
-                  onClick = onCheckPlayUpdates,
-                  enabled = playUpdateState !is PlayUpdateState.Checking,
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("settings_play_update_check_button"),
-                ) {
-                  Text(
-                    if (installedFromPlay) {
-                      if (isAr) "التحقق من التحديثات على Google Play" else "Check for Google Play Updates"
-                    } else {
-                      if (isAr) "التحقق من تحديثات GitHub" else "Check for GitHub Updates"
-                    }
-                  )
-                }
-              }
-            }
-          }
+          AppUpdatesSettingsCard(
+            isAr = isAr,
+            playUpdateState = playUpdateState,
+            onCheckPlayUpdates = onCheckPlayUpdates,
+            onStartPlayUpdate = onStartPlayUpdate,
+            onCompletePlayUpdate = onCompletePlayUpdate,
+          )
         }
 
         // 6. Reliability, Backup & Support

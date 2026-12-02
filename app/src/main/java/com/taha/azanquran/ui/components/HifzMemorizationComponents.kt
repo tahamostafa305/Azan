@@ -292,6 +292,10 @@ fun HifzControlStrip(
   onRecordReview: (entryId: String, rememberedWell: Boolean) -> Unit,
   accentColor: Color = MaterialTheme.colorScheme.primary,
   modifier: Modifier = Modifier,
+  repeatPauseSeconds: Int = 0,
+  onSelectRepeatPause: ((Int) -> Unit)? = null,
+  rangeRepeatCount: Int = 0,
+  onSelectRangeRepeat: ((Int) -> Unit)? = null,
 ) {
   val isAr = language == AppLanguage.AR || language == AppLanguage.UR
   val maxAyah = totalAyahsInSurah.coerceAtLeast(1)
@@ -387,6 +391,56 @@ fun HifzControlStrip(
             label = { Text("${count}x") },
             modifier = Modifier.testTag("hifz_repeat_${count}x"),
           )
+        }
+      }
+
+      // Optional Pause Gap between repeats (0, 2, 4, 6s)
+      if (onSelectRepeatPause != null) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = if (isAr) "وقفة للترديد:" else "Pause gap:",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          listOf(0, 2, 4, 6).forEach { seconds ->
+            FilterChip(
+              selected = repeatPauseSeconds == seconds,
+              onClick = { onSelectRepeatPause(seconds) },
+              label = { Text(if (isAr) "${seconds}ث" else "${seconds}s") },
+              modifier = Modifier.testTag("hifz_pause_${seconds}s"),
+            )
+          }
+        }
+      }
+
+      // Optional Range Loop Count (infinite or 1, 3, 5, 10)
+      if (onSelectRangeRepeat != null) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = if (isAr) "تكرار المقطع:" else "Range loop:",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          listOf(0, 1, 3, 5, 10).forEach { count ->
+            FilterChip(
+              selected = rangeRepeatCount == count,
+              onClick = { onSelectRangeRepeat(count) },
+              label = { Text(if (count == 0) "∞" else "${count}x") },
+              modifier = Modifier.testTag("hifz_range_repeat_$count"),
+            )
+          }
         }
       }
 

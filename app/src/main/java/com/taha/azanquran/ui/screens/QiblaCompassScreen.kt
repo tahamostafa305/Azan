@@ -231,7 +231,7 @@ fun QiblaCompassScreen(
             distanceKm = distanceKm,
             compassProvider = compassProvider,
             copy = enhancementCopy,
-            isAr = isAr,
+            strings = strings,
             onRequestCameraPermission = requestCameraWithRationale,
             onFallbackTo2d = onSelect2d,
           )
@@ -244,7 +244,6 @@ fun QiblaCompassScreen(
           locationTitle = locationTitle,
           viewMode = viewMode,
           copy = enhancementCopy,
-          isAr = isAr,
           formattedDistance = formattedDistance,
           qiblaBearing = qiblaBearing,
           cardinalDir = cardinalDir,
@@ -266,7 +265,7 @@ fun QiblaCompassScreen(
           QiblaModeToggleRow(
             viewMode = viewMode,
             copy = enhancementCopy,
-            isAr = isAr,
+            strings = strings,
             onSelect2d = onSelect2d,
             onSelectAr = onSelectArMode,
             onSelectMap = onSelectMap,
@@ -283,7 +282,7 @@ fun QiblaCompassScreen(
             distanceKm = distanceKm,
             compassProvider = compassProvider,
             copy = enhancementCopy,
-            isAr = isAr,
+            strings = strings,
             onRequestCameraPermission = requestCameraWithRationale,
             onFallbackTo2d = onSelect2d,
           )
@@ -293,7 +292,6 @@ fun QiblaCompassScreen(
           QiblaSingleColumnDetails(
             strings = strings,
             locationTitle = locationTitle,
-            isAr = isAr,
             formattedDistance = formattedDistance,
             qiblaBearing = qiblaBearing,
             cardinalDir = cardinalDir,
@@ -348,7 +346,6 @@ private fun QiblaTwoPaneDetails(
   locationTitle: String,
   viewMode: QiblaViewMode,
   copy: EnhancementScreenCopy,
-  isAr: Boolean,
   formattedDistance: String,
   qiblaBearing: Double,
   cardinalDir: String,
@@ -380,20 +377,20 @@ private fun QiblaTwoPaneDetails(
     QiblaModeToggleRow(
       viewMode = viewMode,
       copy = copy,
-      isAr = isAr,
+      strings = strings,
       onSelect2d = onSelect2d,
       onSelectAr = onSelectAr,
       onSelectMap = onSelectMap,
     )
     Spacer(Modifier.height(16.dp))
     Text(
-      text = if (isAr) "المسافة: $formattedDistance كم" else "${strings.distanceToMakkah}: $formattedDistance km",
+      text = "${strings.qiblaDistanceLabel}: $formattedDistance ${strings.distanceUnitKm}",
       style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
       color = Color(0xFFFAF7F2),
     )
     Spacer(Modifier.height(6.dp))
     Text(
-      text = if (isAr) "الدرجة: ${qiblaBearing.roundToInt()}° $cardinalDir" else "Degree: ${qiblaBearing.roundToInt()}° $cardinalDir",
+      text = "${strings.qiblaDegreeLabel}: ${qiblaBearing.roundToInt()}° $cardinalDir",
       style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
       color = Color(0xFFE7DFD5),
     )
@@ -427,7 +424,6 @@ private fun QiblaTwoPaneDetails(
 private fun QiblaSingleColumnDetails(
   strings: AppStrings,
   locationTitle: String,
-  isAr: Boolean,
   formattedDistance: String,
   qiblaBearing: Double,
   cardinalDir: String,
@@ -446,14 +442,14 @@ private fun QiblaSingleColumnDetails(
     )
     Spacer(Modifier.height(8.dp))
     Text(
-      text = if (isAr) "المسافة: $formattedDistance كم" else "${strings.distanceToMakkah}: $formattedDistance km",
+      text = "${strings.qiblaDistanceLabel}: $formattedDistance ${strings.distanceUnitKm}",
       style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
       color = Color(0xFFFAF7F2),
       textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(6.dp))
     Text(
-      text = if (isAr) "الدرجة: ${qiblaBearing.roundToInt()}° $cardinalDir" else "Degree: ${qiblaBearing.roundToInt()}° $cardinalDir",
+      text = "${strings.qiblaDegreeLabel}: ${qiblaBearing.roundToInt()}° $cardinalDir",
       style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
       color = Color(0xFFE7DFD5),
       textAlign = TextAlign.Center,
@@ -499,7 +495,7 @@ private fun QiblaSingleColumnDetails(
 private fun QiblaModeToggleRow(
   viewMode: QiblaViewMode,
   copy: EnhancementScreenCopy,
-  isAr: Boolean,
+  strings: AppStrings,
   onSelect2d: () -> Unit,
   onSelectAr: () -> Unit,
   onSelectMap: () -> Unit,
@@ -557,7 +553,7 @@ private fun QiblaModeToggleRow(
       leadingIcon = {
         Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(18.dp))
       },
-      label = { Text(if (isAr) "الخريطة" else "Map") },
+      label = { Text(strings.qiblaMapModeLabel) },
       modifier = Modifier
         .minimumInteractiveComponentSize()
         .testTag("qibla_mode_map_button"),
@@ -575,7 +571,7 @@ private fun QiblaVisualizationContent(
   distanceKm: Int,
   compassProvider: () -> CompassReading,
   copy: EnhancementScreenCopy,
-  isAr: Boolean,
+  strings: AppStrings,
   onRequestCameraPermission: () -> Unit,
   onFallbackTo2d: () -> Unit,
 ) {
@@ -594,7 +590,7 @@ private fun QiblaVisualizationContent(
         longitude = longitude,
         qiblaBearing = qiblaBearing,
         distanceKm = distanceKm,
-        isAr = isAr,
+        strings = strings,
       )
     }
     QiblaViewMode.CAMERA_AR -> {
@@ -704,7 +700,7 @@ private fun QiblaKaabaMapCard(
   longitude: Double,
   qiblaBearing: Double,
   distanceKm: Int,
-  isAr: Boolean,
+  strings: AppStrings,
 ) {
   val context = LocalContext.current
   val density = LocalDensity.current
@@ -845,11 +841,7 @@ private fun QiblaKaabaMapCard(
           .padding(12.dp),
       ) {
         Text(
-          text = if (isAr) {
-            "اتجاه الكعبة ${qiblaBearing.roundToInt()}° • $distanceKm كم"
-          } else {
-            "Kaaba ${qiblaBearing.roundToInt()}° • $distanceKm km"
-          },
+          text = "${strings.qiblaKaabaLabel} ${qiblaBearing.roundToInt()}° • $distanceKm ${strings.distanceUnitKm}",
           style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
           color = Color(0xFFFCD34D),
           modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -934,7 +926,7 @@ private fun QiblaMetricsCardsRow(
         )
         Spacer(Modifier.height(4.dp))
         Text(
-          text = "$distanceKm km",
+          text = "$distanceKm ${strings.distanceUnitKm}",
           style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
           color = MaterialTheme.colorScheme.secondary,
         )

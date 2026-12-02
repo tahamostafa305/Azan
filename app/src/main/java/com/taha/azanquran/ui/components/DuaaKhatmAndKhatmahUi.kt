@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.KhatmahPlanState
+import com.taha.azanquran.domain.model.KhatmahSmartPlanner
 import com.taha.azanquran.domain.quran.BundledQuranStore
 import com.taha.azanquran.domain.quran.KhatmahShareHelper
 import com.taha.azanquran.domain.quran.QuranSpecialData
@@ -391,6 +392,41 @@ fun KhatmahWirdCard(
             ) {
               Icon(Icons.Default.Add, contentDescription = "Increase goal")
             }
+          }
+        }
+      }
+
+      // Smart Personal Khatmah (Dynamic Redistribution)
+      val isAr = language == AppLanguage.AR || language == AppLanguage.UR
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+          text = if (isAr) "خطة ختمة مرنة (توزيع تلقائي للمتبقي)" else "Smart Khatmah Plan (Auto-Redistribute)",
+          style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          KhatmahSmartPlanner.presetTargetDays.forEach { targetDays ->
+            val dynamicPages = KhatmahSmartPlanner.recommendedDailyPages(
+              remainingPages = khatmahPlan.remainingPages,
+              targetDays = targetDays,
+            )
+            val label = if (isAr) {
+              "$targetDays يوم ($dynamicPages ص/يوم)"
+            } else {
+              "${targetDays}d ($dynamicPages p/day)"
+            }
+            FilterChip(
+              selected = khatmahPlan.dailyGoalPages == dynamicPages,
+              onClick = { onSelectDailyGoal(dynamicPages) },
+              label = { Text(label, maxLines = 1) },
+              modifier = Modifier.testTag("khatmah_smart_plan_${targetDays}d"),
+            )
           }
         }
       }

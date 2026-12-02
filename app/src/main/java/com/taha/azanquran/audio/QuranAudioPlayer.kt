@@ -14,6 +14,7 @@ import com.taha.azanquran.notifications.AzanNotificationHelper
 import java.io.File
 import java.io.FileInputStream
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,8 +39,11 @@ data class QuranPlaybackState(
   val reciter: QuranReciter = QuranReciter.ALAFASY,
   val isOfflineSource: Boolean = false,
   val playbackSpeed: Float = 1.0f,
-  val repeatPerAyah: Int = 1, // 1 = once, 3, 5, 0 = infinite
+  val repeatPerAyah: Int = 1, // 1 = once, 3, 5, 10, 0 = infinite
   val currentRepeatIteration: Int = 1,
+  val repeatPauseSeconds: Int = 0, // 0, 2, 4, 6
+  val rangeRepeatCount: Int = 0, // 0 = infinite, or 1, 3, 5, 10
+  val currentRangeIteration: Int = 1,
   val loopStartAyah: Int? = null,
   val loopEndAyah: Int? = null,
   val sleepTimerMinutes: Int? = null,
@@ -49,6 +53,7 @@ data class QuranPlaybackState(
 
 class QuranAudioPlayer(
   private val appContext: Context? = null,
+  mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
   private val localFileProvider: ((QuranReciter, Int) -> File?)? = null,
 ) {
 
@@ -58,9 +63,10 @@ class QuranAudioPlayer(
   private var mediaPlayer: MediaPlayer? = null
   private var playlist: List<QuranAyah> = emptyList()
   private var continuousPlay: Boolean = true
-  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+  private val scope = CoroutineScope(SupervisorJob() + mainDispatcher)
   private var sleepTimerJob: Job? = null
   private var fetchJob: Job? = null
+  private var repeatPauseJob: Job? = null
   private val playbackToken = AtomicLong(0L)
   private val audioFetcher by lazy { OkHttpAyahAudioFetcher() }
 
@@ -112,6 +118,8 @@ class QuranAudioPlayer(
   }
 
   private fun pauseForFocusLoss(abandonFocus: Boolean) {
+    repeatPauseJob?.cancel()
+    repeatPauseJob = null
     runCatching {
       mediaPlayer?.let { mp ->
         if (mp.isPlaying) mp.pause()
@@ -194,17 +202,35 @@ class QuranAudioPlayer(
   }
 
   fun setRepeatPerAyah(count: Int) {
-    val valid = if (count in setOf(0, 1, 3, 5)) count else 1
+    val valid = if (count in setOf(0, 1, 3, 5, 10)) count else 1
     _state.value = _state.value.copy(repeatPerAyah = valid, currentRepeatIteration = 1)
+  }
+
+  fun setRepeatPauseSeconds(seconds: Int) {
+    val valid = if (seconds in VALID_REPEAT_PAUSE_SECONDS) seconds else 0
+    _state.value = _state.value.copy(repeatPauseSeconds = valid)
+  }
+
+  fun setRangeRepeatCount(count: Int) {
+    val valid = if (count in VALID_RANGE_REPEAT_COUNTS) count else 0
+    _state.value = _state.value.copy(rangeRepeatCount = valid, currentRangeIteration = 1)
   }
 
   fun setAyahLoopRange(startAyah: Int?, endAyah: Int?) {
     if (startAyah == null || endAyah == null) {
-      _state.value = _state.value.copy(loopStartAyah = null, loopEndAyah = null)
+      _state.value = _state.value.copy(
+        loopStartAyah = null,
+        loopEndAyah = null,
+        currentRangeIteration = 1,
+      )
     } else {
       val s = minOf(startAyah, endAyah)
       val e = maxOf(startAyah, endAyah)
-      _state.value = _state.value.copy(loopStartAyah = s, loopEndAyah = e)
+      _state.value = _state.value.copy(
+        loopStartAyah = s,
+        loopEndAyah = e,
+        currentRangeIteration = 1,
+      )
     }
   }
 
@@ -249,6 +275,8 @@ class QuranAudioPlayer(
     AzanNotificationHelper.stopPreview()
     QuranRadioPlayer.pauseIfPlaying()
     fetchJob?.cancel()
+    repeatPauseJob?.cancel()
+    repeatPauseJob = null
     releasePlayerOnly()
     val token = playbackToken.incrementAndGet()
 
@@ -388,16 +416,34 @@ class QuranAudioPlayer(
           if (mediaPlayer !== mp || playbackToken.get() != token) return@setOnCompletionListener
           val cur = _state.value
           val repeatLimit = cur.repeatPerAyah
+          val pauseMillis = cur.repeatPauseSeconds.coerceAtLeast(0) * 1_000L
+
+          fun scheduleOrRunAfterPause(action: () -> Unit) {
+            if (pauseMillis > 0L) {
+              repeatPauseJob?.cancel()
+              repeatPauseJob = scope.launch {
+                delay(pauseMillis)
+                if (playbackToken.get() != token) return@launch
+                repeatPauseJob = null
+                action()
+              }
+            } else {
+              action()
+            }
+          }
+
           if (repeatLimit == 0 || cur.currentRepeatIteration < repeatLimit) {
-            playAyah(
-              surahNumber = surahNumber,
-              surahName = surahName,
-              ayahs = playlist,
-              startIndex = cur.currentAyahIndex,
-              reciter = reciter,
-              autoAdvance = continuousPlay,
-              iteration = cur.currentRepeatIteration + 1,
-            )
+            scheduleOrRunAfterPause {
+              playAyah(
+                surahNumber = surahNumber,
+                surahName = surahName,
+                ayahs = playlist,
+                startIndex = cur.currentAyahIndex,
+                reciter = reciter,
+                autoAdvance = continuousPlay,
+                iteration = cur.currentRepeatIteration + 1,
+              )
+            }
             return@setOnCompletionListener
           }
 
@@ -405,17 +451,25 @@ class QuranAudioPlayer(
           val loopStart = cur.loopStartAyah
           val loopEnd = cur.loopEndAyah
           if (loopStart != null && loopEnd != null && cur.currentAyahNumber >= loopEnd) {
+            if (shouldStopRangeLoop(cur.rangeRepeatCount, cur.currentRangeIteration)) {
+              stop()
+              return@setOnCompletionListener
+            }
             val loopStartIdx = playlist.indexOfFirst { it.numberInSurah == loopStart }
             if (loopStartIdx >= 0) {
-              playAyah(
-                surahNumber = surahNumber,
-                surahName = surahName,
-                ayahs = playlist,
-                startIndex = loopStartIdx,
-                reciter = reciter,
-                autoAdvance = continuousPlay,
-                iteration = 1,
-              )
+              val nextRangeIteration = cur.currentRangeIteration + 1
+              scheduleOrRunAfterPause {
+                _state.value = _state.value.copy(currentRangeIteration = nextRangeIteration)
+                playAyah(
+                  surahNumber = surahNumber,
+                  surahName = surahName,
+                  ayahs = playlist,
+                  startIndex = loopStartIdx,
+                  reciter = reciter,
+                  autoAdvance = continuousPlay,
+                  iteration = 1,
+                )
+              }
               return@setOnCompletionListener
             }
           }
@@ -466,6 +520,8 @@ class QuranAudioPlayer(
   }
 
   fun pause() {
+    repeatPauseJob?.cancel()
+    repeatPauseJob = null
     val player = mediaPlayer
     try {
       if (player != null && player.isPlaying) {
@@ -528,6 +584,8 @@ class QuranAudioPlayer(
     playbackToken.incrementAndGet()
     fetchJob?.cancel()
     fetchJob = null
+    repeatPauseJob?.cancel()
+    repeatPauseJob = null
     sleepTimerJob?.cancel()
     sleepTimerJob = null
     releasePlayerOnly()
@@ -536,6 +594,8 @@ class QuranAudioPlayer(
       reciter = _state.value.reciter,
       playbackSpeed = _state.value.playbackSpeed,
       repeatPerAyah = _state.value.repeatPerAyah,
+      repeatPauseSeconds = _state.value.repeatPauseSeconds,
+      rangeRepeatCount = _state.value.rangeRepeatCount,
     )
     appContext?.let { QuranMediaPlaybackService.stopService(it) }
   }
@@ -565,5 +625,12 @@ class QuranAudioPlayer(
 
   companion object {
     private const val DUCK_VOLUME = 0.25f
+    val VALID_REPEAT_PAUSE_SECONDS: Set<Int> = setOf(0, 2, 4, 6)
+    val VALID_RANGE_REPEAT_COUNTS: Set<Int> = setOf(0, 1, 3, 5, 10)
+
+    internal fun shouldStopRangeLoop(
+      rangeRepeatCount: Int,
+      currentRangeIteration: Int,
+    ): Boolean = rangeRepeatCount > 0 && currentRangeIteration >= rangeRepeatCount
   }
 }

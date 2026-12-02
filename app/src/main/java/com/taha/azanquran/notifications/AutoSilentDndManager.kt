@@ -1,14 +1,18 @@
 package com.taha.azanquran.notifications
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Build
 import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
@@ -16,6 +20,8 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.taha.azanquran.R
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 enum class AutoSilentActivationOutcome {
@@ -56,6 +62,8 @@ object AutoSilentDndManager {
 
   const val WORK_NAME_RESTORE_RINGER = "noor_azan_restore_ringer_work"
   const val TAG_RESTORE_RINGER = "noor_azan_restore_ringer"
+  const val CHANNEL_SILENT = "noor_azan_silent"
+  const val NOTIFICATION_ID_RINGER_RESTORED = 4105
   private const val REQUEST_CODE_RESTORE_ALARM = 4100
 
   fun hasNotificationPolicyAccess(context: Context): Boolean {
@@ -273,7 +281,45 @@ object AutoSilentDndManager {
     }
 
     cancelScheduledRestore(context)
+    if (restored) {
+      postRingerRestoredNotification(context)
+    }
     return restored
+  }
+
+  private fun postRingerRestoredNotification(context: Context) {
+    runCatching {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val granted = ContextCompat.checkSelfPermission(
+          context,
+          Manifest.permission.POST_NOTIFICATIONS,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) return
+      }
+      AzanNotificationHelper.ensureChannels(context)
+      val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+      val langCode = Locale.getDefault().language
+      val isAr = langCode.equals("ar", ignoreCase = true) || langCode.equals("ur", ignoreCase = true)
+      val title = if (isAr) {
+        "تم إعادة الرنين تلقائياً بعد الصلاة"
+      } else {
+        "Ringer automatically restored after prayer"
+      }
+      val body = if (isAr) {
+        "عاد هاتفك إلى وضع الرنين السابق بنجاح."
+      } else {
+        "Your phone's previous ringer mode has been restored."
+      }
+      val notification = NotificationCompat.Builder(context, CHANNEL_SILENT)
+        .setSmallIcon(R.drawable.ic_launcher_foreground)
+        .setContentTitle(title)
+        .setContentText(body)
+        .setSilent(true)
+        .setPriority(NotificationCompat.PRIORITY_LOW)
+        .setAutoCancel(true)
+        .build()
+      nm.notify(NOTIFICATION_ID_RINGER_RESTORED, notification)
+    }
   }
 
   private fun scheduleRestore(

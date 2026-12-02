@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +24,11 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -73,6 +79,8 @@ import com.taha.azanquran.domain.model.QuranAyah
 import com.taha.azanquran.domain.model.QuranSurahMeta
 import com.taha.azanquran.domain.quran.OnlineTafsirRepository
 import com.taha.azanquran.domain.quran.QuranCatalog
+import com.taha.azanquran.domain.quran.QuranWordEntry
+import com.taha.azanquran.domain.quran.QuranWordLexicon
 import com.taha.azanquran.domain.quran.TafsirBook
 import com.taha.azanquran.domain.quran.TafsirErrorReason
 import com.taha.azanquran.domain.quran.TafsirLoadResult
@@ -89,7 +97,7 @@ internal sealed class TafsirSheetUiState {
   data class LoadError(val book: TafsirBook, val reason: TafsirErrorReason) : TafsirSheetUiState()
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun AyahTafsirBottomSheet(
   surahMeta: QuranSurahMeta,
@@ -137,6 +145,14 @@ internal fun AyahTafsirBottomSheet(
   }
 
   var showCardDesigner by remember(surahMeta.number, ayah.numberInSurah) { mutableStateOf(false) }
+  val knownWords = remember(ayah.arabicText) { QuranWordLexicon.extractKnownWords(ayah.arabicText) }
+  var selectedWordEntry by remember(surahMeta.number, ayah.numberInSurah) {
+    mutableStateOf<QuranWordEntry?>(null)
+  }
+  val asbabEntry = remember(surahMeta.number, ayah.numberInSurah) {
+    QuranWordLexicon.asbabAlNuzulFor(surahMeta.number, ayah.numberInSurah)
+  }
+  var asbabExpanded by remember(surahMeta.number, ayah.numberInSurah) { mutableStateOf(false) }
 
   val availableEntry = (uiState as? TafsirSheetUiState.Available)?.entry
   val headerSubtitle = if (availableEntry != null) {
@@ -446,6 +462,178 @@ internal fun AyahTafsirBottomSheet(
                 Spacer(Modifier.width(6.dp))
                 Text(if (isAr) "إعادة المحاولة" else "Retry")
               }
+            }
+          }
+        }
+      }
+
+      // Offline Word-by-Word Gharib Meanings
+      if (knownWords.isNotEmpty()) {
+        Card(
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("tafsir_word_lexicon_card"),
+          shape = RoundedCornerShape(18.dp),
+          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+        ) {
+          Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Icon(
+                imageVector = Icons.Default.Translate,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+              )
+              Text(
+                text = if (isAr) "معاني الكلمات (أوفلاين)" else "Word Meanings (Offline)",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+              )
+            }
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+              FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                knownWords.forEach { (displayWord, entry) ->
+                  val isSelected = selectedWordEntry == entry
+                  FilterChip(
+                    selected = isSelected,
+                    onClick = {
+                      selectedWordEntry = if (isSelected) null else entry
+                    },
+                    label = {
+                      Text(
+                        text = displayWord,
+                        fontFamily = AmiriFontFamily,
+                        fontSize = 16.sp,
+                      )
+                    },
+                    modifier = Modifier.testTag("tafsir_word_chip_${entry.wordAr}"),
+                  )
+                }
+              }
+            }
+            selectedWordEntry?.let { entry ->
+              Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("tafsir_word_detail_card"),
+              ) {
+                Column(
+                  modifier = Modifier.padding(12.dp),
+                  verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    Text(
+                      text = entry.wordAr,
+                      fontFamily = AmiriFontFamily,
+                      fontSize = 18.sp,
+                      fontWeight = FontWeight.Bold,
+                      color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                      text = if (isAr) "الجذر: ${entry.rootAr}" else "Root: ${entry.rootAr}",
+                      style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                      color = MaterialTheme.colorScheme.secondary,
+                    )
+                  }
+                  Text(
+                    text = entry.meaningAr,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                  )
+                  if (!isAr) {
+                    Text(
+                      text = entry.meaningEn,
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Offline Asbab al-Nuzul (Occasion of Revelation) Expandable Card
+      if (asbabEntry != null) {
+        Card(
+          onClick = { asbabExpanded = !asbabExpanded },
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("tafsir_asbab_nuzul_card"),
+          shape = RoundedCornerShape(18.dp),
+          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f)),
+        ) {
+          Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.HistoryEdu,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.tertiary,
+                  modifier = Modifier.size(18.dp),
+                )
+                Column {
+                  Text(
+                    text = if (isAr) "أسباب النزول" else "Occasion of Revelation",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.tertiary,
+                  )
+                  Text(
+                    text = if (isAr) asbabEntry.titleAr else asbabEntry.titleEn,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+              }
+              Icon(
+                imageVector = if (asbabExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = if (asbabExpanded) "Collapse" else "Expand",
+                tint = MaterialTheme.colorScheme.tertiary,
+              )
+            }
+            if (asbabExpanded) {
+              Text(
+                text = if (isAr) asbabEntry.narrativeAr else asbabEntry.narrativeEn,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag("tafsir_asbab_nuzul_body"),
+              )
+              Text(
+                text = if (isAr) "المصدر: ${asbabEntry.sourceAr}" else "Source: ${asbabEntry.sourceEn}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
             }
           }
         }

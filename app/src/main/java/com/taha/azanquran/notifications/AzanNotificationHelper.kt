@@ -34,6 +34,7 @@ import com.taha.azanquran.domain.model.DailyPrayerSchedule
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.PrayerReminderConfig
 import com.taha.azanquran.domain.model.QuranReciter
+import com.taha.azanquran.domain.prayer.SeasonalReminder
 import com.taha.azanquran.localization.EnhancementCopy
 import com.taha.azanquran.localization.stringsFor
 import java.io.File
@@ -1141,6 +1142,52 @@ object AzanNotificationHelper {
       .setContentIntent(createOpenAppPendingIntent(context, requestCode = 410))
       .build()
     runCatching { nm.notify(notificationId, notification) }
+  }
+
+  /**
+   * Posts an Islamic seasonal reminder (Friday Al-Kahf, Ayyam al-Beed, Dhul-Hijjah, Arafah,
+   * Ashura, Monday/Thursday Sunnah fasting) on [CHANNEL_SPIRITUAL] with daily SharedPreferences
+   * deduplication (max 1 seasonal reminder per day key unless [isTest] is true).
+   */
+  fun showSeasonalReminderNotification(
+    context: Context,
+    reminder: SeasonalReminder,
+    language: AppLanguage = AppLanguage.EN,
+    notificationId: Int = 2460,
+    isTest: Boolean = false,
+    dateKey: String? = null,
+  ): Boolean {
+    if (!canPostNotifications(context)) return false
+    val effectiveDateKey = dateKey ?: java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+      .format(java.util.Date())
+    val prefs = context.applicationContext.getSharedPreferences(
+      PREFS_NOTIFICATION_DEDUP,
+      Context.MODE_PRIVATE,
+    )
+    val dailyKey = "seasonal_reminder_day_$effectiveDateKey"
+    if (!isTest && prefs.getBoolean(dailyKey, false)) {
+      return false
+    }
+    ensureChannels(context)
+    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val appBrand = stringsFor(language).appName
+    val isArabic = language == AppLanguage.AR || language == AppLanguage.UR
+    val title = if (isArabic) reminder.titleAr else reminder.titleEn
+    val body = if (isArabic) reminder.bodyAr else reminder.bodyEn
+    val notification = NotificationCompat.Builder(context, CHANNEL_SPIRITUAL)
+      .setSmallIcon(R.drawable.ic_launcher_foreground)
+      .setContentTitle("$appBrand • $title")
+      .setContentText(body)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setAutoCancel(true)
+      .setContentIntent(createOpenAppPendingIntent(context, requestCode = 415))
+      .build()
+    val posted = runCatching { nm.notify(notificationId, notification) }.isSuccess
+    if (posted && !isTest) {
+      prefs.edit { putBoolean(dailyKey, true) }
+    }
+    return posted
   }
 
   /**

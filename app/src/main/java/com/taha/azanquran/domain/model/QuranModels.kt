@@ -165,3 +165,23 @@ data class KhatmahPlanState(
     get() = (todayPagesRead.toFloat() / dailyGoalPages.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
   val isKhatmahCompleted: Boolean get() = highestPageReached >= totalMushafPages
 }
+
+object KhatmahSmartPlanner {
+  val presetTargetDays: List<Int> = listOf(15, 30, 60)
+
+  fun recommendedDailyPages(remainingPages: Int, targetDays: Int): Int {
+    val safeRemaining = remainingPages.coerceIn(0, 604)
+    if (safeRemaining == 0) return 1
+    val safeDays = targetDays.coerceAtLeast(1)
+    return ((safeRemaining + safeDays - 1) / safeDays).coerceIn(1, 604)
+  }
+
+  fun redistributeAfterMissedDays(
+    remainingPages: Int,
+    totalTargetDays: Int,
+    elapsedDays: Int,
+  ): Int {
+    val remainingDays = maxOf(1, totalTargetDays - elapsedDays.coerceAtLeast(0))
+    return recommendedDailyPages(remainingPages, remainingDays)
+  }
+}

@@ -100,6 +100,8 @@ import com.taha.azanquran.localization.LocalAppStrings
 import com.taha.azanquran.localization.stringsFor
 import com.taha.azanquran.location.LocationService
 import com.taha.azanquran.location.TravelLocationAutoUpdater
+import com.taha.azanquran.navigation.DeepLinkRouter
+import com.taha.azanquran.navigation.DeepLinkTarget
 import com.taha.azanquran.notifications.AzanNotificationHelper
 import com.taha.azanquran.notifications.PrayerNotificationService
 import com.taha.azanquran.ui.components.AboutAndPrivacyBottomSheet
@@ -167,6 +169,8 @@ private data class NavTab(
 class MainActivity : ComponentActivity() {
   private var pendingNavRoute by mutableStateOf<String?>(null)
   private var pendingAthkarPeriod by mutableStateOf<String?>(null)
+  private var pendingQuranTarget by mutableStateOf<Pair<Int, Int?>?>(null)
+  private var pendingOpenKhatmah by mutableStateOf(false)
   private var playUpdateEvent by mutableStateOf<PlayUpdateState?>(null)
   private var availableGitHubRelease by mutableStateOf<GitHubReleaseInfo?>(null)
   private var pendingUnknownSourcesRelease: GitHubReleaseInfo? = null
@@ -245,8 +249,12 @@ class MainActivity : ComponentActivity() {
       AzanAppRoot(
         pendingNavRoute = pendingNavRoute,
         pendingAthkarPeriod = pendingAthkarPeriod,
+        pendingQuranTarget = pendingQuranTarget,
+        pendingOpenKhatmah = pendingOpenKhatmah,
         onConsumePendingNav = { pendingNavRoute = null },
         onConsumePendingAthkarPeriod = { pendingAthkarPeriod = null },
+        onConsumePendingQuranTarget = { pendingQuranTarget = null },
+        onConsumePendingKhatmah = { pendingOpenKhatmah = false },
         playUpdateEvent = playUpdateEvent,
         onConsumePlayUpdateEvent = { playUpdateEvent = null },
         onCheckPlayUpdate = { onResult ->
@@ -390,6 +398,43 @@ class MainActivity : ComponentActivity() {
   }
 
   private fun consumeNavigationIntent(intent: Intent?) {
+    when (val deepLink = DeepLinkRouter.parse(intent?.data)) {
+      DeepLinkTarget.PrayerHome -> {
+        pendingNavRoute = Routes.PRAYERS
+        return
+      }
+      DeepLinkTarget.Qibla -> {
+        pendingNavRoute = Routes.QIBLA
+        return
+      }
+      is DeepLinkTarget.Athkar -> {
+        pendingNavRoute = Routes.DHIKR
+        pendingAthkarPeriod = deepLink.period
+        return
+      }
+      is DeepLinkTarget.QuranSurah -> {
+        pendingNavRoute = Routes.QURAN
+        pendingQuranTarget = if (deepLink.surahNumber in 1..114) {
+          deepLink.surahNumber to deepLink.ayahNumber
+        } else {
+          null
+        }
+        pendingOpenKhatmah = false
+        return
+      }
+      DeepLinkTarget.Khatmah -> {
+        pendingNavRoute = Routes.QURAN
+        pendingOpenKhatmah = true
+        pendingQuranTarget = null
+        return
+      }
+      DeepLinkTarget.Settings -> {
+        pendingNavRoute = Routes.SETTINGS
+        return
+      }
+      null -> Unit
+    }
+
     val dest = intent?.getStringExtra(AzanNotificationHelper.EXTRA_NAV_DESTINATION)
     when (dest) {
       AzanNotificationHelper.NAV_DESTINATION_DHIKR -> {
@@ -406,8 +451,12 @@ class MainActivity : ComponentActivity() {
 fun AzanAppRoot(
   pendingNavRoute: String? = null,
   pendingAthkarPeriod: String? = null,
+  pendingQuranTarget: Pair<Int, Int?>? = null,
+  pendingOpenKhatmah: Boolean = false,
   onConsumePendingNav: () -> Unit = {},
   onConsumePendingAthkarPeriod: () -> Unit = {},
+  onConsumePendingQuranTarget: () -> Unit = {},
+  onConsumePendingKhatmah: () -> Unit = {},
   playUpdateEvent: PlayUpdateState? = null,
   onConsumePlayUpdateEvent: () -> Unit = {},
   onCheckPlayUpdate: (onResult: (Boolean, Int?, Boolean) -> Unit) -> Unit = { cb -> cb(false, null, false) },
@@ -490,8 +539,12 @@ fun AzanAppRoot(
           onOpenLanguageDialog = { showLanguageDialog = true },
           pendingNavRoute = pendingNavRoute,
           pendingAthkarPeriod = pendingAthkarPeriod,
+          pendingQuranTarget = pendingQuranTarget,
+          pendingOpenKhatmah = pendingOpenKhatmah,
           onConsumePendingNav = onConsumePendingNav,
           onConsumePendingAthkarPeriod = onConsumePendingAthkarPeriod,
+          onConsumePendingQuranTarget = onConsumePendingQuranTarget,
+          onConsumePendingKhatmah = onConsumePendingKhatmah,
           onCheckPlayUpdate = onCheckPlayUpdate,
           onLaunchPlayUpdateFlow = onLaunchPlayUpdateFlow,
           onCompletePlayUpdate = onCompletePlayUpdate,
@@ -546,8 +599,12 @@ private fun AzanMainScaffold(
   onOpenLanguageDialog: () -> Unit,
   pendingNavRoute: String? = null,
   pendingAthkarPeriod: String? = null,
+  pendingQuranTarget: Pair<Int, Int?>? = null,
+  pendingOpenKhatmah: Boolean = false,
   onConsumePendingNav: () -> Unit = {},
   onConsumePendingAthkarPeriod: () -> Unit = {},
+  onConsumePendingQuranTarget: () -> Unit = {},
+  onConsumePendingKhatmah: () -> Unit = {},
   onCheckPlayUpdate: (onResult: (Boolean, Int?, Boolean) -> Unit) -> Unit = { cb -> cb(false, null, false) },
   onLaunchPlayUpdateFlow: (preferImmediate: Boolean) -> Boolean = { false },
   onCompletePlayUpdate: () -> Unit = {},
@@ -806,8 +863,24 @@ private fun AzanMainScaffold(
     }
   }
 
-  LaunchedEffect(pendingNavRoute, settingsLoaded, appSettings.onboardingCompleted) {
+  LaunchedEffect(
+    pendingNavRoute,
+    pendingQuranTarget,
+    pendingOpenKhatmah,
+    settingsLoaded,
+    appSettings.onboardingCompleted,
+  ) {
     if (!settingsLoaded || !appSettings.onboardingCompleted) return@LaunchedEffect
+    if (pendingOpenKhatmah) {
+      quranViewModel.continueKhatmahWird()
+      onConsumePendingKhatmah()
+    } else if (pendingQuranTarget != null) {
+      val (surahNum, ayahNum) = pendingQuranTarget
+      if (surahNum in 1..114) {
+        quranViewModel.openSurah(surahNum, ayahNum)
+      }
+      onConsumePendingQuranTarget()
+    }
     val targetRoute = pendingNavRoute ?: return@LaunchedEffect
     navController.navigate(targetRoute) {
       launchSingleTop = true

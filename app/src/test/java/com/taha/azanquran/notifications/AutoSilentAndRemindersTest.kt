@@ -146,7 +146,10 @@ class AutoSilentAndRemindersTest {
     )
 
     assertEquals(2, shadowNm.allNotifications.size)
-    val startedAzanService = Shadows.shadowOf(app).nextStartedService
+    val startedServices = generateSequence { Shadows.shadowOf(app).nextStartedService }.toList()
+    val startedAzanService = startedServices.firstOrNull {
+      it.component?.className == AzanPlaybackForegroundService::class.java.name
+    }
     assertEquals(
       AzanPlaybackForegroundService::class.java.name,
       startedAzanService?.component?.className,
@@ -215,5 +218,29 @@ class AutoSilentAndRemindersTest {
     val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     val shadowAm = Shadows.shadowOf(alarmManager)
     assertTrue(shadowAm.scheduledAlarms.isNotEmpty())
+  }
+
+  @Test
+  fun restorePreviousRingerMode_postsSilentRestoreNotificationOnlyWhenSessionWasActive() {
+    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val shadowNm = Shadows.shadowOf(nm)
+    nm.cancelAll()
+
+    // Restoring when no active session exists should return false and post no notification
+    assertFalse(AutoSilentDndManager.restorePreviousRingerMode(context))
+    assertTrue(
+      shadowNm.allNotifications.none { it.channelId == AutoSilentDndManager.CHANNEL_SILENT }
+    )
+
+    // Activate then restore -> posts silent notification on CHANNEL_SILENT (ID 4105)
+    val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    audioManager.ringerMode = AudioManager.RINGER_MODE_NORMAL
+    val outcome = AutoSilentDndManager.activatePrayerSilentMode(context, durationMinutes = 20)
+    assertEquals(AutoSilentActivationOutcome.ACTIVATED_VIBRATE, outcome)
+
+    assertTrue(AutoSilentDndManager.restorePreviousRingerMode(context))
+    val restoreNotif = shadowNm.getNotification(AutoSilentDndManager.NOTIFICATION_ID_RINGER_RESTORED)
+    assertTrue(restoreNotif != null)
+    assertEquals(AutoSilentDndManager.CHANNEL_SILENT, restoreNotif!!.channelId)
   }
 }

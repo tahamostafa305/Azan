@@ -1,5 +1,18 @@
 # Changelog — Taha Azan & Quran
 
+## [3.1.0] — Hifz Audio Loop, Smart Khatmah, Islamic Seasons, Offline Tafsir & Auto-Release
+
+- **Hifz Audio Loop & Pause**: Added verse/range repeat looping with configurable pause intervals for hands-free Quran memorization and review.
+- **Smart Personal Khatmah**: Added adaptive personal Khatmah planning and progress tracking tailored to daily reading goals.
+- **Islamic Seasons Reminders**: Added seasonal Islamic occasion reminders (Ramadan, Dhul-Hijjah, Ashura, White Days, and key Hijri milestones).
+- **Offline Word Gharib & Asbab al-Nuzul**: Added offline word-level Gharib al-Quran meanings and Asbab al-Nuzul (reasons of revelation) reference directly in the Quran reader.
+- **DND Restore Notification**: Added a notification cue and safe restoration flow when Mosque Quiet Mode (Do Not Disturb) finishes.
+- **Wear OS ProtoLayout DynamicDuration Tile**: Upgraded the Wear OS prayer tile to use ProtoLayout `DynamicDuration` for live, battery-friendly countdowns directly on the watch.
+- **Deep Links**: Added deep-link navigation support for jumping directly into key screens from notifications, widgets, and tiles.
+- **i18n Unification**: Unified Arabic and English string localization across screens for consistent bilingual presentation.
+- **Auto-Release GitHub Actions Workflow & JDK 21 CI**: Upgraded Android/Wear CI to JDK 21 and added `.github/workflows/release.yml` to automatically build signed `:app` and `:wear` release APKs and publish GitHub Releases on `v*.*.*` tags.
+- **Room `MigrationTestHelper` Suite**: Added `androidx.room:room-testing`, wired exported Room schemas into `androidTest` assets, and added `NoorAzanRoomMigrationInstrumentedTest` to validate schema `16.json` and migration safety.
+
 ## [3.0.2] — Wear OS, OTA Hardening, Mushaf UX & CI Reliability
 
 - **Wear OS & Smartwatch Companions**: Fixed Wear OS notification delivery/handling and expanded `<queries>` package visibility for additional smartwatch companion apps (OHealth/OnePlus/HeyTap, Mobvoi, Fossil, Mi Fitness, Oraimo, Haylou, CMF Watch, COROS, Suunto, Polar, Withings).
