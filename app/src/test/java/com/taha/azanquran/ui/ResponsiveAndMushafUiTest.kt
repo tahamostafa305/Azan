@@ -529,6 +529,14 @@ class ResponsiveAndMushafUiTest {
     composeRule.onNodeWithTag("mushaf_index_surah_114").assertIsDisplayed().performClick()
     assertEquals(114, jumpedSurah)
 
+    // Open and close Voice Recitation Coach from toolbar
+    composeRule.onNodeWithTag("mushaf_fs_voice_coach_button").assertIsDisplayed().performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithTag("mushaf_voice_coach_bar").assertIsDisplayed()
+    composeRule.onNodeWithTag("mushaf_fs_voice_coach_button").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithTag("mushaf_voice_coach_bar").assertDoesNotExist()
+
     composeRule.onNodeWithTag("mushaf_fs_close_button").performClick()
     assertTrue(closed)
   }

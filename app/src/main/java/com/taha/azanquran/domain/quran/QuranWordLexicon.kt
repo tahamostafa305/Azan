@@ -1,11 +1,28 @@
 package com.taha.azanquran.domain.quran
 
+data class QuranAyahScope(
+  val surahNumber: Int,
+  val ayahRange: IntRange? = null,
+) {
+  fun matches(surah: Int, ayah: Int?): Boolean {
+    if (surah != surahNumber) return false
+    val range = ayahRange ?: return true
+    return ayah != null && ayah in range
+  }
+}
+
 data class QuranWordEntry(
   val wordAr: String,
   val rootAr: String,
   val meaningAr: String,
   val meaningEn: String,
+  val scopes: List<QuranAyahScope> = emptyList(),
 )
+
+enum class AsbabEntryKind {
+  ASBAB_AL_NUZUL,
+  VIRTUE_OR_CONTEXT,
+}
 
 data class AsbabAlNuzulEntry(
   val surahNumber: Int,
@@ -16,11 +33,13 @@ data class AsbabAlNuzulEntry(
   val narrativeEn: String,
   val sourceAr: String,
   val sourceEn: String,
+  val kind: AsbabEntryKind = AsbabEntryKind.ASBAB_AL_NUZUL,
 )
 
 /**
  * Curated offline Quranic Gharib / key-vocabulary lexicon and Asbab al-Nuzul (Occasions of
- * Revelation) reference. Works 100% offline with diacritic-insensitive Arabic normalization.
+ * Revelation) reference. Works 100% offline with diacritic-insensitive Arabic normalization
+ * and optional surah/ayah scoping for polysemous words.
  */
 object QuranWordLexicon {
 
@@ -53,113 +72,191 @@ object QuranWordLexicon {
     QuranWordEntry("الرحيم", "ر ح م", "ذو الرحمة الخاصة بالمؤمنين في الدنيا والآخرة", "The Especially Merciful to the believers"),
     QuranWordEntry("العالمين", "ع ل م", "كل ما سوى الله من الخلق كالملائكة والإنس والجن", "All worlds and everything that exists besides Allah"),
     QuranWordEntry("الصراط", "ص ر ط", "الطريق الواضح المستقيم الذي لا اعوجاج فيه وهو الإسلام", "The clear, straight path of Islam"),
-    QuranWordEntry("المغضوب", "غ ض ب", "الذين عرفوا الحق وتركوه عناداً واستكباراً", "Those who knew the truth yet willfully rejected it"),
-    QuranWordEntry("الضالين", "ض ل ل", "التائهين عن طريق الحق بغير علم أو هدى", "Those who strayed from the right path out of ignorance"),
+    QuranWordEntry("المغضوب", "غ ض ب", "الذين عرفوا الحق وتركوه عناداً واستكباراً", "Those who knew the truth yet willfully rejected it", scopes = listOf(QuranAyahScope(1, 7..7))),
+    QuranWordEntry("الضالين", "ض ل ل", "التائهين عن طريق الحق بغير علم أو هدى", "Those who strayed from the right path out of ignorance", scopes = listOf(QuranAyahScope(1, 7..7))),
     QuranWordEntry("القيوم", "ق و م", "القائم بنفسه المقيم لغيره، لا يحتاج لأحد وكل شيء قائم بأمره", "The Self-Subsisting Sustainer of all existence"),
-    QuranWordEntry("سنة", "و س ن", "نعاس خفيف يسبق النوم، والله منزه عنه", "Drowsiness or light slumber that precedes sleep"),
-    QuranWordEntry("يؤوده", "أ و د", "يثقله ويشق عليه ويتعبه", "Burdens Him, tires Him, or causes Him fatigue"),
-    QuranWordEntry("الكرسي", "ك ر س", "موضع قدمي الرب جل جلاله، وهو مخلوق عظيم وسع السماوات والأرض", "The Footstool/Kursi of Allah, encompassing the heavens and the earth"),
-    QuranWordEntry("الصمد", "ص م د", "السيد الكامل الذي تقصده الخلائق كلها في حوائجها وهو غني عنها", "The Eternal Refuge upon whom all creation depends"),
-    QuranWordEntry("كفوا", "ك ف أ", "نظيراً ومثيلاً ومكافئاً له سبحانه", "Equivalent, equal, or comparable"),
+    QuranWordEntry("سنة", "و س ن", "نعاس خفيف يسبق النوم، والله منزه عنه", "Drowsiness or light slumber that precedes sleep", scopes = listOf(QuranAyahScope(2, 255..255))),
+    QuranWordEntry("يؤوده", "أ و د", "يثقله ويشق عليه ويتعبه", "Burdens Him, tires Him, or causes Him fatigue", scopes = listOf(QuranAyahScope(2, 255..255))),
+    QuranWordEntry(
+      wordAr = "الكرسي",
+      rootAr = "ك ر س",
+      meaningAr = "روي عن ابن عباس: موضع القدمين، وقيل: علمه، وقيل: عرشه، وهو عظيم يسع السماوات والأرض",
+      meaningEn = "Narrated from Ibn Abbas as the place of the two Feet (Footstool); also explained as His Knowledge or His Throne, immense and encompassing the heavens and the earth",
+      scopes = listOf(QuranAyahScope(2, 255..255)),
+    ),
+    QuranWordEntry("الصمد", "ص م د", "السيد الكامل الذي تقصده الخلائق كلها في حوائجها وهو غني عنها", "The Eternal Refuge upon whom all creation depends", scopes = listOf(QuranAyahScope(112, 2..2))),
+    QuranWordEntry("كفوا", "ك ف أ", "نظيراً ومثيلاً ومكافئاً له سبحانه", "Equivalent, equal, or comparable", scopes = listOf(QuranAyahScope(112, 4..4))),
     // Al-Baqarah & Guidance
-    QuranWordEntry("ريب", "ر ي ب", "شك وارتياب، فالقرآن حق لا شك فيه", "Doubt or suspicion"),
+    QuranWordEntry(
+      wordAr = "ريب",
+      rootAr = "ر ي ب",
+      meaningAr = "شك وارتياب، فالقرآن حق لا شك فيه",
+      meaningEn = "Doubt or suspicion",
+      scopes = listOf(
+        QuranAyahScope(2, 2..2),
+        QuranAyahScope(2, 23..23),
+        QuranAyahScope(10, 37..37),
+        QuranAyahScope(32, 2..2),
+      ),
+    ),
     QuranWordEntry("المتقين", "و ق ي", "الذين يجعلون بينهم وبين عذاب الله وقاية بطاعته واجتناب معاصيه", "The God-conscious who shield themselves through obedience"),
-    QuranWordEntry("الغيب", "غ ي ب", "كل ما غاب عن الحواس وأخبر الله به كالملائكة والجنة والبعث", "The Unseen realm beyond human perception"),
+    QuranWordEntry(
+      wordAr = "الغيب",
+      rootAr = "غ ي ب",
+      meaningAr = "كل ما غاب عن الحواس وأخبر الله به كالملائكة والجنة والبعث",
+      meaningEn = "The Unseen realm beyond human perception",
+      scopes = listOf(
+        QuranAyahScope(2, 3..3),
+        QuranAyahScope(6, 59..59),
+        QuranAyahScope(6, 73..73),
+        QuranAyahScope(27, 65..65),
+        QuranAyahScope(35, 38..38),
+        QuranAyahScope(67, 12..12),
+      ),
+    ),
     QuranWordEntry("المفلحون", "ف ل ح", "الفائزون بما طلبوا والناجون مما رهبوا", "The truly successful who attain salvation"),
-    QuranWordEntry("ختم", "خ ت م", "طبع وأغلق على قلوبهم بسبب عنادهم فلا ينفذ إليها الإيمان", "Sealed shut so guidance does not enter"),
-    QuranWordEntry("غشاوة", "غ ش و", "غطاء وستار يحجب البصر عن رؤية الحق", "A veil or covering obstructing sight"),
-    QuranWordEntry("صم", "ص م م", "لا يسمعون الحق سماع قبول وانتفاع", "Deaf to accepting the truth"),
-    QuranWordEntry("بكم", "ب ك م", "خرس لا ينطقون بالحق", "Mute, unable or unwilling to speak the truth"),
-    QuranWordEntry("عمي", "ع م ي", "لا يبصرون طريق الهداية", "Blind to the path of guidance"),
-    QuranWordEntry("صيب", "ص و ب", "مطر غزير نازل من السحاب", "A heavy rainstorm pouring from the clouds"),
+    QuranWordEntry(
+      wordAr = "ختم",
+      rootAr = "خ ت م",
+      meaningAr = "طبع وأغلق على قلوبهم بسبب عنادهم فلا ينفذ إليها الإيمان",
+      meaningEn = "Sealed shut so guidance does not enter",
+      scopes = listOf(
+        QuranAyahScope(2, 7..7),
+        QuranAyahScope(45, 23..23),
+      ),
+    ),
+    QuranWordEntry("غشاوة", "غ ش و", "غطاء وستار يحجب البصر عن رؤية الحق", "A veil or covering obstructing sight", scopes = listOf(QuranAyahScope(2, 7..7), QuranAyahScope(45, 23..23))),
+    QuranWordEntry("صم", "ص م م", "لا يسمعون الحق سماع قبول وانتفاع", "Deaf to accepting the truth", scopes = listOf(QuranAyahScope(2, 18..18), QuranAyahScope(2, 171..171))),
+    QuranWordEntry("بكم", "ب ك م", "خرس لا ينطقون بالحق", "Mute, unable or unwilling to speak the truth", scopes = listOf(QuranAyahScope(2, 18..18), QuranAyahScope(2, 171..171))),
+    QuranWordEntry("عمي", "ع م ي", "لا يبصرون طريق الهداية", "Blind to the path of guidance", scopes = listOf(QuranAyahScope(2, 18..18), QuranAyahScope(2, 171..171))),
+    QuranWordEntry("صيب", "ص و ب", "مطر غزير نازل من السحاب", "A heavy rainstorm pouring from the clouds", scopes = listOf(QuranAyahScope(2, 19..19))),
     QuranWordEntry("أندادا", "ن د د", "أمثالاً ونظراء يُعبدون من دون الله", "Rivals or equals set up alongside Allah"),
-    QuranWordEntry("البر", "ب ر ر", "اسم جامع لكل أنواع الخير والطاعات والصدق", "Comprehensive righteousness, piety, and goodness"),
+    QuranWordEntry(
+      wordAr = "البر",
+      rootAr = "ب ر ر",
+      meaningAr = "اسم جامع لكل أنواع الخير والطاعات والصدق",
+      meaningEn = "Comprehensive righteousness, piety, and goodness",
+      scopes = listOf(
+        QuranAyahScope(2, 44..44),
+        QuranAyahScope(2, 177..177),
+        QuranAyahScope(2, 189..189),
+        QuranAyahScope(3, 92..92),
+        QuranAyahScope(5, 2..2),
+        QuranAyahScope(58, 9..9),
+      ),
+    ),
     QuranWordEntry("الطاغوت", "ط غ ي", "كل ما تجاوز به العبد حده من معبود أو متبوع أو مطاع من دون الله", "False deities or anything worshipped/obeyed in transgression against Allah"),
-    QuranWordEntry("العروة", "ع ر و", "السبب الوثيق والمقبض المتين الذي يُتمسك به، والمراد الإسلام والتوحيد", "The firm handhold/bond of Tawhid and Islam"),
-    QuranWordEntry("انفصام", "ف ص م", "انقطاع وانكسار", "Breaking, snapping, or severing"),
+    QuranWordEntry("العروة", "ع ر و", "السبب الوثيق والمقبض المتين الذي يُتمسك به، والمراد الإسلام والتوحيد", "The firm handhold/bond of Tawhid and Islam", scopes = listOf(QuranAyahScope(2, 256..256), QuranAyahScope(31, 22..22))),
+    QuranWordEntry("انفصام", "ف ص م", "انقطاع وانكسار", "Breaking, snapping, or severing", scopes = listOf(QuranAyahScope(2, 256..256))),
     QuranWordEntry("المشركين", "ش ر ك", "الذين يجعلون مع الله شريكاً في العبادة", "Those who associate partners with Allah"),
     QuranWordEntry("الفرقان", "ف ر ق", "ما يفرق به بين الحق والباطل، وهو من أسماء القرآن", "The Criterion distinguishing truth from falsehood"),
-    QuranWordEntry("التقوى", "و ق ي", "الخوف من الجليل والعمل بالتنزيل والاستعداد ليوم الرحيل", "Mindfulness of Allah and protective righteousness"),
+    QuranWordEntry("التقوى", "و ق ي", "اتقاء عذاب الله بطاعته واجتناب معصيته", "Guarding oneself against Allah's punishment through obedience and avoiding disobedience"),
     QuranWordEntry("السكينة", "س ك ن", "الطمأنينة والوقار والثبات الذي ينزله الله على قلوب المؤمنين", "Tranquility, serenity, and steadfastness sent down by Allah"),
-    QuranWordEntry("الوسيلة", "و س ل", "القربة والطاعة التي يتقرب بها العبد إلى الله", "Means of nearness to Allah through righteous deeds"),
+    QuranWordEntry("الوسيلة", "و س ل", "القربة والطاعة التي يتقرب بها العبد إلى الله", "Means of nearness to Allah through righteous deeds", scopes = listOf(QuranAyahScope(5, 35..35), QuranAyahScope(17, 57..57))),
     // Al-Kahf, Al-Mulk, Yasin & Narratives
-    QuranWordEntry("عوجا", "ع و ج", "ميلاً وانحرافاً وتناقضاً، فالقرآن مستقيم لا عوج فيه", "Crookedness, deviation, or contradiction"),
-    QuranWordEntry("قيما", "ق و م", "مستقيماً معتدلاً قائماً بمصالح العباد", "Straight, upright, and sound"),
-    QuranWordEntry("باخع", "ب خ ع", "مهلك نفسك غماً وحزناً على إعراضهم", "Consuming or destroying oneself with grief"),
-    QuranWordEntry("الرقيم", "ر ق م", "اللوح المكتوب فيه أسماء أصحاب الكهف وقصتهم", "The inscribed tablet bearing the names of the Companions of the Cave"),
-    QuranWordEntry("شططا", "ش ط ط", "قولاً جائراً بعيداً عن الحق والعدل", "An outrageous, extravagant falsehood far from truth"),
-    QuranWordEntry("مرفقا", "ر ف ق", "ما يُرتفق ويُنتفع به في المعيشة", "Ease, comfort, and helpful provision"),
+    QuranWordEntry("عوجا", "ع و ج", "ميلاً وانحرافاً وتناقضاً، فالقرآن مستقيم لا عوج فيه", "Crookedness, deviation, or contradiction", scopes = listOf(QuranAyahScope(18, 1..1))),
+    QuranWordEntry("قيما", "ق و م", "مستقيماً معتدلاً قائماً بمصالح العباد", "Straight, upright, and sound", scopes = listOf(QuranAyahScope(18, 2..2))),
+    QuranWordEntry("باخع", "ب خ ع", "مهلك نفسك غماً وحزناً على إعراضهم", "Consuming or destroying oneself with grief", scopes = listOf(QuranAyahScope(18, 6..6), QuranAyahScope(26, 3..3))),
+    QuranWordEntry(
+      wordAr = "الرقيم",
+      rootAr = "ر ق م",
+      meaningAr = "قيل: اللوح المكتوب، وقيل اسم الوادي أو الجبل أو القرية، وتوقف ابن عباس في معناه",
+      meaningEn = "Variously explained as an inscribed tablet, or the name of the valley, mountain, or village; Ibn Abbas withheld specifying its meaning",
+      scopes = listOf(QuranAyahScope(18, 9..9)),
+    ),
+    QuranWordEntry("شططا", "ش ط ط", "قولاً جائراً بعيداً عن الحق والعدل", "An outrageous, extravagant falsehood far from truth", scopes = listOf(QuranAyahScope(18, 14..14), QuranAyahScope(72, 4..4))),
+    QuranWordEntry("مرفقا", "ر ف ق", "ما يُرتفق ويُنتفع به في المعيشة", "Ease, comfort, and helpful provision", scopes = listOf(QuranAyahScope(18, 16..16))),
     QuranWordEntry("تبارك", "ب ر ك", "تعالى وتعاظم وكثرت بركاته وخيراته سبحانه", "Blessed, exalted, and abounding in goodness"),
-    QuranWordEntry("تفاوت", "ف و ت", "خلل وتباين واضطراب في خلق السماوات", "Inconsistency, flaw, or disproportion"),
-    QuranWordEntry("فطور", "ف ط ر", "شقوق وصدوع وخلل", "Cracks, rifts, or fissures"),
-    QuranWordEntry("خاسئا", "خ س أ", "ذليلاً مبعداً عاجزاً عن إيجاد عيب", "Humbled, thwarted, unable to find any flaw"),
-    QuranWordEntry("حسير", "ح س ر", "كليل متعب منقطع القوة", "Exhausted and fatigued"),
-    QuranWordEntry("ذلولا", "ذ ل ل", "سهلة ممهدة منقادة للمشي والزراعة والسكن", "Subservient, manageable, and easy to traverse"),
-    QuranWordEntry("مناكبها", "ن ك ب", "نواحيها وجوانبها وطرقها", "Its paths, slopes, and vast regions"),
-    QuranWordEntry("غورا", "غ و ر", "غائراً ذاهباً في أعماق الأرض لا يُقدر على استخراجه", "Sunk deep underground beyond reach"),
-    QuranWordEntry("معين", "ع ي ن", "ماء جارٍ ظاهر سهل التناول", "Flowing, accessible spring water"),
+    QuranWordEntry("تفاوت", "ف و ت", "خلل وتباين واضطراب في خلق السماوات", "Inconsistency, flaw, or disproportion", scopes = listOf(QuranAyahScope(67, 3..3))),
+    QuranWordEntry("فطور", "ف ط ر", "شقوق وصدوع وخلل", "Cracks, rifts, or fissures", scopes = listOf(QuranAyahScope(67, 3..3))),
+    QuranWordEntry("خاسئا", "خ س أ", "ذليلاً مبعداً عاجزاً عن إيجاد عيب", "Humbled, thwarted, unable to find any flaw", scopes = listOf(QuranAyahScope(67, 4..4))),
+    QuranWordEntry("حسير", "ح س ر", "كليل متعب منقطع القوة", "Exhausted and fatigued", scopes = listOf(QuranAyahScope(67, 4..4))),
+    QuranWordEntry("ذلولا", "ذ ل ل", "سهلة ممهدة منقادة للمشي والزراعة والسكن", "Subservient, manageable, and easy to traverse", scopes = listOf(QuranAyahScope(67, 15..15))),
+    QuranWordEntry("مناكبها", "ن ك ب", "نواحيها وجوانبها وطرقها", "Its paths, slopes, and vast regions", scopes = listOf(QuranAyahScope(67, 15..15))),
+    QuranWordEntry("غورا", "غ و ر", "غائراً ذاهباً في أعماق الأرض لا يُقدر على استخراجه", "Sunk deep underground beyond reach", scopes = listOf(QuranAyahScope(18, 41..41), QuranAyahScope(67, 30..30))),
+    QuranWordEntry("معين", "ع ي ن", "ماء جارٍ ظاهر سهل التناول", "Flowing, accessible spring water", scopes = listOf(QuranAyahScope(23, 50..50), QuranAyahScope(67, 30..30))),
     // Juz Amma & Daily Surahs
-    QuranWordEntry("الفلق", "ف ل ق", "الصبح الذي ينفلق عنه ظلام الليل", "The daybreak splitting open the darkness"),
-    QuranWordEntry("غاسق", "غ س ق", "الليل إذا أظلم واشتد سواده", "The encroaching darkness of night"),
-    QuranWordEntry("وقب", "و ق ب", "دخل وانتشر ظلامه في كل مكان", "Settles in and spreads completely"),
-    QuranWordEntry("النفاثات", "ن ف ث", "السواحر اللاتي ينفخن في العقد بالسحر", "Blowers of incantations upon knots"),
-    QuranWordEntry("العقد", "ع ق د", "الخيوط المعقودة التي يُسحر بها", "Tied knots used in sorcery"),
-    QuranWordEntry("الوسواس", "و س و س", "الشيطان الذي يلقي حديث السوء في الصدور خفية", "The stealthy whisperer of evil"),
-    QuranWordEntry("الخناس", "خ ن س", "الذي يتأخر وينقبض ويختفي عند ذكر الله", "The one who retreats and shrinks back when Allah is remembered"),
-    QuranWordEntry("الكوثر", "ك ث ر", "الخير الكثير، ومنه نهر الكوثر في الجنة", "Abundant goodness and the river of Al-Kawthar in Paradise"),
-    QuranWordEntry("الأبتر", "ب ت ر", "المنقطع الأثر والذكر والخير", "Cut off from legacy, memory, and blessing"),
-    QuranWordEntry("مسد", "م س د", "حبل مفتول خشن من ليف", "Twisted coarse palm-fiber rope"),
-    QuranWordEntry("الضحى", "ض ح و", "أول النهار عند ارتفاع الشمس وانتشار ضوئها", "The bright morning light after sunrise"),
-    QuranWordEntry("سجى", "س ج و", "سكن واشتد ظلامه وهدأ فيه الخلق", "Grows still, calm, and dark"),
-    QuranWordEntry("قلى", "ق ل ي", "أبغض وهجر، والله لم يبغض نبيه ﷺ", "Became displeased with or forsook"),
-    QuranWordEntry("عائلا", "ع ي ل", "فقيراً ذا عيال فأغناه الله", "Poor and in need"),
-    QuranWordEntry("تنهار", "ن ه ر", "تزجر وتغلظ في القول", "Repel harshly or scold"),
-    QuranWordEntry("وزرك", "و ز ر", "الحمل الثقيل الذي يشق على الظهر", "Heavy burden weighing down the back"),
-    QuranWordEntry("أنقض", "ن ق ض", "أثقل الظهر حتى كاد يسمع له صوت من ثقله", "Weighed heavily upon, nearly cracking"),
-    QuranWordEntry("فانصب", "ن ص ب", "فاجتهد واتعب نفسك في العبادة والدعاء", "Strive diligently in worship and devotion"),
-    QuranWordEntry("القدر", "ق د ر", "الشرف والعظمة والتقدير السنوي للأرزاق والآجال", "Decree, honor, and majesty"),
-    QuranWordEntry("تضليل", "ض ل ل", "ضياع وخسارة وإبطال لكيدهم", "Ruin, astray, and complete futility"),
-    QuranWordEntry("أبابيل", "أ ب ل", "جماعات متتابعة متفرقة من الطير", "Flocks upon flocks in succession"),
-    QuranWordEntry("سجيل", "س ج ل", "طين متحجر محرق كالحجارة", "Baked, petrified clay stones"),
-    QuranWordEntry("عصف", "ع ص ف", "ورق الزرع اليابس المتفتت", "Chewed-up, withered straw or husks"),
-    QuranWordEntry("إيلاف", "أ ل ف", "ألفة قريش واعتيادهم رحلتي الشتاء والصيف بأمن", "Accustomed security and familiarity"),
-    QuranWordEntry("الماعون", "م ع ن", "ما يتعاطاه الناس بينهم من منافع بسيطة كالإناء والملح والماء", "Small everyday acts of kindness and neighborly assistance"),
-    QuranWordEntry("القارعة", "ق ر ع", "الساعة التي تقرع القلوب بأهوالها", "The Striking Calamity that jolts hearts"),
-    QuranWordEntry("العهن", "ع ه ن", "الصوف المصبوغ بألوان مختلفة", "Carded, dyed wool"),
-    QuranWordEntry("المنفوش", "ن ف ش", "المتفرق المتطاير لخفته", "Fluffed and scattered apart"),
-    QuranWordEntry("هاوية", "ه و ي", "اسم من أسماء جهنم يهوي فيها أصحابها على رؤوسهم", "The Abyss of Hellfire"),
-    QuranWordEntry("العصر", "ع ص ر", "الدهر والزمان الذي تقع فيه أعمال العباد", "Time, the passing age"),
-    QuranWordEntry("خسر", "خ س ر", "نقصان وهلاك وخسارة في الدنيا والآخرة", "Loss and ruin"),
+    QuranWordEntry("الفلق", "ف ل ق", "الصبح الذي ينفلق عنه ظلام الليل", "The daybreak splitting open the darkness", scopes = listOf(QuranAyahScope(113, 1..1))),
+    QuranWordEntry("غاسق", "غ س ق", "الليل إذا أظلم واشتد سواده", "The encroaching darkness of night", scopes = listOf(QuranAyahScope(113, 3..3))),
+    QuranWordEntry("وقب", "و ق ب", "دخل وانتشر ظلامه في كل مكان", "Settles in and spreads completely", scopes = listOf(QuranAyahScope(113, 3..3))),
+    QuranWordEntry("النفاثات", "ن ف ث", "السواحر اللاتي ينفخن في العقد بالسحر", "Blowers of incantations upon knots", scopes = listOf(QuranAyahScope(113, 4..4))),
+    QuranWordEntry("العقد", "ع ق د", "الخيوط المعقودة التي يُسحر بها", "Tied knots used in sorcery", scopes = listOf(QuranAyahScope(113, 4..4))),
+    QuranWordEntry("الوسواس", "و س و س", "الشيطان الذي يلقي حديث السوء في الصدور خفية", "The stealthy whisperer of evil", scopes = listOf(QuranAyahScope(114, 4..4))),
+    QuranWordEntry("الخناس", "خ ن س", "الذي يتأخر وينقبض ويختفي عند ذكر الله", "The one who retreats and shrinks back when Allah is remembered", scopes = listOf(QuranAyahScope(114, 4..4))),
+    QuranWordEntry("الكوثر", "ك ث ر", "الخير الكثير، ومنه نهر الكوثر في الجنة", "Abundant goodness and the river of Al-Kawthar in Paradise", scopes = listOf(QuranAyahScope(108, 1..1))),
+    QuranWordEntry("الأبتر", "ب ت ر", "المنقطع الأثر والذكر والخير", "Cut off from legacy, memory, and blessing", scopes = listOf(QuranAyahScope(108, 3..3))),
+    QuranWordEntry("مسد", "م س د", "حبل مفتول خشن من ليف", "Twisted coarse palm-fiber rope", scopes = listOf(QuranAyahScope(111, 5..5))),
+    QuranWordEntry("الضحى", "ض ح و", "أول النهار عند ارتفاع الشمس وانتشار ضوئها", "The bright morning light after sunrise", scopes = listOf(QuranAyahScope(79, 29..29), QuranAyahScope(79, 46..46), QuranAyahScope(91, 1..1), QuranAyahScope(93, 1..1))),
+    QuranWordEntry("سجى", "س ج و", "سكن واشتد ظلامه وهدأ فيه الخلق", "Grows still, calm, and dark", scopes = listOf(QuranAyahScope(93, 2..2))),
+    QuranWordEntry("قلى", "ق ل ي", "أبغض وهجر، والله لم يبغض نبيه ﷺ", "Became displeased with or forsook", scopes = listOf(QuranAyahScope(93, 3..3))),
+    QuranWordEntry("عائلا", "ع ي ل", "فقيراً ذا عيال فأغناه الله", "Poor and in need", scopes = listOf(QuranAyahScope(93, 8..8))),
+    QuranWordEntry("تنهر", "ن ه ر", "تزجر وتقهر", "Repel harshly or scold", scopes = listOf(QuranAyahScope(93, 10..10))),
+    QuranWordEntry("وزرك", "و ز ر", "الحمل الثقيل الذي يشق على الظهر", "Heavy burden weighing down the back", scopes = listOf(QuranAyahScope(94, 2..2))),
+    QuranWordEntry("أنقض", "ن ق ض", "أثقل الظهر حتى كاد يسمع له صوت من ثقله", "Weighed heavily upon, nearly cracking", scopes = listOf(QuranAyahScope(94, 3..3))),
+    QuranWordEntry("فانصب", "ن ص ب", "فاجتهد واتعب نفسك في العبادة والدعاء", "Strive diligently in worship and devotion", scopes = listOf(QuranAyahScope(94, 7..7))),
+    QuranWordEntry("القدر", "ق د ر", "الشرف والعظمة والتقدير السنوي للأرزاق والآجال", "Decree, honor, and majesty", scopes = listOf(QuranAyahScope(97, 1..3))),
+    QuranWordEntry("تضليل", "ض ل ل", "ضياع وخسارة وإبطال لكيدهم", "Ruin, astray, and complete futility", scopes = listOf(QuranAyahScope(105, 2..2))),
+    QuranWordEntry("أبابيل", "مختلف فيه", "جماعات متتابعة متفرقة من الطير", "Flocks upon flocks in succession", scopes = listOf(QuranAyahScope(105, 3..3))),
+    QuranWordEntry("سجيل", "س ج ل", "طين متحجر محرق كالحجارة", "Baked, petrified clay stones", scopes = listOf(QuranAyahScope(11, 82..82), QuranAyahScope(15, 74..74), QuranAyahScope(105, 4..4))),
+    QuranWordEntry("عصف", "ع ص ف", "ورق الزرع اليابس المتفتت", "Chewed-up, withered straw or husks", scopes = listOf(QuranAyahScope(105, 5..5))),
+    QuranWordEntry("إيلاف", "أ ل ف", "ألفة قريش واعتيادهم رحلتي الشتاء والصيف بأمن", "Accustomed security and familiarity", scopes = listOf(QuranAyahScope(106, 1..2))),
+    QuranWordEntry("الماعون", "م ع ن", "ما يتعاطاه الناس بينهم من منافع بسيطة كالإناء والملح والماء", "small household items and everyday needs lent to others", scopes = listOf(QuranAyahScope(107, 7..7))),
+    QuranWordEntry("القارعة", "ق ر ع", "الساعة التي تقرع القلوب بأهوالها", "The Striking Calamity that jolts hearts", scopes = listOf(QuranAyahScope(101, 1..3))),
+    QuranWordEntry("العهن", "ع ه ن", "الصوف المصبوغ بألوان مختلفة", "Carded, dyed wool", scopes = listOf(QuranAyahScope(70, 9..9), QuranAyahScope(101, 5..5))),
+    QuranWordEntry("المنفوش", "ن ف ش", "المتفرق المتطاير لخفته", "Fluffed and scattered apart", scopes = listOf(QuranAyahScope(101, 5..5))),
+    QuranWordEntry("هاوية", "ه و ي", "اسم من أسماء جهنم يهوي فيها أصحابها على رؤوسهم", "The Abyss of Hellfire", scopes = listOf(QuranAyahScope(101, 9..9))),
+    QuranWordEntry("العصر", "ع ص ر", "الدهر والزمان الذي تقع فيه أعمال العباد", "Time, the passing age", scopes = listOf(QuranAyahScope(103, 1..1))),
+    QuranWordEntry("خسر", "خ س ر", "نقصان وهلاك وخسارة في الدنيا والآخرة", "Loss and ruin", scopes = listOf(QuranAyahScope(103, 2..2))),
   )
 
-  private val wordsByNormalized: Map<String, QuranWordEntry> =
-    allWordEntries.associateBy { normalizeArabicWord(it.wordAr) }
+  private val wordsByNormalized: Map<String, List<QuranWordEntry>> =
+    allWordEntries.groupBy { normalizeArabicWord(it.wordAr) }
 
   private val commonPrefixes = listOf("وال", "فال", "بال", "كال", "لل", "ال", "و", "ف", "ب", "ل", "ك")
 
-  fun lookupWord(rawWord: String): QuranWordEntry? {
+  private fun matchesContext(entry: QuranWordEntry, surahNumber: Int?, ayahNumber: Int?): Boolean {
+    if (entry.scopes.isEmpty()) return true
+    if (surahNumber == null) return false
+    return entry.scopes.any { it.matches(surahNumber, ayahNumber) }
+  }
+
+  private fun resolveNormalized(key: String, surahNumber: Int?, ayahNumber: Int?): QuranWordEntry? {
+    val candidates = wordsByNormalized[key] ?: return null
+    return candidates.firstOrNull { matchesContext(it, surahNumber, ayahNumber) }
+  }
+
+  fun lookupWord(
+    rawWord: String,
+    surahNumber: Int? = null,
+    ayahNumber: Int? = null,
+  ): QuranWordEntry? {
     val norm = normalizeArabicWord(rawWord)
     if (norm.length < 2) return null
-    wordsByNormalized[norm]?.let { return it }
+    resolveNormalized(norm, surahNumber, ayahNumber)?.let { return it }
     for (prefix in commonPrefixes) {
       if (norm.startsWith(prefix) && norm.length - prefix.length >= 2) {
         val candidate = norm.removePrefix(prefix)
-        wordsByNormalized[candidate]?.let { return it }
-        wordsByNormalized["ال$candidate"]?.let { return it }
+        resolveNormalized(candidate, surahNumber, ayahNumber)?.let { return it }
+        resolveNormalized("ال$candidate", surahNumber, ayahNumber)?.let { return it }
       }
     }
     return null
   }
 
   /**
-   * Scans an Arabic Ayah string and returns distinct matching words in order of appearance.
+   * Scans an Arabic Ayah string and returns distinct matching words in order of appearance,
+   * honoring optional surah/ayah context scoping for polysemous words.
    */
-  fun extractKnownWords(arabicAyahText: String): List<Pair<String, QuranWordEntry>> {
+  fun extractKnownWords(
+    arabicAyahText: String,
+    surahNumber: Int? = null,
+    ayahNumber: Int? = null,
+  ): List<Pair<String, QuranWordEntry>> {
     if (arabicAyahText.isBlank()) return emptyList()
     val seen = LinkedHashSet<String>()
     val results = mutableListOf<Pair<String, QuranWordEntry>>()
     arabicAyahText.split(Regex("\\s+")).forEach { rawToken ->
-      val entry = lookupWord(rawToken) ?: return@forEach
+      val entry = lookupWord(rawToken, surahNumber, ayahNumber) ?: return@forEach
       val key = normalizeArabicWord(entry.wordAr)
       if (seen.add(key)) {
         val cleanDisplay = rawToken.replace(PUNCTUATION_REGEX, "").trim()
@@ -173,12 +270,13 @@ object QuranWordLexicon {
     AsbabAlNuzulEntry(
       surahNumber = 1,
       ayahNumber = 1,
-      titleAr = "نزول فاتحة الكتاب والسبع المثاني",
-      titleEn = "Revelation of Al-Fatihah (The Opening)",
-      narrativeAr = "أُنزلَت سورة الفاتحة بمكة كاملةً في أوائل البعثة لتكون أمَّ الكتاب وركناً في كل صلاة، وافتُتِحت بالبسملة تعليماً للأمة البدء باسم الله.",
-      narrativeEn = "Revealed completely in Makkah early in the Prophethood as the Mother of the Book and the opening pillar of every prayer, beginning with the Basmalah.",
-      sourceAr = "تفسير ابن كثير • أسباب النزول للواحدي",
-      sourceEn = "Tafsir Ibn Kathir • Al-Wahidi",
+      titleAr = "مكان النزول وسياق سورة الفاتحة",
+      titleEn = "Place of Revelation & Context of Al-Fatihah",
+      narrativeAr = "سورة مكية، أُمّ الكتاب وفاتحته، افتُتحت بالبسملة.",
+      narrativeEn = "A Makkan surah, the Mother and Opening of the Book, beginning with the Basmalah.",
+      sourceAr = "تفسير ابن كثير",
+      sourceEn = "Tafsir Ibn Kathir",
+      kind = AsbabEntryKind.VIRTUE_OR_CONTEXT,
     ),
     AsbabAlNuzulEntry(
       surahNumber = 2,
@@ -203,32 +301,33 @@ object QuranWordLexicon {
     AsbabAlNuzulEntry(
       surahNumber = 2,
       ayahNumber = 186,
-      titleAr = "سؤال الأعرابي: أقريب ربنا فنناجيه؟",
+      titleAr = "سؤال بعض الصحابة: أقريب ربنا فنناجيه؟",
       titleEn = "Is Our Lord Near That We May Whisper to Him?",
-      narrativeAr = "جاء أعرابي إلى النبي ﷺ فقال: أقريب ربنا فنناجيه أم بعيد فنناديه؟ فسكت النبي ﷺ فأنزل الله «وإذا سألك عبادي عني فإني قريب أجيب دعوة الداع إذا دعان».",
-      narrativeEn = "A Bedouin asked the Prophet ﷺ: 'Is our Lord near so we may whisper to Him, or far so we must call out loudly?' Allah then revealed: 'When My servants ask you about Me, indeed I am near.'",
-      sourceAr = "تفسير الطبري • تفسير ابن كثير",
-      sourceEn = "Tafsir al-Tabari • Ibn Kathir",
+      narrativeAr = "سأل بعض الصحابة النبي ﷺ: أقريب ربنا فنناجيه أم بعيد فنناديه؟ فنزلت الآية «وإذا سألك عبادي عني فإني قريب أجيب دعوة الداع إذا دعان».",
+      narrativeEn = "Some Companions asked the Prophet ﷺ: 'Is our Lord near so we may whisper to Him, or far so we must call out loudly?' Then this verse was revealed: 'When My servants ask you about Me, indeed I am near.'",
+      sourceAr = "تفسير الجلالين • تفسير ابن كثير",
+      sourceEn = "Tafsir al-Jalalayn • Tafsir Ibn Kathir",
     ),
     AsbabAlNuzulEntry(
       surahNumber = 2,
       ayahNumber = 255,
-      titleAr = "أعظم آية في كتاب الله (آية الكرسي)",
-      titleEn = "The Greatest Ayah in the Quran (Ayat al-Kursi)",
-      narrativeAr = "نزلت في المدينة لتقرر كمال التوحيد وقيومية الله وعلمه المحيط، وقد سأل النبي ﷺ أُبيَّ بن كعب عن أعظم آية في كتاب الله فأجاب بآية الكرسي فهنّأه النبي ﷺ على علمه.",
-      narrativeEn = "Revealed in Madinah establishing Allah's absolute oneness and sovereignty. The Prophet ﷺ confirmed to Ubayy ibn Ka'b that it is the greatest Ayah in the entire Book of Allah.",
+      titleAr = "فضل آية الكرسي (أعظم آية في كتاب الله)",
+      titleEn = "Virtue of Ayat al-Kursi (The Greatest Ayah)",
+      narrativeAr = "ثبت في صحيح مسلم عن أُبيّ بن كعب رضي الله عنه أن النبي ﷺ سأله عن أعظم آية في كتاب الله فأجاب بآية الكرسي فهنّأه النبي ﷺ على علمه.",
+      narrativeEn = "Recorded in Sahih Muslim from Ubayy ibn Ka'b that the Prophet ﷺ asked him which Ayah in the Book of Allah is greatest; he answered Ayat al-Kursi, and the Prophet ﷺ affirmed his knowledge.",
       sourceAr = "صحيح مسلم",
       sourceEn = "Sahih Muslim",
+      kind = AsbabEntryKind.VIRTUE_OR_CONTEXT,
     ),
     AsbabAlNuzulEntry(
       surahNumber = 2,
       ayahNumber = 256,
       titleAr = "لا إكراه في الدين",
       titleEn = "No Compulsion in Religion",
-      narrativeAr = "نزلت في رجل من الأنصار يُقال له الحصين كان له ابنان تنصّرا قبل الإسلام، فأراد أن يكرههما على الإسلام، فأنزل الله «لا إكراه في الدين قد تبين الرشد من الغي».",
-      narrativeEn = "Revealed concerning an Ansari father (Al-Husayn) whose two sons had embraced Christianity before Islam; when he wished to compel them to enter Islam, Allah revealed: 'There shall be no compulsion in religion.'",
-      sourceAr = "سنن أبي داود • تفسير الطبري",
-      sourceEn = "Sunan Abi Dawud • Tafsir al-Tabari",
+      narrativeAr = "روي في سنن أبي داود (2682): كانت المرأة المقلات (التي لا يعيش لها ولد) تنذر إن عاش ولدها أن تهوّده، فلما أُجليت بنو النضير كان فيهم أبناء من الأنصار فنزلت «لا إكراه في الدين». وقيل (عند الطبري والواحدي): نزلت في رجل من الأنصار يُقال له الحصين كان له ابنان تنصّرا فأراد إكراههما على الإسلام.",
+      narrativeEn = "Narrated in Sunan Abi Dawud (2682): a woman whose children did not survive would vow that if a child lived she would raise him among the Jews; when Banu an-Nadir were expelled, some sons of the Ansar were among them, so this verse was revealed. It was also said (al-Tabari and al-Wahidi) that it was revealed about al-Husayn of the Ansar and his two sons.",
+      sourceAr = "سنن أبي داود (2682) • وتفسير الطبري والواحدي",
+      sourceEn = "Sunan Abi Dawud (2682) • Tafsir al-Tabari & al-Wahidi",
     ),
     AsbabAlNuzulEntry(
       surahNumber = 2,
@@ -245,20 +344,20 @@ object QuranWordLexicon {
       ayahNumber = 190,
       titleAr = "التفكر في خلق السماوات والأرض",
       titleEn = "Reflecting on the Creation of Heavens & Earth",
-      narrativeAr = "روي أن قريشاً سألت اليهود عن آيات موسى وعيسى ثم طلبوا من النبي ﷺ أن يجعل الصفا ذهباً، فنزلت الآية تدعوهم للتفكر في أعظم الآيات: خلق السماوات والأرض واختلاف الليل والنهار.",
-      narrativeEn = "When Quraysh demanded miraculous material signs like turning Mount Safa into gold, this verse was revealed directing minds to the greatest signs: creation of the heavens, earth, and alternation of night and day.",
-      sourceAr = "تفسير ابن كثير • أسباب النزول للواحدي",
-      sourceEn = "Tafsir Ibn Kathir • Al-Wahidi",
+      narrativeAr = "روي عن ابن عباس بإسناد ضعيف (الواحدي): سألت قريش اليهود والنصارى عن آيات موسى وعيسى ثم طلبت من النبي ﷺ أن يجعل الصفا ذهباً، فنزلت الآية.",
+      narrativeEn = "Narrated from Ibn Abbas with a weak chain (al-Wahidi): Quraysh asked Jews and Christians about the signs of Moses and Jesus, then asked the Prophet ﷺ to turn Mount Safa into gold, and this verse was revealed.",
+      sourceAr = "أسباب النزول للواحدي (عن ابن عباس بإسناد ضعيف)",
+      sourceEn = "Al-Wahidi (from Ibn Abbas, weak chain)",
     ),
     AsbabAlNuzulEntry(
       surahNumber = 4,
       ayahNumber = 58,
       titleAr = "رد مفتاح الكعبة إلى عثمان بن طلحة",
       titleEn = "Returning the Key of the Kaaba to Uthman ibn Talhah",
-      narrativeAr = "نزلت يوم فتح مكة حين أخذ النبي ﷺ مفتاح الكعبة من عثمان بن طلحة ثم أمره الله برد الأمانة إلى أهلها فأعاد المفتاح إليه وقال: «خذوها خالدة تالدة».",
-      narrativeEn = "Revealed on the Conquest of Makkah when the Prophet ﷺ took the key of the Kaaba from Uthman ibn Talhah; Allah commanded returning trusts to their rightful holders, so he handed it back permanently.",
-      sourceAr = "تفسير الطبري • تفسير ابن كثير",
-      sourceEn = "Tafsir al-Tabari • Ibn Kathir",
+      narrativeAr = "ذكر الواحدي والجلالين أنها نزلت في مفتاح الكعبة وعثمان بن طلحة يوم الفتح، واختلفت الروايات في التفاصيل.",
+      narrativeEn = "Al-Wahidi and Tafsir al-Jalalayn mention that it was revealed regarding the key of the Kaaba and Uthman ibn Talhah on the Conquest of Makkah, with narrations differing on details.",
+      sourceAr = "أسباب النزول للواحدي • تفسير الجلالين",
+      sourceEn = "Al-Wahidi • Tafsir al-Jalalayn",
     ),
     AsbabAlNuzulEntry(
       surahNumber = 5,
@@ -293,12 +392,12 @@ object QuranWordLexicon {
     AsbabAlNuzulEntry(
       surahNumber = 17,
       ayahNumber = 85,
-      titleAr = "السؤال عن حقيقة الروح",
+      titleAr = "سؤال بعض اليهود عن الروح في المدينة",
       titleEn = "Questioning About the Nature of the Soul (Ruh)",
-      narrativeAr = "سألت قريش (وبعض أحبار اليهود) النبي ﷺ عن الروح امتحاناً له، فأنزل الله «قل الروح من أمر ربي وما أوتيتم من العلم إلا قليلا».",
-      narrativeEn = "When asked about the nature of the soul (Ruh) as a test of prophethood, Allah revealed: 'Say, the soul is of the affair of my Lord, and mankind has been given only little knowledge.'",
-      sourceAr = "صحيح البخاري • صحيح مسلم",
-      sourceEn = "Sahih al-Bukhari • Sahih Muslim",
+      narrativeAr = "سأل بعض اليهود النبي ﷺ عن الروح في المدينة، فنزلت الآية «قل الروح من أمر ربي وما أوتيتم من العلم إلا قليلا».",
+      narrativeEn = "Some Jews in Madinah asked the Prophet ﷺ about the soul (Ruh), so Allah revealed: 'Say, the soul is of the affair of my Lord, and mankind has been given only little knowledge.'",
+      sourceAr = "صحيح البخاري (4721) عن ابن مسعود",
+      sourceEn = "Sahih al-Bukhari (4721) from Ibn Mas'ud",
     ),
     AsbabAlNuzulEntry(
       surahNumber = 18,
@@ -315,10 +414,10 @@ object QuranWordLexicon {
       ayahNumber = 28,
       titleAr = "الوصية بصحبة الفقراء الصالحين",
       titleEn = "Keeping Company with the Righteous Poor",
-      narrativeAr = "طلب بعض أشراف قريش من النبي ﷺ إبعاد فقراء الصحابة مثل بلال وصهيب وسلمان ليجلسوا إليه، فأنزل الله الأمر بالصبر مع الذين يدعون ربهم بالغداة والعشي.",
-      narrativeEn = "When Quraysh nobles asked the Prophet ﷺ to dismiss poor Companions such as Bilal, Suhayb, and Salman so they might sit with him, Allah commanded him to remain patiently with those who call upon their Lord morning and evening.",
-      sourceAr = "تفسير الطبري • تفسير ابن كثير",
-      sourceEn = "Tafsir al-Tabari • Ibn Kathir",
+      narrativeAr = "جاء عيينة بن حصن والأقرع بن حابس وطلبا من النبي ﷺ إبعاد الفقراء من مجلسه مثل بلال وصهيب وعمار وخباب، فنزلت الآية (وحديث ابن ماجه 4127 مذكور في سياق الآية 6:52 أيضاً).",
+      narrativeEn = "Uyaynah ibn Hisn and al-Aqra' ibn Habis came and asked the Prophet ﷺ to dismiss the poor Companions such as Bilal, Suhayb, Ammar, and Khabbab from his gathering, so this verse was revealed (Ibn Majah 4127 is also cited in the context of 6:52).",
+      sourceAr = "سنن ابن ماجه (4127) • أسباب النزول للواحدي",
+      sourceEn = "Sunan Ibn Majah (4127) • Al-Wahidi",
     ),
     AsbabAlNuzulEntry(
       surahNumber = 33,
@@ -333,22 +432,22 @@ object QuranWordLexicon {
     AsbabAlNuzulEntry(
       surahNumber = 49,
       ayahNumber = 11,
-      titleAr = "النهي عن السخرية والتنابز بالألقاب",
-      titleEn = "Prohibition of Mockery & Offensive Nicknames",
-      narrativeAr = "نزلت في النهي عن استهزاء بعض الناس بضعفاء المسلمين وعن التعيير بالألقاب المكروهة التي كانت شائعة في الجاهلية.",
-      narrativeEn = "Revealed forbidding believers from mocking one another or calling each other by demeaning nicknames inherited from pre-Islamic customs.",
-      sourceAr = "سنن أبي داود • سنن الترمذي",
-      sourceEn = "Sunan Abi Dawud • Jami' at-Tirmidhi",
+      titleAr = "النهي عن التنابز بالألقاب المكروهة",
+      titleEn = "Prohibition of Offensive Nicknames",
+      narrativeAr = "نزلت في الألقاب التي كانت في الجاهلية؛ كان لكل رجل من بني سلمة اسمان أو ثلاثة، فكان النبي ﷺ يناديهم باسم يكرهه فنزلت الآية.",
+      narrativeEn = "Revealed concerning pre-Islamic nicknames; men of Banu Salimah had two or three names, and when the Prophet ﷺ called one by a name he disliked, this verse was revealed.",
+      sourceAr = "سنن أبي داود (4962) عن أبي جبيرة بن الضحاك",
+      sourceEn = "Sunan Abi Dawud (4962) from Abu Jubayrah ibn ad-Dahhak",
     ),
     AsbabAlNuzulEntry(
       surahNumber = 58,
       ayahNumber = 1,
       titleAr = "شكوى خولة بنت ثعلبة في الظهار",
       titleEn = "Khawlah bint Tha'labah's Plea",
-      narrativeAr = "جاءت خولة بنت ثعلبة تشتكي إلى النبي ﷺ ظهار زوجها أوس بن الصامت وتدعو الله، فسمع الله قولها من فوق سبع سماوات وأنزل صدر سورة المجادلة.",
-      narrativeEn = "Khawlah bint Tha'labah pleaded with the Prophet ﷺ regarding her husband's unjust oath of Zihar; Allah heard her plea from above the seven heavens and revealed the opening of Surah Al-Mujadila.",
-      sourceAr = "صحيح البخاري (تعليقاً) • سنن أبي داود",
-      sourceEn = "Sahih al-Bukhari • Sunan Abi Dawud",
+      narrativeAr = "جاءت خولة بنت ثعلبة تشتكي إلى النبي ﷺ ظهار زوجها أوس بن الصامت وتدعو الله، فقالت عائشة رضي الله عنها: «سبحان الذي وسع سمعه كل شيء»، فنزل صدر سورة المجادلة.",
+      narrativeEn = "Khawlah bint Tha'labah complained to the Prophet ﷺ regarding her husband's Zihar; Aishah said: 'Glory be to the One whose hearing encompasses everything,' and the opening of Surah Al-Mujadila was revealed.",
+      sourceAr = "صحيح البخاري (تعليقاً) • سنن ابن ماجه",
+      sourceEn = "Sahih al-Bukhari (ta'liq) • Sunan Ibn Majah",
     ),
     AsbabAlNuzulEntry(
       surahNumber = 80,
@@ -363,22 +462,23 @@ object QuranWordLexicon {
     AsbabAlNuzulEntry(
       surahNumber = 93,
       ayahNumber = 1,
-      titleAr = "فتور الوحي وتسلية النبي ﷺ",
-      titleEn = "Pause in Revelation & Reassurance to the Prophet ﷺ",
-      narrativeAr = "انقطع الوحي عن النبي ﷺ أياماً فحزن وقالت امرأة من قريش: ما أرى شيطانك إلا قد تركك، فأنزل الله سورة الضحى «ما ودعك ربك وما قلى» تثبيتاً وتكريماً له ﷺ.",
-      narrativeEn = "When revelation paused briefly and detractors claimed his Lord had forsaken him, Allah revealed Surah Ad-Duha reassuring the Prophet ﷺ: 'Your Lord has not taken leave of you, nor has He detested you.'",
-      sourceAr = "صحيح البخاري • صحيح مسلم",
-      sourceEn = "Sahih al-Bukhari • Sahih Muslim",
+      titleAr = "سبب نزول سورة الضحى",
+      titleEn = "Occasion of Revelation of Surah Ad-Duha",
+      narrativeAr = "اشتكى النبي ﷺ فلم يقم الليل ليلة أو ليلتين، فجاءته امرأة (قيل: زوجة أبي لهب) فقالت: ما أرى شيطانك إلا قد تركك، فنزلت سورة الضحى «ما ودعك ربك وما قلى».",
+      narrativeEn = "The Prophet ﷺ felt unwell and did not stand for night prayer for a night or two; a woman (said to be Abu Lahab's wife) came and said: 'I see your companion has forsaken you,' so Surah Ad-Duha was revealed.",
+      sourceAr = "صحيح البخاري (4950) عن جندب",
+      sourceEn = "Sahih al-Bukhari (4950) from Jundub",
     ),
     AsbabAlNuzulEntry(
       surahNumber = 94,
       ayahNumber = 1,
-      titleAr = "تسلية النبي ﷺ وتثبيته باليسرين",
-      titleEn = "Comforting the Prophet ﷺ With Twin Ease",
-      narrativeAr = "نزلت في مكة تسليةً للنبي ﷺ بعد أذى المشركين، مذكّرةً بنعمة شرح الصدر ورفع الذكر وبأن مع كل عسر يسرين.",
-      narrativeEn = "Revealed in Makkah to uplift the Prophet ﷺ amid persecution, reminding him of the expansion of his chest, elevation of his mention, and the promise that with every hardship comes ease.",
+      titleAr = "سياق سورة الشرح",
+      titleEn = "Context of Surah Ash-Sharh",
+      narrativeAr = "سورة مكية في تسلية النبي ﷺ وتثبيته وتذكيره بنعم الله عليه.",
+      narrativeEn = "A Makkan surah comforting and reassuring the Prophet ﷺ and reminding him of Allah's favors upon him.",
       sourceAr = "تفسير الطبري • تفسير ابن كثير",
       sourceEn = "Tafsir al-Tabari • Ibn Kathir",
+      kind = AsbabEntryKind.VIRTUE_OR_CONTEXT,
     ),
     AsbabAlNuzulEntry(
       surahNumber = 96,
@@ -395,10 +495,10 @@ object QuranWordLexicon {
       ayahNumber = 1,
       titleAr = "فضل ليلة القدر على ألف شهر",
       titleEn = "Virtue of Laylat al-Qadr Over a Thousand Months",
-      narrativeAr = "أُريَ النبي ﷺ أعمار الأمم السابقة فتقاصر أعمار أمته عن بلوغ مثل أعمالهم، فأعطاه الله ليلة القدر خيراً من ألف شهر.",
-      narrativeEn = "When the Prophet ﷺ saw the shorter lifespans of his Ummah compared to earlier nations, Allah gifted this Ummah Laylat al-Qadr — better than a thousand months of worship.",
-      sourceAr = "موطأ مالك • تفسير ابن كثير",
-      sourceEn = "Muwatta Malik • Ibn Kathir",
+      narrativeAr = "روي في الموطأ (بلاغاً) أن النبي ﷺ أُري أعمار الناس قبله فكأنه تقاصر أعمار أمته، فأُعطي ليلة القدر. وروى مجاهد (الواحدي) قصة رجل من بني إسرائيل لبس السلاح ألف شهر. والأسانيد في ذلك ضعيفة أو بلاغ.",
+      narrativeEn = "Narrated in al-Muwatta (as a balagh report) that the Prophet ﷺ was shown the lifespans of earlier peoples and felt his Ummah's lifespans were short, so he was granted Laylat al-Qadr. Mujahid (al-Wahidi) also narrated the story of a man from Banu Isra'il who bore arms for a thousand months. These chains are weak or disconnected (balagh).",
+      sourceAr = "موطأ مالك (بلاغاً) • أسباب النزول للواحدي (أسانيد ضعيفة أو بلاغ)",
+      sourceEn = "Muwatta Malik (balagh) • Al-Wahidi (weak/balagh chains)",
     ),
     AsbabAlNuzulEntry(
       surahNumber = 108,
@@ -445,10 +545,10 @@ object QuranWordLexicon {
       ayahNumber = 1,
       titleAr = "سؤال المشركين: انسب لنا ربك",
       titleEn = "Describe Your Lord's Lineage to Us",
-      narrativeAr = "قال المشركون للنبي ﷺ: يا محمد انسب لنا ربك! فأنزل الله سورة الإخلاص جامعةً لصفات التوحيد الخالص وتنزيه الله عن الشبيه والولد.",
-      narrativeEn = "The polytheists asked the Prophet ﷺ: 'Describe the lineage of your Lord to us.' Allah revealed Surah Al-Ikhlas defining pure monotheism and His absolute uniqueness.",
-      sourceAr = "سنن الترمذي • مسند أحمد",
-      sourceEn = "Jami' at-Tirmidhi • Musnad Ahmad",
+      narrativeAr = "سأل المشركون النبي ﷺ: انسب لنا ربك (رواية أُبي بن كعب عند أحمد والترمذي، وفي سندها خلاف ومرسلها أصح عند الترمذي).",
+      narrativeEn = "The polytheists asked the Prophet ﷺ: 'Describe the lineage of your Lord to us' (narrated via Ubayy ibn Ka'b in Ahmad and at-Tirmidhi; its chain is debated and at-Tirmidhi graded the mursal form stronger).",
+      sourceAr = "مسند أحمد • سنن الترمذي (في سنده خلاف ومرسله أصح عند الترمذي)",
+      sourceEn = "Musnad Ahmad • Jami' at-Tirmidhi (chain debated; mursal graded stronger by at-Tirmidhi)",
     ),
     AsbabAlNuzulEntry(
       surahNumber = 113,

@@ -28,7 +28,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run Android & Wear OS unit tests and lint
-        run: ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest :app:lintDebug :wear:lintDebug --stacktrace
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest :app:lintDebug :wear:lintDebug --stacktrace
 
       - name: Verify R8 release build & packaging (:app & :wear)
         env:
@@ -36,6 +38,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          chmod +x gradlew
           if [ -n "$KEYSTORE_PATH" ] && [ -f "$KEYSTORE_PATH" ]; then
             echo "Keystore detected: building signed release AABs for :app and :wear"
             ./gradlew :app:bundleRelease :wear:bundleRelease --stacktrace

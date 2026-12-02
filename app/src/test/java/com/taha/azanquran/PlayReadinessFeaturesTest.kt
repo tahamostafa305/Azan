@@ -258,7 +258,7 @@ class PlayReadinessFeaturesTest {
     }
 
     composeRule.onNodeWithTag("about_privacy_sheet").assertIsDisplayed()
-    composeRule.onNodeWithText("Version 3.0.0 (Build 6) • Ad-Free").assertIsDisplayed()
+    composeRule.onNodeWithText("Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • Ad-Free").assertIsDisplayed()
     composeRule.onNodeWithTag("about_rate_app_button").assertIsDisplayed()
     composeRule.onNodeWithTag("about_contact_support_button")
       .performScrollTo()

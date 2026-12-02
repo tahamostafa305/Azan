@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DownloadForOffline
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -241,6 +242,8 @@ fun FullScreenMushafScreen(
   var localHifzMaskMode by remember(hifzMaskMode) { mutableStateOf(hifzMaskMode) }
   var revealedHifzAyahKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
   var revealedWordCountsByAyahKey by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+  var showVoiceCoach by remember { mutableStateOf(false) }
+  var voiceMatchedAyahKeys by remember(pagerState.currentPage) { mutableStateOf<Set<String>>(emptySet()) }
 
   LaunchedEffect(currentPage) {
     val targetIdx = (currentPage - 1).coerceIn(0, BundledQuranStore.TOTAL_MUSHAF_PAGES - 1)
@@ -363,6 +366,23 @@ fun FullScreenMushafScreen(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
               val isCurrentSurahOfflineReady = primarySurahNum != null && downloadedSurahs[primarySurahNum]?.isComplete == true
+              IconButton(
+                onClick = {
+                  showVoiceCoach = !showVoiceCoach
+                  if (!showVoiceCoach) {
+                    voiceMatchedAyahKeys = emptySet()
+                  }
+                },
+                modifier = Modifier
+                  .minimumInteractiveComponentSize()
+                  .testTag("mushaf_fs_voice_coach_button"),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Mic,
+                  contentDescription = if (language == AppLanguage.AR || language == AppLanguage.UR) "مدقق التلاوة الصوتي" else "Voice Recitation Coach",
+                  tint = if (showVoiceCoach) goldAccent else emeraldAccent,
+                )
+              }
               IconButton(
                 onClick = {
                   indexSheetInitialTab = 0
@@ -539,6 +559,28 @@ fun FullScreenMushafScreen(
         }
       }
 
+      AnimatedVisibility(
+        visible = showVoiceCoach,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 10.dp, vertical = 4.dp),
+      ) {
+        MushafVoiceCoachBar(
+          pageData = activePageData,
+          language = language,
+          inkColor = inkColor,
+          goldAccent = goldAccent,
+          emeraldAccent = emeraldAccent,
+          onMatchedAyahsChanged = { voiceMatchedAyahKeys = it },
+          onDismiss = {
+            showVoiceCoach = false
+            voiceMatchedAyahKeys = emptySet()
+          },
+        )
+      }
+
       // Authentic RTL Mushaf Page Flipper
       Box(
         modifier = Modifier
@@ -584,7 +626,7 @@ fun FullScreenMushafScreen(
                   hifzMaskMode = localHifzMaskMode,
                   revealedHifzAyahKeys = revealedHifzAyahKeys,
                   revealedWordCountsByAyahKey = revealedWordCountsByAyahKey,
-                  voiceMatchedAyahKeys = emptySet(),
+                  voiceMatchedAyahKeys = voiceMatchedAyahKeys,
                   onToggleHifzRevealAyah = { key ->
                     if (localHifzMaskMode == com.taha.azanquran.data.local.HifzMaskMode.PROGRESSIVE_WORDS && key !in revealedHifzAyahKeys) {
                       val curExtra = revealedWordCountsByAyahKey[key] ?: 0
@@ -619,7 +661,7 @@ fun FullScreenMushafScreen(
                 )
               }
 
-              if (!hifzHideMode) {
+              if (!hifzHideMode && !showVoiceCoach) {
                 MadinaMushafPageView(
                   pageData = pageData!!,
                   readingTheme = readingTheme,

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Optional release tag (e.g. v3.1.0) when triggered manually'
+        description: 'Optional release tag (e.g. v3.1.1) when triggered manually'
         required: false
         default: ''
 
@@ -31,17 +31,24 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Decode release secrets (keystore & google-services.json)
+      - name: Validate & decode release signing secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
-            echo "Decoded release keystore to my-upload-key.jks"
-          else
-            echo "KEYSTORE_BASE64 not set; building unsigned release APKs"
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "ERROR: Missing required signing secret(s): KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD must all be configured." >&2
+            exit 1
           fi
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
+          if [ ! -s my-upload-key.jks ]; then
+            echo "ERROR: Decoded keystore my-upload-key.jks is empty." >&2
+            exit 1
+          fi
+          echo "Decoded release keystore to my-upload-key.jks"
 
           if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
@@ -50,12 +57,39 @@ jobs:
             echo "GOOGLE_SERVICES_JSON_BASE64 not set; continuing without google-services.json"
           fi
 
-      - name: Build release APKs (:app & :wear)
+      - name: Build signed release APKs (:app & :wear)
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease :wear:assembleRelease --stacktrace
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'upload' }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease :wear:assembleRelease --stacktrace
+
+      - name: Verify APK signatures & expected SHA-256 certificate
+        run: |
+          APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "ERROR: apksigner not found in Android SDK build-tools." >&2
+            exit 1
+          fi
+
+          for apk in app/build/outputs/apk/release/app-release.apk wear/build/outputs/apk/release/wear-release.apk; do
+            echo "Verifying $apk ..."
+            if [ ! -f "$apk" ]; then
+              echo "ERROR: Expected APK not found: $apk" >&2
+              exit 1
+            fi
+            OUT="$("$APKSIGNER" verify --print-certs "$apk")"
+            echo "$OUT"
+            SHA256="$(echo "$OUT" | grep -i 'SHA-256 digest:' | head -n 1 | awk -F':' '{print tolower($2)}' | tr -d '[:space:]')"
+            echo "Detected SHA-256 for $apk: $SHA256"
+            if [[ "$SHA256" != 8496f01a* ]] || [[ "$SHA256" != *d4eb65c4 ]]; then
+              echo "ERROR: Unexpected signing certificate SHA-256 for $apk (expected 8496f01a...d4eb65c4, got $SHA256)." >&2
+              exit 1
+            fi
+          done
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
@@ -63,7 +97,8 @@ jobs:
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
-          fail_on_unmatched_files: false
+          overwrite_files: false
+          fail_on_unmatched_files: true
           files: |
             app/build/outputs/apk/release/app-release.apk
             wear/build/outputs/apk/release/wear-release.apk

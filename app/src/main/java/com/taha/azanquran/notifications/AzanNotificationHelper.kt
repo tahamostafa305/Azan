@@ -806,7 +806,7 @@ object AzanNotificationHelper {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val openAppIntent = createOpenAppPendingIntent(context, requestCode = 2)
     val appBrand = stringsFor(language).appName
-    val playViaMediaPlayer = clampedVol in 1..99 || isTest || Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+    val playViaMediaPlayer = clampedVol in 1..99 || Build.VERSION.SDK_INT < Build.VERSION_CODES.O
     val targetChannelId = if (playViaMediaPlayer) {
       CHANNEL_VIBRATE
     } else {
@@ -910,7 +910,7 @@ object AzanNotificationHelper {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val openAppIntent = createOpenAppPendingIntent(context, requestCode = 3)
     val appBrand = stringsFor(language).appName
-    val playViaMediaPlayer = speakPhrase && (clampedVol in 1..99 || isTest || Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+    val playViaMediaPlayer = speakPhrase && (clampedVol in 1..99 || Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
     val targetChannelId = if (playViaMediaPlayer) CHANNEL_VIBRATE else CHANNEL_IQAMAH
 
     val builder = NotificationCompat.Builder(context, targetChannelId)

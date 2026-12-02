@@ -145,7 +145,9 @@ internal fun AyahTafsirBottomSheet(
   }
 
   var showCardDesigner by remember(surahMeta.number, ayah.numberInSurah) { mutableStateOf(false) }
-  val knownWords = remember(ayah.arabicText) { QuranWordLexicon.extractKnownWords(ayah.arabicText) }
+  val knownWords = remember(ayah.arabicText, surahMeta.number, ayah.numberInSurah) {
+    QuranWordLexicon.extractKnownWords(ayah.arabicText, surahMeta.number, ayah.numberInSurah)
+  }
   var selectedWordEntry by remember(surahMeta.number, ayah.numberInSurah) {
     mutableStateOf<QuranWordEntry?>(null)
   }
@@ -604,8 +606,14 @@ internal fun AyahTafsirBottomSheet(
                   modifier = Modifier.size(18.dp),
                 )
                 Column {
+                  val cardHeading = when (asbabEntry.kind) {
+                    com.taha.azanquran.domain.quran.AsbabEntryKind.VIRTUE_OR_CONTEXT ->
+                      if (isAr) "فضل الآية / السياق" else "Ayah Virtue / Context"
+                    com.taha.azanquran.domain.quran.AsbabEntryKind.ASBAB_AL_NUZUL ->
+                      if (isAr) "أسباب النزول" else "Occasion of Revelation"
+                  }
                   Text(
-                    text = if (isAr) "أسباب النزول" else "Occasion of Revelation",
+                    text = cardHeading,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.tertiary,
                   )
@@ -634,6 +642,33 @@ internal fun AyahTafsirBottomSheet(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
+              Text(
+                text = if (isAr) {
+                  "ملخّص للتعريف، وبعض الروايات ضعيفة الإسناد؛ راجع كتب التفسير وأسباب النزول"
+                } else {
+                  "Summary for overview; some narrations have weak chains. Please consult Tafsir & Asbab al-Nuzul books."
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("tafsir_asbab_nuzul_disclaimer"),
+              )
+              TextButton(
+                onClick = {
+                  val subject = android.net.Uri.encode("الإبلاغ عن خطأ في أسباب النزول (${surahMeta.number}:${ayah.numberInSurah})")
+                  val body = android.net.Uri.encode("السورة: ${surahMeta.arabicName} (${surahMeta.number}) - الآية: ${ayah.numberInSurah}\nالملاحظة:\n")
+                  val mailIntent = android.content.Intent(
+                    android.content.Intent.ACTION_SENDTO,
+                    android.net.Uri.parse("mailto:tahamostafa305@gmail.com?subject=$subject&body=$body"),
+                  ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                  runCatching { context.startActivity(mailIntent) }
+                },
+                modifier = Modifier.testTag("tafsir_asbab_report_error_button"),
+              ) {
+                Text(
+                  text = if (isAr) "الإبلاغ عن خطأ" else "Report an error",
+                  style = MaterialTheme.typography.labelMedium,
+                )
+              }
             }
           }
         }
