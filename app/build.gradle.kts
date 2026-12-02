@@ -39,13 +39,17 @@ android {
       propsFile.inputStream().use { load(it) }
     }
   }
-  val releaseKeystorePath = keystoreProps.getProperty("storeFile")
-    ?: System.getenv("KEYSTORE_PATH")
+  val releaseKeystorePath = keystoreProps.getProperty("storeFile")?.takeIf { it.isNotBlank() }
+    ?: System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
     ?: "${rootDir}/my-upload-key.jks"
   val releaseKeystoreFile = rootProject.file(releaseKeystorePath)
-  val releaseStorePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("STORE_PASSWORD")
-  val releaseKeyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS") ?: "upload"
-  val releaseKeyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD")
+  val releaseStorePassword = keystoreProps.getProperty("storePassword")?.takeIf { it.isNotBlank() }
+    ?: System.getenv("STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+  val releaseKeyAlias = keystoreProps.getProperty("keyAlias")?.takeIf { it.isNotBlank() }
+    ?: System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() }
+    ?: "upload"
+  val releaseKeyPassword = keystoreProps.getProperty("keyPassword")?.takeIf { it.isNotBlank() }
+    ?: System.getenv("KEY_PASSWORD")?.takeIf { it.isNotBlank() }
   val hasReleaseKeystore = releaseKeystoreFile.isFile &&
     !releaseStorePassword.isNullOrBlank() &&
     !releaseKeyPassword.isNullOrBlank()
@@ -77,6 +81,9 @@ android {
       // AI Studio.
       if (hasReleaseKeystore) {
         signingConfig = signingConfigs.getByName("release")
+      }
+      configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> {
+        mappingFileUploadEnabled = file("google-services.json").isFile
       }
     }
     debug {
