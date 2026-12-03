@@ -289,7 +289,7 @@ class AppCompetitorParityFeaturesTest {
     backupSettings.setHighLatitudeRule(HighLatitudeRuleOption.SEVENTH_OF_THE_NIGHT)
 
     val json = com.taha.azanquran.data.local.WorshipBackupManager.exportToJsonString(app)
-    assertTrue(json.contains("\"yaqeen_backup_v2\""))
+    assertTrue(json.contains("\"taha_azan_backup_v2\""))
     assertTrue(json.contains("\"FAJR\": 35"))
 
     // Mutate state, then restore from exported JSON

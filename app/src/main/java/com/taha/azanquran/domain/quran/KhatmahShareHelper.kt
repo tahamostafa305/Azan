@@ -27,7 +27,7 @@ object KhatmahShareHelper {
 
     return when (language) {
       AppLanguage.AR -> buildString {
-        appendLine("🌙 ختمة القرآن التشاركية — طه أذان وقرآن")
+        appendLine("🌙 ختمة القرآن التشاركية — طه أذان")
         appendLine("━━━━━━━━━━━━━━━━━━━━")
         appendLine("📖 الجزء الحالي: ${juzInfo.arabicName} (الجزء ${juzInfo.juzNumber} من 30)")
         appendLine("📄 الصفحة الحالية: $currentPage / ${khatmahPlan.totalMushafPages}")
@@ -57,7 +57,7 @@ object KhatmahShareHelper {
       }
 
       AppLanguage.TR -> buildString {
-        appendLine("🌙 Aile & Dostlarla Kur'an Hatmi — Taha Azan & Quran")
+        appendLine("🌙 Aile & Dostlarla Kur'an Hatmi — Taha Azan")
         appendLine("━━━━━━━━━━━━━━━━━━━━")
         appendLine("📖 Mevcut Cüz: ${juzInfo.englishName} (${juzInfo.juzNumber} / 30)")
         appendLine("📄 Mevcut Sayfa: $currentPage / ${khatmahPlan.totalMushafPages}")
@@ -72,7 +72,7 @@ object KhatmahShareHelper {
       }
 
       AppLanguage.ID -> buildString {
-        appendLine("🌙 Khatam Al-Qur'an Bersama — Taha Azan & Quran")
+        appendLine("🌙 Khatam Al-Qur'an Bersama — Taha Azan")
         appendLine("━━━━━━━━━━━━━━━━━━━━")
         appendLine("📖 Juz Saat Ini: ${juzInfo.englishName} (Juz ${juzInfo.juzNumber} / 30)")
         appendLine("📄 Halaman Saat Ini: $currentPage / ${khatmahPlan.totalMushafPages}")
@@ -87,7 +87,7 @@ object KhatmahShareHelper {
       }
 
       AppLanguage.MS -> buildString {
-        appendLine("🌙 Khatam Al-Quran Keluarga — Taha Azan & Quran")
+        appendLine("🌙 Khatam Al-Quran Keluarga — Taha Azan")
         appendLine("━━━━━━━━━━━━━━━━━━━━")
         appendLine("📖 Juz Semasa: ${juzInfo.englishName} (Juz ${juzInfo.juzNumber} / 30)")
         appendLine("📄 Halaman Semasa: $currentPage / ${khatmahPlan.totalMushafPages}")
@@ -117,7 +117,7 @@ object KhatmahShareHelper {
       }
 
       AppLanguage.FR -> buildString {
-        appendLine("🌙 Khatmah du Coran en Groupe — Taha Azan & Quran")
+        appendLine("🌙 Khatmah du Coran en Groupe — Taha Azan")
         appendLine("━━━━━━━━━━━━━━━━━━━━")
         appendLine("📖 Juz actuel : ${juzInfo.englishName} (Juz ${juzInfo.juzNumber} / 30)")
         appendLine("📄 Page actuelle : $currentPage / ${khatmahPlan.totalMushafPages}")
@@ -132,7 +132,7 @@ object KhatmahShareHelper {
       }
 
       AppLanguage.DE -> buildString {
-        appendLine("🌙 Familien- & Gruppen-Khatam — Taha Azan & Quran")
+        appendLine("🌙 Familien- & Gruppen-Khatam — Taha Azan")
         appendLine("━━━━━━━━━━━━━━━━━━━━")
         appendLine("📖 Aktueller Juz: ${juzInfo.englishName} (Juz ${juzInfo.juzNumber} / 30)")
         appendLine("📄 Aktuelle Seite: $currentPage / ${khatmahPlan.totalMushafPages}")
@@ -147,7 +147,7 @@ object KhatmahShareHelper {
       }
 
       AppLanguage.ES -> buildString {
-        appendLine("🌙 Jatam del Corán en Grupo — Taha Azan & Quran")
+        appendLine("🌙 Jatam del Corán en Grupo — Taha Azan")
         appendLine("━━━━━━━━━━━━━━━━━━━━")
         appendLine("📖 Yuz actual: ${juzInfo.englishName} (Yuz ${juzInfo.juzNumber} / 30)")
         appendLine("📄 Página actual: $currentPage / ${khatmahPlan.totalMushafPages}")
@@ -162,7 +162,7 @@ object KhatmahShareHelper {
       }
 
       AppLanguage.EN -> buildString {
-        appendLine("🌙 Family & Friends Quran Khatmah — Taha Azan & Quran")
+        appendLine("🌙 Family & Friends Quran Khatmah — Taha Azan")
         appendLine("━━━━━━━━━━━━━━━━━━━━")
         appendLine("📖 Current Juz: ${juzInfo.englishName} (Juz ${juzInfo.juzNumber} of 30)")
         appendLine("📄 Current Page: $currentPage / ${khatmahPlan.totalMushafPages}")

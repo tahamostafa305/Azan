@@ -5,14 +5,13 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.CalculationMethod
 import com.taha.azanquran.domain.model.TravelerCity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -55,7 +54,15 @@ class OngoingCountdownNotificationTest {
   }
 
   @Test
-  fun updateOngoingNotification_postsChronometerInboxStyleAndQiblaAction() {
+  fun formatDisplayTime_formatsArabicMeridiemCleanlyWithoutAmPmMixing() {
+    assertEquals("2:29 م", OngoingCountdownNotificationHelper.formatDisplayTime("02:29 PM", AppLanguage.AR))
+    assertEquals("5:10 ص", OngoingCountdownNotificationHelper.formatDisplayTime("05:10 AM", AppLanguage.AR))
+    assertEquals("14:29", OngoingCountdownNotificationHelper.formatDisplayTime("14:29", AppLanguage.AR))
+    assertEquals("02:29 PM", OngoingCountdownNotificationHelper.formatDisplayTime("02:29 PM", AppLanguage.EN))
+  }
+
+  @Test
+  fun updateOngoingNotification_postsSimpleNextPrayerCountdownOnly() {
     val nowMillis = Calendar.getInstance(TimeZone.getTimeZone("Asia/Riyadh")).apply {
       set(2026, Calendar.NOVEMBER, 14, 10, 0, 0)
       set(Calendar.MILLISECOND, 0)
@@ -63,7 +70,7 @@ class OngoingCountdownNotificationTest {
 
     OngoingCountdownNotificationHelper.updateOngoingNotification(
       context = context,
-      settings = makkahSettings,
+      settings = makkahSettings.copy(language = AppLanguage.AR),
       nowMillis = nowMillis,
     )
 
@@ -88,33 +95,21 @@ class OngoingCountdownNotificationTest {
       "Notification target timestamp should be in the future",
       notification.`when` > nowMillis,
     )
+    assertEquals(OngoingCountdownNotificationHelper.CHANNEL_ONGOING_COUNTDOWN, notification.channelId)
 
-    // Expanded InboxStyle with 5 daily Fard prayer lines and next-prayer highlight
-    val lines = notification.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
-      ?.map { it.toString() }
-      .orEmpty()
-    assertEquals("Expected 5 Fard prayer summary lines", 5, lines.size)
-    assertTrue(lines.any { it.contains("Fajr") })
-    assertTrue(lines.any { it.contains("Dhuhr") })
-    assertTrue(lines.any { it.contains("Asr") })
-    assertTrue(lines.any { it.contains("Maghrib") })
-    assertTrue(lines.any { it.contains("Isha") })
-    val highlightedLines = lines.filter { it.contains("●") && it.contains("◀") }
-    assertEquals("Exactly one upcoming prayer should be highlighted", 1, highlightedLines.size)
-    assertTrue("At 10:00 AM, Dhuhr should be highlighted", highlightedLines.first().contains("Dhuhr"))
-
-    // Quick Qibla action
-    val actions = notification.actions
-    assertNotNull("Expected notification actions", actions)
-    assertEquals(1, actions.size)
-    val qiblaAction = actions[0]
-    assertTrue(
-      "Action title should reference Qibla",
-      qiblaAction.title.toString().contains("Qibla", ignoreCase = true),
+    // Simple v3.1.1 layout: no expanded InboxStyle lines, no action buttons, Arabic ص/م time
+    assertNull(
+      "Should not attach InboxStyle lines",
+      notification.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES),
     )
-    val savedIntent = Shadows.shadowOf(qiblaAction.actionIntent).savedIntent
-    assertEquals(Intent.ACTION_VIEW, savedIntent.action)
-    assertEquals(Uri.parse("taha://qibla"), savedIntent.data)
+    assertTrue(
+      "Should not attach extra action buttons",
+      notification.actions == null || notification.actions.isEmpty(),
+    )
+    val title = notification.extras.getString(Notification.EXTRA_TITLE).orEmpty()
+    assertTrue("Expected Arabic brand & prayer title, got: $title", title.startsWith("طه أذان •"))
+    assertFalse("Arabic title must not contain raw AM/PM: $title", title.contains("AM") || title.contains("PM"))
+    assertTrue("Arabic title should use ص or م: $title", title.contains("م") || title.contains("ص"))
   }
 
   @Test

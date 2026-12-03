@@ -413,9 +413,9 @@ object IslamicGreetingCardHelper {
   ): Boolean {
     return runCatching {
       val text = if (useArabic) {
-        "${item.arabicText}\n\n— ${item.sourceAr}\n\nعبر تطبيق طه أذان وقرآن • Taha"
+        "${item.arabicText}\n\n— ${item.sourceAr}\n\nعبر تطبيق طه أذان"
       } else {
-        "${item.arabicText}\n\n\"${item.englishText}\"\n— ${item.sourceEn}\n\nShared via Taha Azan & Quran"
+        "${item.arabicText}\n\n\"${item.englishText}\"\n— ${item.sourceEn}\n\nShared via Taha Azan"
       }
       val sendIntent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
@@ -514,7 +514,7 @@ object IslamicGreetingCardHelper {
       textAlign = Paint.Align.CENTER
       typeface = uiBold
     }
-    canvas.drawText("$cityName • طه أذان وقرآن", width / 2f, 162f, cityPaint)
+    canvas.drawText("$cityName • طه أذان", width / 2f, 162f, cityPaint)
 
     val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       color = COLOR_AMBER_PRIMARY.toColorInt()
@@ -616,7 +616,7 @@ object IslamicGreetingCardHelper {
       val body = rows.joinToString("\n") { r ->
         "${r.dayNumber} | ${r.gregorianLabel} | ${r.imsak} | ${r.fajr} | ${r.maghrib}"
       }
-      val fullText = "$header$body\n\nطه أذان وقرآن • Taha"
+      val fullText = "$header$body\n\nطه أذان"
       val sendIntent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, fullText)
@@ -1104,7 +1104,7 @@ object IslamicGreetingCardHelper {
     footerY: Float,
     useArabic: Boolean,
   ) {
-    val label = if (useArabic) "طه أذان وقرآن • Taha" else "Taha Azan & Quran • طه"
+    val label = if (useArabic) "طه أذان" else "Taha Azan"
     val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       color = COLOR_WARM_SAND.toColorInt()
       textSize = 27f

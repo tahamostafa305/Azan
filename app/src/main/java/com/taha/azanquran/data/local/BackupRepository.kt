@@ -214,7 +214,7 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
   override suspend fun createBackup(): String? = withContext(Dispatchers.IO) {
     withSyncLock {
       val backupDir = backupsDirectory()
-      val backupFile = File(backupDir, "noor_azan_backup_${System.currentTimeMillis()}.zip")
+      val backupFile = File(backupDir, "taha_azan_backup_${System.currentTimeMillis()}.zip")
       try {
         FileOutputStream(backupFile).use { fos ->
           writeBackupArchiveLocked(fos)
@@ -328,7 +328,7 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
     val (ayahNotes, personalDuas) = collectUnifiedContentSnapshots()
 
     return JSONObject().apply {
-      put("format", "yaqeen_backup_v2")
+      put("format", "taha_azan_backup_v2")
       put("exportedAt", System.currentTimeMillis())
 
       put("settings", JSONObject().apply {
@@ -501,7 +501,7 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
     runCatching {
       val root = JSONObject(jsonText)
       val format = root.optString("format")
-      require(format.startsWith("yaqeen_backup") || format.startsWith("taha_backup")) {
+      require(format.startsWith("taha_azan_backup") || format.startsWith("taha_backup") || format.startsWith("yaqeen_backup")) {
         "Invalid backup file format"
       }
 

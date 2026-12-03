@@ -18,7 +18,7 @@ class ExampleRobolectricTest {
   fun `read string from context`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
-    assertEquals("Taha Azan & Quran", appName)
+    assertEquals("Taha Azan", appName)
     assertEquals("3.2.1", BuildConfig.VERSION_NAME)
     assertEquals(12, BuildConfig.VERSION_CODE)
 
@@ -26,6 +26,6 @@ class ExampleRobolectricTest {
       setLocale(Locale.forLanguageTag("ar"))
     }
     val arContext = context.createConfigurationContext(arConfig)
-    assertEquals("طه أذان وقرآن", arContext.getString(R.string.app_name))
+    assertEquals("طه أذان", arContext.getString(R.string.app_name))
   }
 }

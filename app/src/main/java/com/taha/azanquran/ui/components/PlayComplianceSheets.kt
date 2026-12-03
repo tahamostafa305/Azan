@@ -419,7 +419,7 @@ object PlayComplianceActions {
 
   fun contactSupport(context: Context, isArabic: Boolean): Boolean {
     val subject = android.net.Uri.encode(
-      if (isArabic) "دعم تطبيق طه أذان وقرآن" else "Taha Azan & Quran Support",
+      if (isArabic) "دعم تطبيق طه أذان" else "Taha Azan Support",
     )
     val intent = Intent(
       Intent.ACTION_SENDTO,

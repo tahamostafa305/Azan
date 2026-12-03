@@ -56,6 +56,9 @@ class PrayerNotificationServiceTest {
     WorkManagerTestInitHelper.initializeTestWorkManager(context, config)
     workManager = WorkManager.getInstance(context)
     runBlocking {
+      kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        com.taha.azanquran.data.local.NoorAzanDatabase.getInstance(context).clearAllTables()
+      }
       SettingsRepository(context).setLanguage(AppLanguage.EN)
     }
   }
@@ -162,7 +165,7 @@ class PrayerNotificationServiceTest {
     assertTrue(channels.contains(AzanNotificationHelper.channelIdFor(AlertMode.FULL_ADHAN, AdhanSound.FAJR_SPECIAL)))
     assertTrue(channels.contains(AzanNotificationHelper.channelIdFor(AlertMode.FULL_ADHAN, AdhanSound.ALAFASY)))
     val titles = posted.map { it.extras.getString(Notification.EXTRA_TITLE).orEmpty() }
-    assertTrue("Expected Taha Azan & Quran title prefix, got: $titles", titles.all { it.startsWith("Taha Azan & Quran •") })
+    assertTrue("Expected Taha Azan title prefix, got: $titles", titles.all { it.startsWith("Taha Azan •") })
   }
 
   @Test

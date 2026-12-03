@@ -227,9 +227,9 @@ class DeviceCompatibilityAndAlertsTest {
   @Test
   fun arabicAppStrings_useTahaAndDynamicPrayerPreReminder() {
     val en = stringsFor(AppLanguage.EN)
-    assertEquals("Taha Azan & Quran", en.appName)
+    assertEquals("Taha Azan", en.appName)
     val ar = stringsFor(AppLanguage.AR)
-    assertEquals("طه أذان وقرآن", ar.appName)
+    assertEquals("طه أذان", ar.appName)
     assertEquals("اقتربت صلاة الظهر", ar.preReminderTitle(PrayerName.DHUHR))
     assertEquals("اقتربت صلاة العصر", ar.preReminderTitle(PrayerName.ASR))
     assertTrue(ar.iqamahTitle(PrayerName.MAGHRIB).contains("حي على الصلاة، حي على الفلاح"))

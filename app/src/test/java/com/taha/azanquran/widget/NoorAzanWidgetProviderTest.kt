@@ -129,7 +129,7 @@ class NoorAzanWidgetProviderTest {
     val sunriseView = widgetView.findViewById<TextView>(R.id.widget_sunrise)
 
     assertNotNull(widgetTitle)
-    assertEquals("Taha Azan & Quran", widgetTitle.text.toString())
+    assertEquals("Taha Azan", widgetTitle.text.toString())
     assertNotNull(chronometer)
     assertTrue(chronometer.isCountDown)
     assertTrue(nextLabel.text.toString().isNotBlank())

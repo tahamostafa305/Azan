@@ -274,7 +274,7 @@ fun AdvancedPrayerAndBackupSettings(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     OutlinedButton(
-      onClick = { backupExportLauncher.launch("yaqeen_backup.json") },
+      onClick = { backupExportLauncher.launch("taha_azan_backup.json") },
       modifier = Modifier.weight(1f).minimumInteractiveComponentSize().testTag("backup_export_button"),
     ) {
       Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(18.dp))

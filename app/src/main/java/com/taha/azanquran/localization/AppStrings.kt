@@ -452,7 +452,7 @@ val LocalAppStrings = staticCompositionLocalOf { stringsFor(AppLanguage.EN) }
 
 fun stringsFor(language: AppLanguage): AppStrings = when (language) {
   AppLanguage.EN -> AppStrings(
-    appName = "Taha Azan & Quran",
+    appName = "Taha Azan",
     navPrayers = "Prayers",
     navQuran = "Qur'an",
     navQibla = "Qibla",
@@ -630,7 +630,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
   )
 
   AppLanguage.AR -> AppStrings(
-    appName = "طه أذان وقرآن",
+    appName = "طه أذان",
     navPrayers = "الصلاة",
     navQuran = "القرآن",
     navQibla = "القبلة",
@@ -808,7 +808,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
   )
 
   AppLanguage.TR -> AppStrings(
-    appName = "Taha Azan & Quran",
+    appName = "Taha Azan",
     navPrayers = "Vakitler",
     navQuran = "Kur'an",
     navQibla = "Kıble",
@@ -986,7 +986,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
   )
 
   AppLanguage.ID -> AppStrings(
-    appName = "Taha Azan & Quran",
+    appName = "Taha Azan",
     navPrayers = "Jadwal",
     navQuran = "Al-Qur'an",
     navQibla = "Kiblat",
@@ -1164,7 +1164,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
   )
 
   AppLanguage.FR -> AppStrings(
-    appName = "Taha Azan & Quran",
+    appName = "Taha Azan",
     navPrayers = "Prières",
     navQuran = "Coran",
     navQibla = "Qibla",
@@ -1342,7 +1342,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
   )
 
   AppLanguage.UR -> AppStrings(
-    appName = "طه أذان وقرآن",
+    appName = "طه أذان",
     navPrayers = "نمازیں",
     navQuran = "قرآن",
     navQibla = "قبلہ",
@@ -1520,7 +1520,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
   )
 
   AppLanguage.MS -> AppStrings(
-    appName = "Taha Azan & Quran",
+    appName = "Taha Azan",
     navPrayers = "Solat",
     navQuran = "Al-Quran",
     navQibla = "Kiblat",
@@ -1698,7 +1698,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
   )
 
   AppLanguage.BN -> AppStrings(
-    appName = "Taha Azan & Quran",
+    appName = "Taha Azan",
     navPrayers = "নামাজ",
     navQuran = "কুরআন",
     navQibla = "কিবলা",
@@ -1876,7 +1876,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
   )
 
   AppLanguage.DE -> AppStrings(
-    appName = "Taha Azan & Quran",
+    appName = "Taha Azan",
     navPrayers = "Gebete",
     navQuran = "Koran",
     navQibla = "Qibla",
@@ -2054,7 +2054,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
   )
 
   AppLanguage.ES -> AppStrings(
-    appName = "Taha Azan & Quran",
+    appName = "Taha Azan",
     navPrayers = "Oraciones",
     navQuran = "Corán",
     navQibla = "Qibla",

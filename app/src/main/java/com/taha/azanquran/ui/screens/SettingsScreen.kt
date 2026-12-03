@@ -986,7 +986,7 @@ fun SettingsScreen(
               horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               FilledTonalButton(
-                onClick = { exportBackupLauncher.launch("yaqeen_backup.json") },
+                onClick = { exportBackupLauncher.launch("taha_azan_backup.json") },
                 modifier = Modifier
                   .weight(1f)
                   .minimumInteractiveComponentSize()

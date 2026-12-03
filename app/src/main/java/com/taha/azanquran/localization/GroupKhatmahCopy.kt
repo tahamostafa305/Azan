@@ -365,7 +365,7 @@ data class GroupKhatmahCopy(
         markDoneAction = "Mark Completed",
         releaseAction = "Release Juz",
         codeCopiedMsg = "Room code copied",
-        inviteShareTemplate = { t, c, d -> "Join our Group Khatmah \"$t\" on Taha Azan & Quran!\nRoom Code: $c\nProgress: $d / 30 Juz" },
+        inviteShareTemplate = { t, c, d -> "Join our Group Khatmah \"$t\" on Taha Azan!\nRoom Code: $c\nProgress: $d / 30 Juz" },
       )
     }
   }

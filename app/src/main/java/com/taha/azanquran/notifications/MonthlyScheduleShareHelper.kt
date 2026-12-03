@@ -586,7 +586,7 @@ object MonthlyScheduleShareHelper {
         if (useArabic) {
           "الإمساك قبل الفجر بـ $imsakOffsetMinutes دقائق • طه أذان والقرآن"
         } else {
-          "Imsak $imsakOffsetMinutes min before Fajr • Taha Azan & Quran"
+          "Imsak $imsakOffsetMinutes min before Fajr • Taha Azan"
         },
         24f,
         78f,
@@ -648,7 +648,7 @@ object MonthlyScheduleShareHelper {
         textSize = 9.5f
       }
       canvas.drawText(
-        "Taha Azan & Quran • $titleText • $cityName",
+        "Taha Azan • $titleText • $cityName",
         24f,
         pageHeight - 18f,
         footerPaint,

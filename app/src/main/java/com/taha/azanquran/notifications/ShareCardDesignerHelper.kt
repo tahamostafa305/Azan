@@ -130,7 +130,7 @@ data class ShareCardStyleConfig(
  */
 object ShareCardDesignerHelper {
 
-  const val FOOTER_BRANDING = "Taha Azan & Quran"
+  const val FOOTER_BRANDING = "Taha Azan"
 
   fun renderCardBitmap(
     content: ShareCardContent,

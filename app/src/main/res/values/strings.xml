@@ -1,8 +1,8 @@
 <resources>
-    <string name="app_name">Taha Azan &amp; Quran</string>
-    <string name="widget_title">Taha Azan &amp; Quran • Prayer Times</string>
-    <string name="widget_description">Taha Azan &amp; Quran widget displays the next prayer time, live countdown timer, and daily prayer schedule with periodic updates.</string>
-    <string name="widget_refresh">Refresh Taha Azan &amp; Quran prayer widget</string>
+    <string name="app_name">Taha Azan</string>
+    <string name="widget_title">Taha Azan • Prayer Times</string>
+    <string name="widget_description">Taha Azan widget displays the next prayer time, live countdown timer, and daily prayer schedule with periodic updates.</string>
+    <string name="widget_refresh">Refresh Taha Azan prayer widget</string>
     <string name="widget_placeholder_city">Cairo • 136°</string>
     <string name="widget_placeholder_hijri">Hijri</string>
     <string name="widget_placeholder_next_prayer">Next Prayer • Dhuhr</string>
@@ -14,8 +14,8 @@
     <string name="widget_placeholder_asr">Asr\n15:00</string>
     <string name="widget_placeholder_maghrib">Maghrib\n17:20</string>
     <string name="widget_placeholder_isha">Isha\n18:45</string>
-    <string name="widget_compact_description">Compact Taha Azan &amp; Quran pill showing the next prayer time and live countdown.</string>
-    <string name="widget_ayah_description">Daily Ayah and Dhikr reflection widget from Taha Azan &amp; Quran.</string>
+    <string name="widget_compact_description">Compact Taha Azan pill showing the next prayer time and live countdown.</string>
+    <string name="widget_ayah_description">Daily Ayah and Dhikr reflection widget from Taha Azan.</string>
     <string name="tile_prayer_mode_label">Prayer Mode</string>
     <string name="shortcut_qibla_short">Qibla</string>
     <string name="shortcut_qibla_long">Open Qibla Compass</string>
@@ -23,7 +23,7 @@
     <string name="shortcut_mushaf_long">Open Offline Mushaf</string>
     <string name="shortcut_athkar_short">Athkar</string>
     <string name="shortcut_athkar_long">Open Daily Athkar</string>
-    <string name="widget_radio_title">Taha Azan &amp; Quran • Quran Radio</string>
+    <string name="widget_radio_title">Taha Azan • Quran Radio</string>
     <string name="widget_radio_description">Stream Cairo Quran Radio and 10+ live reciter stations directly from your home screen.</string>
     <string name="widget_radio_placeholder_station">إذاعة القرآن الكريم — القاهرة</string>
     <string name="widget_radio_placeholder_subtitle">بث مباشر على مدار الساعة</string>
@@ -32,7 +32,7 @@
     <string name="widget_radio_prev">Previous Quran Radio station</string>
     <string name="widget_radio_next">Next Quran Radio station</string>
     <string name="widget_radio_stop">Stop Quran Radio</string>
-    <string name="floating_athkar_brand_title">Taha Athkar</string>
+    <string name="floating_athkar_brand_title">Taha Azan</string>
     <string name="floating_athkar_next">Next</string>
     <string name="floating_athkar_close">Close floating dhikr</string>
     <string name="floating_athkar_close_symbol" translatable="false">✕</string>

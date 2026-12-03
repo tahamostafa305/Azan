@@ -68,7 +68,7 @@ class BackupAndRestoreTest {
     )
 
     val exportedJson = backupRepo.exportToJsonString()
-    assertTrue(exportedJson.contains("yaqeen_backup_v2"))
+    assertTrue(exportedJson.contains("taha_azan_backup_v2"))
     assertTrue(exportedJson.contains("TEHRAN"))
     assertTrue(exportedJson.contains("Ayat al-Kursi reflection"))
 

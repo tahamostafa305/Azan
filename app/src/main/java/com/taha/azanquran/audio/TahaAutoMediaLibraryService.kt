@@ -106,7 +106,7 @@ class TahaAutoMediaLibraryService : MediaLibraryService() {
         .setMediaId(MEDIA_ID_ROOT)
         .setMediaMetadata(
           MediaMetadata.Builder()
-            .setTitle(if (isArabicLocale) "طه أذان والقرآن" else "Taha Azan & Quran")
+            .setTitle(if (isArabicLocale) "طه أذان" else "Taha Azan")
             .setIsBrowsable(true)
             .setIsPlayable(false)
             .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
@@ -380,7 +380,7 @@ class TahaAutoMediaLibraryService : MediaLibraryService() {
 
   private suspend fun resolveSingleItem(mediaId: String): MediaItem? {
     return when {
-      mediaId == MEDIA_ID_ROOT -> browsableFolder(MEDIA_ID_ROOT, "Taha Azan & Quran", "", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
+      mediaId == MEDIA_ID_ROOT -> browsableFolder(MEDIA_ID_ROOT, "Taha Azan", "", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
       mediaId == MEDIA_ID_RADIO_ROOT || mediaId == MEDIA_ID_OFFLINE_ROOT || mediaId == MEDIA_ID_RECENT_ROOT ->
         buildRootCategories().firstOrNull { it.mediaId == mediaId }
       mediaId.startsWith(PREFIX_RADIO) ->
