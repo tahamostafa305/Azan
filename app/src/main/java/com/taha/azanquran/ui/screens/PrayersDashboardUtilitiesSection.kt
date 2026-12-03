@@ -28,6 +28,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,11 +41,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.taha.azanquran.data.local.SavedMosqueEntity
 import com.taha.azanquran.domain.model.AppLanguage
+import com.taha.azanquran.domain.model.ForbiddenPrayerPeriod
+import com.taha.azanquran.domain.model.ForbiddenPrayerWindow
 import com.taha.azanquran.domain.model.NightAndSunnahMilestones
 import com.taha.azanquran.domain.prayer.HijriDateConverter
 import com.taha.azanquran.domain.prayer.IslamicCalendarEvents
@@ -286,6 +292,102 @@ internal fun NightMilestonesCard(
           modifier = Modifier.weight(1f),
         )
       }
+      if (milestones.forbiddenWindows.isNotEmpty()) {
+        val activeWindow = milestones.activeForbiddenWindow(System.currentTimeMillis())
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("dashboard_forbidden_times_section"),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = if (isAr) "أوقات النهي عن النافلة" else "Prohibited Nafl Times",
+              style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (activeWindow != null) {
+              Surface(
+                shape = RoundedCornerShape(50),
+                color = Color(0xFFF59E0B).copy(alpha = 0.2f),
+                border = BorderStroke(1.dp, Color(0xFFF59E0B)),
+              ) {
+                Text(
+                  text = if (isAr) "وقت نهي الآن" else "Active Now",
+                  style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                  color = Color(0xFFF59E0B),
+                  modifier = Modifier
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                    .testTag("dashboard_forbidden_active_badge"),
+                )
+              }
+            }
+          }
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            milestones.forbiddenWindows.forEach { window ->
+              ForbiddenWindowCell(
+                window = window,
+                isAr = isAr,
+                isActive = window == activeWindow,
+                modifier = Modifier.weight(1f),
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun ForbiddenWindowCell(
+  window: ForbiddenPrayerWindow,
+  isAr: Boolean,
+  isActive: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  val amberColor = Color(0xFFF59E0B)
+  val label = when (window.period) {
+    ForbiddenPrayerPeriod.AFTER_SUNRISE -> if (isAr) "الشروق" else "Sunrise"
+    ForbiddenPrayerPeriod.SOLAR_ZENITH -> if (isAr) "الزوال" else "Zenith"
+    ForbiddenPrayerPeriod.BEFORE_SUNSET -> if (isAr) "الغروب" else "Sunset"
+  }
+  Surface(
+    modifier = modifier,
+    shape = RoundedCornerShape(10.dp),
+    color = if (isActive) amberColor.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+    border = if (isActive) BorderStroke(1.dp, amberColor) else null,
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall.copy(
+          fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+        ),
+        color = if (isActive) amberColor else MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Spacer(Modifier.height(2.dp))
+      Text(
+        text = "${window.startFormatted} - ${window.endFormatted}",
+        style = MaterialTheme.typography.labelSmall,
+        color = if (isActive) amberColor else MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
     }
   }
 }

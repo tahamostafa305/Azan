@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -25,6 +26,7 @@ object OngoingCountdownNotificationHelper {
 
   const val CHANNEL_ONGOING_COUNTDOWN = "yaqeen_ongoing_countdown"
   const val ONGOING_NOTIFICATION_ID = 2901
+  private const val QIBLA_ACTION_REQUEST_CODE = 2902
 
   fun ensureChannel(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -80,6 +82,30 @@ object OngoingCountdownNotificationHelper {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+    val qiblaPendingIntent = PendingIntent.getActivity(
+      context,
+      QIBLA_ACTION_REQUEST_CODE,
+      Intent(Intent.ACTION_VIEW, Uri.parse("taha://qibla")).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+      },
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    val inboxStyle = NotificationCompat.InboxStyle()
+      .setBigContentTitle(title)
+      .setSummaryText(subtitle)
+    today.entries
+      .filter { it.prayer.isFard }
+      .forEach { entry ->
+        val label = strings.prayerLabel(entry.prayer)
+        val line = if (entry.prayer == nextEntry.prayer) {
+          "● $label — ${entry.formattedTime} ◀"
+        } else {
+          "○ $label — ${entry.formattedTime}"
+        }
+        inboxStyle.addLine(line)
+      }
+
     val wearableExtender = NotificationCompat.WearableExtender()
       .setBridgeTag("taha_ongoing_countdown")
 
@@ -87,6 +113,7 @@ object OngoingCountdownNotificationHelper {
       .setSmallIcon(R.drawable.ic_launcher_foreground)
       .setContentTitle(title)
       .setContentText(subtitle)
+      .setStyle(inboxStyle)
       .setWhen(nextEntry.epochMillis)
       .setUsesChronometer(true)
       .setChronometerCountDown(true)
@@ -96,6 +123,7 @@ object OngoingCountdownNotificationHelper {
       .setPriority(NotificationCompat.PRIORITY_LOW)
       .setCategory(NotificationCompat.CATEGORY_STATUS)
       .setContentIntent(openIntent)
+      .addAction(R.drawable.ic_launcher_foreground, strings.navQibla, qiblaPendingIntent)
       .extend(wearableExtender)
       .build()
 

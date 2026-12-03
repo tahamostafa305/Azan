@@ -16,6 +16,8 @@ import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.AsrJuristic
 import com.taha.azanquran.domain.model.CalculationMethod
 import com.taha.azanquran.domain.model.DailyPrayerSchedule
+import com.taha.azanquran.domain.model.ForbiddenPrayerPeriod
+import com.taha.azanquran.domain.model.ForbiddenPrayerWindow
 import com.taha.azanquran.domain.model.HighLatitudeRuleOption
 import com.taha.azanquran.domain.model.NightAndSunnahMilestones
 import com.taha.azanquran.domain.model.PrayerName
@@ -471,14 +473,42 @@ object PrayerTimesCalculator {
     }
 
     val imsakMillis = normalizeToSecond(adhanTimes.fajr) - 10 * 60_000L
-    val duhaMillis = normalizeToSecond(adhanTimes.sunrise) + 15 * 60_000L
-    val fallbackMaghrib = normalizeToSecond(adhanTimes.maghrib)
+    val sunriseMillis = normalizeToSecond(adhanTimes.sunrise)
+    val dhuhrMillis = normalizeToSecond(adhanTimes.dhuhr)
+    val maghribMillis = normalizeToSecond(adhanTimes.maghrib)
+    val duhaMillis = sunriseMillis + 15 * 60_000L
     val fallbackNextFajr = normalizeToSecond(adhanTimes.fajr) + 24L * ONE_HOUR_MILLIS
-    val fallbackNightDuration = (fallbackNextFajr - fallbackMaghrib).coerceAtLeast(0L)
-    val midnightDate = sunnahTimes?.middleOfTheNight ?: Date(fallbackMaghrib + fallbackNightDuration / 2L)
-    val lastThirdDate = sunnahTimes?.lastThirdOfTheNight ?: Date(fallbackMaghrib + (fallbackNightDuration * 2L) / 3L)
+    val fallbackNightDuration = (fallbackNextFajr - maghribMillis).coerceAtLeast(0L)
+    val midnightDate = sunnahTimes?.middleOfTheNight ?: Date(maghribMillis + fallbackNightDuration / 2L)
+    val lastThirdDate = sunnahTimes?.lastThirdOfTheNight ?: Date(maghribMillis + (fallbackNightDuration * 2L) / 3L)
     val midnightMillis = normalizeToSecond(midnightDate)
     val lastThirdMillis = normalizeToSecond(lastThirdDate)
+
+    val solarZenithStartMillis = dhuhrMillis - 10 * 60_000L
+    val beforeSunsetStartMillis = maghribMillis - 15 * 60_000L
+    val forbiddenWindows = listOf(
+      ForbiddenPrayerWindow(
+        period = ForbiddenPrayerPeriod.AFTER_SUNRISE,
+        startMillis = sunriseMillis,
+        endMillis = duhaMillis,
+        startFormatted = formatWallClock(sunriseMillis, adhanTimes.sunrise),
+        endFormatted = formatWallClock(duhaMillis, adhanTimes.sunrise),
+      ),
+      ForbiddenPrayerWindow(
+        period = ForbiddenPrayerPeriod.SOLAR_ZENITH,
+        startMillis = solarZenithStartMillis,
+        endMillis = dhuhrMillis,
+        startFormatted = formatWallClock(solarZenithStartMillis, adhanTimes.dhuhr),
+        endFormatted = formatWallClock(dhuhrMillis, adhanTimes.dhuhr),
+      ),
+      ForbiddenPrayerWindow(
+        period = ForbiddenPrayerPeriod.BEFORE_SUNSET,
+        startMillis = beforeSunsetStartMillis,
+        endMillis = maghribMillis,
+        startFormatted = formatWallClock(beforeSunsetStartMillis, adhanTimes.maghrib),
+        endFormatted = formatWallClock(maghribMillis, adhanTimes.maghrib),
+      ),
+    )
 
     return NightAndSunnahMilestones(
       imsakMillis = imsakMillis,
@@ -489,6 +519,7 @@ object PrayerTimesCalculator {
       midnightFormatted = formatWallClock(midnightMillis, midnightDate),
       lastThirdMillis = lastThirdMillis,
       lastThirdFormatted = formatWallClock(lastThirdMillis, lastThirdDate),
+      forbiddenWindows = forbiddenWindows,
     )
   }
 

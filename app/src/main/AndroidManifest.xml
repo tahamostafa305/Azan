@@ -203,6 +203,17 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".notifications.QuranRadioTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_foreground"
+            android:label="@string/widget_radio_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Receives two-way Wear OS commands (/taha/silence_azan, /taha/request_sync) -->
         <service
             android:name=".wear.TahaWearableListenerService"

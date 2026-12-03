@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.BookmarkAdded
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Repeat
@@ -77,9 +78,11 @@ fun HifzDueReviewCard(
   onDeleteEntry: (entryId: String) -> Unit,
   onStartQuickHifz: () -> Unit,
   modifier: Modifier = Modifier,
+  onOpenSurahFromMap: ((Int) -> Unit)? = null,
 ) {
   val isAr = language == AppLanguage.AR || language == AppLanguage.UR
   var showAllEntries by remember { mutableStateOf(false) }
+  var showVisualMap by remember { mutableStateOf(false) }
 
   Card(
     shape = RoundedCornerShape(18.dp),
@@ -267,7 +270,38 @@ fun HifzDueReviewCard(
           }
         }
       }
+
+      OutlinedButton(
+        onClick = { showVisualMap = true },
+        modifier = Modifier
+          .fillMaxWidth()
+          .minimumInteractiveComponentSize()
+          .testTag("hifz_open_visual_map_button"),
+      ) {
+        Icon(
+          imageVector = Icons.Default.GridView,
+          contentDescription = null,
+          modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+          text = if (isAr) "خريطة الحفظ (114 سورة)" else "Hifz Map (114 Surahs)",
+          maxLines = 1,
+        )
+      }
     }
+  }
+
+  if (showVisualMap) {
+    HifzVisualMapSheet(
+      entries = allEntries,
+      language = language,
+      onSelectSurah = { surahNumber ->
+        showVisualMap = false
+        onOpenSurahFromMap?.invoke(surahNumber)
+      },
+      onDismiss = { showVisualMap = false },
+    )
   }
 }
 

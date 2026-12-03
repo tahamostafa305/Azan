@@ -354,6 +354,7 @@ object QuranRadioPlayer {
     runCatching { QuranMediaPlaybackService.updateOrStartRadio(ctx, newState) }
     runCatching { QuranRadioWidgetProvider.requestUpdate(ctx) }
     runCatching { NoorAzanWidgetProvider.requestMainWidgetUpdate(ctx) }
+    runCatching { com.taha.azanquran.notifications.QuranRadioTileService.requestTileUpdate(ctx) }
   }
 
   fun selectAndPlayAdjacentStation(context: Context, delta: Int) {

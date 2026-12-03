@@ -362,6 +362,22 @@ enum class HighLatitudeRuleOption(val key: String) {
   }
 }
 
+enum class ForbiddenPrayerPeriod {
+  AFTER_SUNRISE,
+  SOLAR_ZENITH,
+  BEFORE_SUNSET,
+}
+
+data class ForbiddenPrayerWindow(
+  val period: ForbiddenPrayerPeriod,
+  val startMillis: Long,
+  val endMillis: Long,
+  val startFormatted: String,
+  val endFormatted: String,
+) {
+  fun isActiveAt(nowMillis: Long): Boolean = nowMillis in startMillis until endMillis
+}
+
 data class NightAndSunnahMilestones(
   val imsakMillis: Long,
   val imsakFormatted: String,
@@ -371,5 +387,9 @@ data class NightAndSunnahMilestones(
   val midnightFormatted: String,
   val lastThirdMillis: Long,
   val lastThirdFormatted: String,
-)
+  val forbiddenWindows: List<ForbiddenPrayerWindow> = emptyList(),
+) {
+  fun activeForbiddenWindow(nowMillis: Long): ForbiddenPrayerWindow? =
+    forbiddenWindows.firstOrNull { it.isActiveAt(nowMillis) }
+}
 

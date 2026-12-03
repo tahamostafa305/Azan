@@ -1,5 +1,13 @@
 # Changelog — Taha Azan & Quran
 
+## [3.2.0] — Ongoing Prayer Bar, Nafl Prohibited Times, Quran Radio QS Tile, Wear OS Ranged Complication & Hifz Mastery Map
+
+- **Upgraded Ongoing Prayer Countdown Notification**: Enhanced the persistent prayer notification with a compact 5-prayer daily overview and a direct **Qibla** quick action alongside live countdown updates.
+- **Prohibited Nafl Prayer Times & Last Third of Night**: Added calculation and display of the three prohibited voluntary (Nafl) prayer windows (post-Fajr/sunrise, solar zenith/istiwa, and pre-Maghrib/sunset) together with the blessed Last Third of the Night (Tahajjud) window.
+- **Quran Radio Android Quick Settings Tile**: Added a native Android Quick Settings Tile for one-tap Quran Radio playback control alongside the existing Mosque Silent Mode (DND) Quick Settings Tile.
+- **Wear OS `RANGED_VALUE` + Live Countdown Watch Face Complication**: Upgraded `NextPrayerComplicationService` to support `RANGED_VALUE` progress arcs (`0f..1f`) and battery-friendly live `TimeDifferenceComplicationText` countdowns across both `RANGED_VALUE` and `LONG_TEXT` complication slots.
+- **Visual 114-Surah / 30-Juz Hifz Mastery Map**: Added an interactive visual mastery grid covering all 114 Surahs and 30 Juz to track Quran memorization and review progress at a glance.
+
 ## [3.1.0] — Hifz Audio Loop, Smart Khatmah, Islamic Seasons, Offline Tafsir & Auto-Release
 
 - **Hifz Audio Loop & Pause**: Added verse/range repeat looping with configurable pause intervals for hands-free Quran memorization and review.
