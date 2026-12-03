@@ -341,6 +341,16 @@ internal fun NightMilestonesCard(
               )
             }
           }
+          Text(
+            text = if (isAr) {
+              "الأوقات تقريبية ومبنية على الشائع (الشروق، الزوال، الغروب). اسأل أهل العلم عن باقي الأوقات."
+            } else {
+              "Times are approximate and based on the commonly cited windows (sunrise, zenith, sunset). Consult scholars regarding other times."
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("dashboard_forbidden_times_note"),
+          )
         }
       }
     }

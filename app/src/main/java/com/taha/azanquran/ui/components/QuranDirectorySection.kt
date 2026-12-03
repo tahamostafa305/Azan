@@ -256,6 +256,7 @@ fun SurahDirectoryContent(
         onRecordReview = onRecordHifzReview,
         onDeleteEntry = onDeleteHifzEntry,
         onStartQuickHifz = onStartQuickHifz,
+        onOpenSurahFromMap = { surahNumber -> onOpenSurah(surahNumber, null) },
       )
     }
 
