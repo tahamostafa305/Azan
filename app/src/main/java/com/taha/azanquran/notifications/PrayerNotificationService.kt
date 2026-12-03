@@ -367,6 +367,13 @@ class DailyInspirationWorker(
         isTest = isTest,
         scheduledTriggerAtMillis = scheduledTriggerAtMillis,
       )
+      if (!isTest && liveSettings != null) {
+        PrayerNotificationService.dispatchSeasonalRemindersIfEnabled(
+          context = applicationContext,
+          settings = liveSettings,
+          nowMillis = System.currentTimeMillis(),
+        )
+      }
     }
     if (!isTest && liveSettings != null) {
       val rescheduleNow = PrayerNotificationService.rescheduleNowMillis(scheduledTriggerAtMillis)
@@ -1320,27 +1327,42 @@ object PrayerNotificationService {
     }
 
     if (!isTest) {
-      runCatching {
-        val tz = TimeZone.getTimeZone(settings.activeCity.timeZoneId)
-        val seasonalReminders = com.taha.azanquran.domain.prayer.SeasonalReminderEngine.evaluateForToday(
-          nowMillis = nowMillis,
-          timeZone = tz,
-          hijriDayAdjustment = settings.hijriDayAdjustment,
-        )
-        seasonalReminders.firstOrNull()?.let { seasonal ->
-          AzanNotificationHelper.showSeasonalReminderNotification(
-            context = context,
-            reminder = seasonal,
-            language = settings.language,
-          )
-        }
-      }
       schedulePeriodicSpiritualReminder(
         context = context,
         settings = settings,
         nowMillis = maxOf(nowMillis, expectedTriggerAtMillis + 1_000L),
         forceReset = true,
       )
+    }
+  }
+
+  fun dispatchSeasonalRemindersIfEnabled(
+    context: Context,
+    settings: UserAppSettings,
+    nowMillis: Long = System.currentTimeMillis(),
+  ) {
+    if (!settings.fridayKahfReminderEnabled && !settings.sunnahFastingReminderEnabled) return
+    runCatching {
+      val tz = TimeZone.getTimeZone(settings.activeCity.timeZoneId)
+      val seasonalReminders = com.taha.azanquran.domain.prayer.SeasonalReminderEngine.evaluateForToday(
+        nowMillis = nowMillis,
+        timeZone = tz,
+        hijriDayAdjustment = settings.hijriDayAdjustment,
+      ).filter { reminder ->
+        when (reminder.category) {
+          com.taha.azanquran.domain.prayer.SeasonalReminderCategory.FRIDAY_KAHF ->
+            settings.fridayKahfReminderEnabled
+          else ->
+            settings.sunnahFastingReminderEnabled
+        }
+      }
+      seasonalReminders.firstOrNull()?.let { seasonal ->
+        AzanNotificationHelper.showSeasonalReminderNotification(
+          context = context,
+          reminder = seasonal,
+          language = settings.language,
+        )
+      }
     }
   }
 
