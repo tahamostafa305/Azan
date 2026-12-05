@@ -113,4 +113,42 @@ class GitHubAppUpdateControllerTest {
 
     assertNull(GitHubAppUpdateController.parseReleaseJson(wearOnlyJson, "3.1.0"))
   }
+
+  @Test
+  fun formatReleaseNotes_stripsMarkdownAndHandlesEmptyBodyCleanly() {
+    val rawMarkdown = """
+      ## الجديد في التحديث
+      - **إضافة** وقت محدد لتذكير `الصلاة على النبي`
+      * خيار جديد: [تكبيرتان فقط](https://example.com)
+      ---
+      > إصلاح _المصحف_
+    """.trimIndent()
+
+    val formatted = GitHubAppUpdateController.formatReleaseNotes(rawMarkdown)
+    assertFalse("Should not contain heading hashes", formatted.contains("##"))
+    assertFalse("Should not contain bold markers", formatted.contains("**"))
+    assertFalse("Should not contain backticks", formatted.contains("`"))
+    assertFalse("Should not contain markdown link URL", formatted.contains("https://example.com"))
+    assertTrue("Should convert bullets to clean dot", formatted.contains("• إضافة وقت محدد لتذكير الصلاة على النبي"))
+    assertTrue("Should preserve link text", formatted.contains("• خيار جديد: تكبيرتان فقط"))
+    assertEquals("", GitHubAppUpdateController.formatReleaseNotes("   \n  "))
+    assertEquals("", GitHubAppUpdateController.formatReleaseNotes(null))
+
+    val emptyBodyJson = """
+      {
+        "tag_name": "v3.3.1",
+        "body": "",
+        "assets": [
+          {
+            "name": "app-release.apk",
+            "browser_download_url": "https://github.com/tahamostafa305/Azan/releases/download/v3.3.1/app-release.apk"
+          }
+        ]
+      }
+    """.trimIndent()
+    val parsedEmpty = GitHubAppUpdateController.parseReleaseJson(emptyBodyJson, "3.3.0")
+    assertNotNull(parsedEmpty)
+    assertEquals("3.3.1", parsedEmpty?.versionName)
+    assertEquals("", parsedEmpty?.releaseNotes)
+  }
 }

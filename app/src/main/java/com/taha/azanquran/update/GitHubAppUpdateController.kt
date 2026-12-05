@@ -78,6 +78,58 @@ class GitHubAppUpdateController(context: Context) {
       return false
     }
 
+    internal fun formatReleaseNotes(rawBody: String?): String {
+      if (rawBody.isNullOrBlank()) return ""
+      val normalized = rawBody.replace("\r\n", "\n").replace('\r', '\n')
+      val cleanedLines = mutableListOf<String>()
+      var inCodeFence = false
+      for (rawLine in normalized.lines()) {
+        val trimmed = rawLine.trim()
+        if (trimmed.startsWith("```")) {
+          inCodeFence = !inCodeFence
+          continue
+        }
+        if (trimmed.isEmpty()) {
+          if (cleanedLines.isNotEmpty() && cleanedLines.last().isNotEmpty()) {
+            cleanedLines.add("")
+          }
+          continue
+        }
+        // Drop pure horizontal rules like --- or ***
+        if (!inCodeFence && Regex("^[-*_]{3,}$").matches(trimmed)) {
+          continue
+        }
+        var line = trimmed
+        // Strip blockquote markers & heading hashes
+        line = line.replace(Regex("^>+\\s*"), "")
+        line = line.replace(Regex("^#{1,6}\\s+"), "")
+        // Convert markdown images ![alt](url) and links [label](url) to plain text
+        line = line.replace(Regex("!\\[([^\\]]*)\\]\\([^)]*\\)"), "$1")
+        line = line.replace(Regex("\\[([^\\]]+)\\]\\([^)]*\\)"), "$1")
+        // Strip inline emphasis/code/strikethrough symbols
+        line = line.replace(Regex("`+"), "")
+        line = line.replace(Regex("\\*\\*([^*]+)\\*\\*"), "$1")
+        line = line.replace(Regex("__([^_]+)__"), "$1")
+        line = line.replace(Regex("~~([^~]+)~~"), "$1")
+        line = line.replace(Regex("(?<=\\s|^)\\*([^*]+)\\*(?=\\s|$|[.,،؛:])"), "$1")
+        line = line.replace("**", "").replace("__", "").replace("~~", "")
+        // Convert markdown list markers (- / * / +) into clean bullet prefix
+        val bulletMatch = Regex("^[-*+•]\\s+(.+)$").matchEntire(line)
+        line = if (bulletMatch != null) {
+          "• ${bulletMatch.groupValues[1].trim()}"
+        } else {
+          line.trim()
+        }
+        if (line.isNotEmpty()) {
+          cleanedLines.add(line)
+        }
+      }
+      while (cleanedLines.isNotEmpty() && cleanedLines.last().isEmpty()) {
+        cleanedLines.removeAt(cleanedLines.lastIndex)
+      }
+      return cleanedLines.joinToString("\n").trim()
+    }
+
     internal fun parseReleaseJson(
       jsonText: String,
       currentVersionName: String,
@@ -85,7 +137,8 @@ class GitHubAppUpdateController(context: Context) {
       val json = JSONObject(jsonText)
       val tagName = json.optString("tag_name", "").removePrefix("v").removePrefix("V").trim()
       if (tagName.isBlank()) return null
-      val body = json.optString("body", "").ifBlank { "تحديث جديد متاح للتطبيق" }
+      val rawBody = if (json.isNull("body")) "" else json.optString("body", "")
+      val body = formatReleaseNotes(rawBody)
       val assets = json.optJSONArray("assets") ?: return null
 
       var apkUrl: String? = null
@@ -166,7 +219,7 @@ class GitHubAppUpdateController(context: Context) {
     if (destFile.exists()) runCatching { destFile.delete() }
 
     val request = DownloadManager.Request(Uri.parse(release.apkDownloadUrl)).apply {
-      setTitle("تحديث تطبيق طه (${release.versionName})")
+      setTitle("تحديث طه أذان (${release.versionName})")
       setDescription("جارٍ تحميل التحديث الجديد...")
       setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
       setDestinationInExternalFilesDir(appContext, Environment.DIRECTORY_DOWNLOADS, fileName)

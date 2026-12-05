@@ -1,4 +1,4 @@
-# Taha Azan & Quran (طه أذان وقرآن) — v3.3.0
+# Taha Azan & Quran (طه أذان وقرآن) — v3.3.1
 
 An offline-first, ad-free Islamic companion for **Android (API 24–36)**, **Wear OS (API 30–36)**, and **Android Auto**, built with **Kotlin**, **Jetpack Compose (Material 3)**, **Room**, **DataStore**, **Media3**, and **Firebase**.
 

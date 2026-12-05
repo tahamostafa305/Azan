@@ -568,29 +568,11 @@ fun AzanAppRoot(
 
       if (settingsLoaded && appSettings.onboardingCompleted) {
         availableGitHubRelease?.let { release ->
-          val isAr = appSettings.language.isRtl
-          AlertDialog(
-            onDismissRequest = onDismissGitHubRelease,
-            title = {
-              Text(
-                if (isAr) {
-                  "تحديث جديد متاح (v${release.versionName})"
-                } else {
-                  "New Update Available (v${release.versionName})"
-                }
-              )
-            },
-            text = { Text(release.releaseNotes) },
-            confirmButton = {
-              TextButton(onClick = { onInstallGitHubRelease(release) }) {
-                Text(if (isAr) "تحديث الآن" else "Update Now")
-              }
-            },
-            dismissButton = {
-              TextButton(onClick = onDismissGitHubRelease) {
-                Text(if (isAr) "لاحقاً" else "Later")
-              }
-            },
+          com.taha.azanquran.ui.components.WhatsNewUpdateDialog(
+            release = release,
+            isRtl = appSettings.language.isRtl,
+            onUpdateNow = { onInstallGitHubRelease(release) },
+            onDismiss = onDismissGitHubRelease,
           )
         }
       }

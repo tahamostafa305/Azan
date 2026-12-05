@@ -1,5 +1,9 @@
 # Changelog — Taha Azan & Quran
 
+## [3.3.1] — In-App Updater "What's New" (الجديد في التحديث) Dialog
+
+- **In-App Updater "What's New" Dialog**: Displays a scrollable Arabic/English "الجديد في التحديث" dialog before downloading/installing any newer GitHub Release, stripping Markdown syntax into clean bullet points (and gracefully showing only the version when release notes are empty).
+
 ## [3.3.0] — Salawat Active Window & Sleep DND, Full Adhan vs. Two Takbeers & Mushaf Gesture Polish
 
 - **Salawat Active Time Window, Sleep DND & Dedicated Volume**: Added configurable active daytime hours, sleep Do Not Disturb quiet hours, and a dedicated Salawat reminder volume slider so periodic Salawat reminders never disturb rest.
