@@ -510,11 +510,13 @@ class ResponsiveAndMushafUiTest {
 
     // Tap page to hide overlay controls
     composeRule.onNodeWithTag("mushaf_fs_page_1").performClick()
+    composeRule.mainClock.advanceTimeBy(500)
     composeRule.waitForIdle()
     composeRule.onNodeWithTag("mushaf_fs_top_bar").assertDoesNotExist()
 
     // Tap again to restore overlay controls
     composeRule.onNodeWithTag("mushaf_fs_page_1").performClick()
+    composeRule.mainClock.advanceTimeBy(500)
     composeRule.waitForIdle()
     composeRule.onNodeWithTag("mushaf_fs_top_bar").assertIsDisplayed()
 
