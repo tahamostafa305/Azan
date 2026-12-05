@@ -160,6 +160,9 @@ fun SettingsScreen(
   onPeriodicReminderIntervalChange: (Int) -> Unit,
   onPeriodicReminderReciterChange: (QuranReciter) -> Unit,
   onTestPeriodicReminder: () -> Unit,
+  onPeriodicReminderWindowChange: (Int, Int) -> Unit = { _, _ -> },
+  onPeriodicReminderSleepDndChange: (Boolean, Int, Int) -> Unit = { _, _, _ -> },
+  onPeriodicReminderVolumeChange: (Int) -> Unit = {},
   onOpenOptimizationGuide: () -> Unit,
   onOpenAboutAndPrivacy: () -> Unit,
   onNotifyStatus: (String) -> Unit,
@@ -821,6 +824,15 @@ fun SettingsScreen(
               onIntervalMinutesChange = onPeriodicReminderIntervalChange,
               onReciterChange = onPeriodicReminderReciterChange,
               onTestNow = onTestPeriodicReminder,
+              activeStartMinutes = settings.periodicReminderStartMinutes,
+              activeEndMinutes = settings.periodicReminderEndMinutes,
+              sleepDndEnabled = settings.periodicReminderSleepDndEnabled,
+              sleepStartMinutes = settings.periodicReminderSleepStartMinutes,
+              sleepEndMinutes = settings.periodicReminderSleepEndMinutes,
+              volumePercent = settings.periodicReminderVolumePercent,
+              onSelectActiveWindow = onPeriodicReminderWindowChange,
+              onUpdateSleepDnd = onPeriodicReminderSleepDndChange,
+              onVolumeChange = onPeriodicReminderVolumeChange,
             )
 
             SettingsSwitchRow(

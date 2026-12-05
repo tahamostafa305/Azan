@@ -245,3 +245,97 @@ object PeriodicReminderCatalog {
     }
   }
 }
+
+object PeriodicReminderScheduleWindow {
+  const val DEFAULT_ACTIVE_START_MINUTES: Int = 8 * 60
+  const val DEFAULT_ACTIVE_END_MINUTES: Int = 22 * 60
+  const val DEFAULT_SLEEP_START_MINUTES: Int = 23 * 60
+  const val DEFAULT_SLEEP_END_MINUTES: Int = 6 * 60
+  const val DEFAULT_VOLUME_PERCENT: Int = 80
+
+  private const val MINUTES_PER_DAY: Int = 24 * 60
+  private const val FALLBACK_DELAY_MILLIS: Long = 60L * 60_000L
+
+  fun formatMinutesOfDay(minutesOfDay: Int, isArabic: Boolean): String {
+    val normalized = Math.floorMod(minutesOfDay, MINUTES_PER_DAY)
+    val hour = normalized / 60
+    val minute = normalized % 60
+    return String.format(java.util.Locale.US, "%02d:%02d", hour, minute)
+  }
+
+  fun isMinuteInRange(minuteOfDay: Int, startMinute: Int, endMinute: Int): Boolean {
+    val minute = Math.floorMod(minuteOfDay, MINUTES_PER_DAY)
+    val start = Math.floorMod(startMinute, MINUTES_PER_DAY)
+    val end = Math.floorMod(endMinute, MINUTES_PER_DAY)
+    if (start == end) return true
+    return if (start < end) {
+      minute in start until end
+    } else {
+      minute >= start || minute < end
+    }
+  }
+
+  fun isAllowedAt(
+    minuteOfDay: Int,
+    activeStartMinute: Int,
+    activeEndMinute: Int,
+    sleepDndEnabled: Boolean,
+    sleepStartMinute: Int,
+    sleepEndMinute: Int,
+  ): Boolean {
+    val inActive = isMinuteInRange(minuteOfDay, activeStartMinute, activeEndMinute)
+    if (!inActive) return false
+    if (sleepDndEnabled && isMinuteInRange(minuteOfDay, sleepStartMinute, sleepEndMinute)) {
+      return false
+    }
+    return true
+  }
+
+  fun nextAllowedEpochMillis(
+    candidateMillis: Long,
+    timeZone: java.util.TimeZone,
+    activeStartMinute: Int,
+    activeEndMinute: Int,
+    sleepDndEnabled: Boolean,
+    sleepStartMinute: Int,
+    sleepEndMinute: Int,
+  ): Long {
+    val cal = java.util.Calendar.getInstance(timeZone).apply {
+      timeInMillis = candidateMillis
+    }
+    val initialMinute = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+    if (
+      isAllowedAt(
+        minuteOfDay = initialMinute,
+        activeStartMinute = activeStartMinute,
+        activeEndMinute = activeEndMinute,
+        sleepDndEnabled = sleepDndEnabled,
+        sleepStartMinute = sleepStartMinute,
+        sleepEndMinute = sleepEndMinute,
+      )
+    ) {
+      return candidateMillis
+    }
+
+    cal.set(java.util.Calendar.SECOND, 0)
+    cal.set(java.util.Calendar.MILLISECOND, 0)
+    for (step in 1..MINUTES_PER_DAY) {
+      cal.add(java.util.Calendar.MINUTE, 1)
+      val minuteOfDay = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+      if (
+        isAllowedAt(
+          minuteOfDay = minuteOfDay,
+          activeStartMinute = activeStartMinute,
+          activeEndMinute = activeEndMinute,
+          sleepDndEnabled = sleepDndEnabled,
+          sleepStartMinute = sleepStartMinute,
+          sleepEndMinute = sleepEndMinute,
+        )
+      ) {
+        return cal.timeInMillis
+      }
+    }
+
+    return candidateMillis + FALLBACK_DELAY_MILLIS
+  }
+}

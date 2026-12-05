@@ -244,6 +244,24 @@ fun FullScreenMushafScreen(
   var revealedWordCountsByAyahKey by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
   var showVoiceCoach by remember { mutableStateOf(false) }
   var voiceMatchedAyahKeys by remember(pagerState.currentPage) { mutableStateOf<Set<String>>(emptySet()) }
+  val mushafHintPrefs = remember(context) {
+    context.getSharedPreferences("taha_mushaf_hints", Context.MODE_PRIVATE)
+  }
+  var showTafsirLongPressHint by remember(mushafHintPrefs) {
+    mutableStateOf(!mushafHintPrefs.getBoolean("tafsir_long_press_hint_seen", false))
+  }
+  val dismissTafsirHint: () -> Unit = {
+    if (showTafsirLongPressHint) {
+      showTafsirLongPressHint = false
+      mushafHintPrefs.edit().putBoolean("tafsir_long_press_hint_seen", true).apply()
+    }
+  }
+
+  LaunchedEffect(selectedTafsirTarget) {
+    if (selectedTafsirTarget != null) {
+      dismissTafsirHint()
+    }
+  }
 
   LaunchedEffect(currentPage) {
     val targetIdx = (currentPage - 1).coerceIn(0, BundledQuranStore.TOTAL_MUSHAF_PAGES - 1)
@@ -581,6 +599,69 @@ fun FullScreenMushafScreen(
         )
       }
 
+      AnimatedVisibility(
+        visible = showTafsirLongPressHint,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 10.dp, vertical = 4.dp)
+          .testTag("mushaf_tafsir_long_press_hint"),
+      ) {
+        Surface(
+          shape = RoundedCornerShape(14.dp),
+          color = barSurface,
+          tonalElevation = 2.dp,
+          border = BorderStroke(1.dp, goldAccent.copy(alpha = 0.4f)),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Row(
+              modifier = Modifier.weight(1f),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                contentDescription = null,
+                tint = emeraldAccent,
+                modifier = Modifier.size(16.dp),
+              )
+              Text(
+                text = if (language == AppLanguage.AR || language == AppLanguage.UR) {
+                  "اضغط مطوّلاً على أي آية للتفسير • اسحب أو اضغط الحواف لتقليب الصفحات"
+                } else {
+                  "Long-press any Ayah for Tafsir • Swipe or tap edges to turn pages"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = inkColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+            IconButton(
+              onClick = dismissTafsirHint,
+              modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .testTag("mushaf_tafsir_hint_dismiss"),
+            ) {
+              Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = strings.closeLabel,
+                tint = inkColor.copy(alpha = 0.72f),
+                modifier = Modifier.size(18.dp),
+              )
+            }
+          }
+        }
+      }
+
       // Authentic RTL Mushaf Page Flipper
       Box(
         modifier = Modifier
@@ -676,6 +757,12 @@ fun FullScreenMushafScreen(
                   onSelectAyah = { surahMeta, ayah ->
                     localHighlightedAyah = surahMeta.number to ayah.numberInSurah
                     selectedTafsirTarget = surahMeta to ayah
+                  },
+                  onTurnPage = { delta ->
+                    val next = (pagerState.currentPage + delta).coerceIn(0, BundledQuranStore.TOTAL_MUSHAF_PAGES - 1)
+                    if (next != pagerState.currentPage) {
+                      scope.launch { pagerState.animateScrollToPage(next) }
+                    }
                   },
                 )
               } else {

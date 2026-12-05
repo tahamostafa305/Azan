@@ -1,5 +1,6 @@
 package com.taha.azanquran.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 
 import com.taha.azanquran.audio.QuranPlaybackState
 import com.taha.azanquran.data.local.UserAppSettings
@@ -539,5 +541,57 @@ class ResponsiveAndMushafUiTest {
 
     composeRule.onNodeWithTag("mushaf_fs_close_button").performClick()
     assertTrue(closed)
+  }
+
+  @Test
+  fun fullScreenMushafScreen_showsFirstTimeTafsirHint_dismissesAndTapDoesNotOpenTafsir() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val prefs = context.getSharedPreferences("taha_mushaf_hints", Context.MODE_PRIVATE)
+    prefs.edit().clear().commit()
+
+    composeRule.setContent {
+      NoorAzanTheme {
+        FullScreenMushafScreen(
+          currentPage = 1,
+          surahs = QuranCatalog.allSurahsMeta,
+          bookmarks = emptyList(),
+          arabicFontSizeSp = 28f,
+          isParchmentPaper = true,
+          selectedReciter = com.taha.azanquran.domain.model.QuranReciter.ALAFASY,
+          playbackState = QuranPlaybackState(),
+          onPageChanged = {},
+          onSelectSurahForPage = {},
+          onSelectJuzForPage = {},
+          onToggleBookmarkForPage = {},
+          onTogglePaperTheme = {},
+          onAdjustFontSize = {},
+          onPlayPage = {},
+          onTogglePlayPause = {},
+          onClose = {},
+        )
+      }
+    }
+
+    composeRule.waitForIdle()
+    composeRule.waitUntil(timeoutMillis = 5_000L) {
+      runCatching {
+        composeRule.onNodeWithTag("mushaf_fs_page_1").assertIsDisplayed()
+        true
+      }.getOrDefault(false)
+    }
+
+    // First-time Tafsir long-press hint banner renders
+    composeRule.onNodeWithTag("mushaf_tafsir_long_press_hint").assertIsDisplayed()
+
+    // Regular tap on the Mushaf page must NOT open the Tafsir sheet
+    composeRule.onNodeWithTag("mushaf_fs_page_1").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithTag("mushaf_tafsir_sheet").assertDoesNotExist()
+
+    // Dismissing the hint hides it and persists the seen flag
+    composeRule.onNodeWithTag("mushaf_tafsir_hint_dismiss").assertIsDisplayed().performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithTag("mushaf_tafsir_long_press_hint").assertDoesNotExist()
+    assertTrue(prefs.getBoolean("tafsir_long_press_hint_seen", false))
   }
 }

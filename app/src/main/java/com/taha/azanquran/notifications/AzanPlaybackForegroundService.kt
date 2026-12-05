@@ -57,6 +57,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private var faceDownSamples: Int = 0
   private val handler = Handler(Looper.getMainLooper())
   private var fadeRunnable: Runnable? = null
+  private var fadeOutRunnable: Runnable? = null
   private var activePrayerDisplay: String = ""
   private var activeFormattedTime: String = ""
   private var wearAlertActive: Boolean = false
@@ -329,10 +330,12 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
         }
       val player = MediaPlayer()
       mediaPlayer = player
+      val effectiveFadeIn = fadeInEnabled && sound != AdhanSound.TWO_TAKBEERS
+      val startVol = if (effectiveFadeIn) initialVol else maxVol
       afd.use { d ->
         player.setAudioAttributes(alarmAudioAttributes())
         player.setDataSource(d.fileDescriptor, d.startOffset, d.length)
-        player.setVolume(initialVol, initialVol)
+        player.setVolume(startVol, startVol)
         player.setOnCompletionListener { stopPlaybackAndSelf() }
         player.setOnErrorListener { _, _, _ ->
           stopPlaybackAndSelf()
@@ -341,9 +344,10 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
         player.prepare()
       }
       if (mediaPlayer === player) {
-        player.setVolume(initialVol, initialVol)
+        player.setVolume(startVol, startVol)
         player.start()
-        if (fadeInEnabled) scheduleFadeIn(player, maxVol)
+        if (effectiveFadeIn) scheduleFadeIn(player, maxVol)
+        if (sound == AdhanSound.TWO_TAKBEERS) scheduleShortFadeOut(player, maxVol)
       }
     }.onFailure { err ->
       AppCrashReporter.recordNonFatal(applicationContext, "AzanForegroundPlayback", err)
@@ -369,9 +373,37 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     handler.postDelayed(runnable, 800L)
   }
 
+  private fun scheduleShortFadeOut(player: MediaPlayer, maxVol: Float) {
+    fadeOutRunnable?.let { handler.removeCallbacks(it) }
+    fadeOutRunnable = null
+    val durationMs = runCatching { player.duration }.getOrDefault(0)
+    if (durationMs <= 800) return
+    val fadeWindowMs = 600L
+    val fadeSteps = 6
+    val stepDelayMs = fadeWindowMs / fadeSteps
+    val startDelayMs = (durationMs - fadeWindowMs).coerceAtLeast(0L)
+    var step = 1
+    val runnable = object : Runnable {
+      override fun run() {
+        if (mediaPlayer !== player) return
+        val factor = ((fadeSteps - step).toFloat() / fadeSteps.toFloat()).coerceIn(0f, 1f)
+        val vol = (maxVol * factor).coerceIn(0f, 1f)
+        runCatching { player.setVolume(vol, vol) }
+        if (step < fadeSteps) {
+          step += 1
+          handler.postDelayed(this, stepDelayMs)
+        }
+      }
+    }
+    fadeOutRunnable = runnable
+    handler.postDelayed(runnable, startDelayMs)
+  }
+
   private fun cancelFade() {
     fadeRunnable?.let { handler.removeCallbacks(it) }
     fadeRunnable = null
+    fadeOutRunnable?.let { handler.removeCallbacks(it) }
+    fadeOutRunnable = null
   }
 
   private fun alarmAudioAttributes(): AudioAttributes =

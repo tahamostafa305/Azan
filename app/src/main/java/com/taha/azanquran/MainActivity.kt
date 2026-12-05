@@ -370,6 +370,12 @@ class MainActivity : ComponentActivity() {
       settings.periodicReminderMode,
       settings.periodicReminderIntervalMinutes,
       settings.periodicReminderReciter,
+      settings.periodicReminderStartMinutes,
+      settings.periodicReminderEndMinutes,
+      settings.periodicReminderSleepDndEnabled,
+      settings.periodicReminderSleepStartMinutes,
+      settings.periodicReminderSleepEndMinutes,
+      settings.periodicReminderVolumePercent,
       settings.smartwatchMirrorEnabled,
       settings.smartwatchForceAllWatches,
     )
@@ -1397,6 +1403,13 @@ private fun AzanMainScaffold(
                 onPeriodicReminderIntervalChange = { prayerViewModel.setPeriodicReminderIntervalMinutes(it) },
                 onPeriodicReminderReciterChange = { prayerViewModel.setPeriodicReminderReciter(it) },
                 onTestPeriodicReminder = { prayerViewModel.testPeriodicSpiritualReminder() },
+                onPeriodicReminderWindowChange = { start, end ->
+                  prayerViewModel.setPeriodicReminderWindow(start, end)
+                },
+                onPeriodicReminderSleepDndChange = { enabled, start, end ->
+                  prayerViewModel.setPeriodicReminderSleepDnd(enabled, start, end)
+                },
+                onPeriodicReminderVolumeChange = { prayerViewModel.setPeriodicReminderVolumePercent(it) },
                 onOpenOptimizationGuide = {
                   navController.navigate(Routes.OPTIMIZATION_GUIDE) { launchSingleTop = true }
                 },

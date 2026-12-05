@@ -1163,6 +1163,7 @@ object PrayerNotificationService {
 
     val intervalMinutes = com.taha.azanquran.domain.dhikr.PeriodicReminderCatalog
       .sanitizeIntervalMinutes(settings.periodicReminderIntervalMinutes)
+    val tz = TimeZone.getTimeZone(settings.activeCity.timeZoneId)
 
     val existingNextTrigger = prefs.getLong(KEY_NEXT_PERIODIC_TRIGGER_MILLIS, 0L)
     val previousInterval = prefs.getInt(KEY_LAST_PERIODIC_INTERVAL_MIN, -1)
@@ -1176,21 +1177,44 @@ object PrayerNotificationService {
       // Trigger is currently due or in-flight; avoid overwriting activeExpected or re-arming a past alarm.
       return
     }
-    val maxValidHorizonMillis = intervalMinutes * MINUTE_MILLIS + 60_000L
+    val rawTriggerAtMillis = nowMillis + intervalMinutes * MINUTE_MILLIS
+    val snappedTriggerAt = com.taha.azanquran.domain.dhikr.PeriodicReminderScheduleWindow
+      .nextAllowedEpochMillis(
+        candidateMillis = rawTriggerAtMillis,
+        timeZone = tz,
+        activeStartMinute = settings.periodicReminderStartMinutes,
+        activeEndMinute = settings.periodicReminderEndMinutes,
+        sleepDndEnabled = settings.periodicReminderSleepDndEnabled,
+        sleepStartMinute = settings.periodicReminderSleepStartMinutes,
+        sleepEndMinute = settings.periodicReminderSleepEndMinutes,
+      )
+    val existingAllowed = if (existingNextTrigger > nowMillis) {
+      val existingCal = Calendar.getInstance(tz).apply { timeInMillis = existingNextTrigger }
+      val existingMinuteOfDay = existingCal.get(Calendar.HOUR_OF_DAY) * 60 + existingCal.get(Calendar.MINUTE)
+      com.taha.azanquran.domain.dhikr.PeriodicReminderScheduleWindow.isAllowedAt(
+        minuteOfDay = existingMinuteOfDay,
+        activeStartMinute = settings.periodicReminderStartMinutes,
+        activeEndMinute = settings.periodicReminderEndMinutes,
+        sleepDndEnabled = settings.periodicReminderSleepDndEnabled,
+        sleepStartMinute = settings.periodicReminderSleepStartMinutes,
+        sleepEndMinute = settings.periodicReminderSleepEndMinutes,
+      )
+    } else {
+      false
+    }
     val triggerAt = if (
       !forceReset &&
       previousInterval == intervalMinutes &&
-      existingNextTrigger > nowMillis &&
-      existingNextTrigger - nowMillis <= maxValidHorizonMillis
+      existingAllowed &&
+      existingNextTrigger <= snappedTriggerAt + 60_000L
     ) {
       existingNextTrigger
     } else {
-      val computed = nowMillis + intervalMinutes * MINUTE_MILLIS
       prefs.edit()
-        .putLong(KEY_NEXT_PERIODIC_TRIGGER_MILLIS, computed)
+        .putLong(KEY_NEXT_PERIODIC_TRIGGER_MILLIS, snappedTriggerAt)
         .putInt(KEY_LAST_PERIODIC_INTERVAL_MIN, intervalMinutes)
         .apply()
-      computed
+      snappedTriggerAt
     }
 
     if (workManager != null) {
@@ -1247,6 +1271,26 @@ object PrayerNotificationService {
     if (!isTest && !settings.periodicReminderEnabled) return
 
     if (!isTest) {
+      val tz = TimeZone.getTimeZone(settings.activeCity.timeZoneId)
+      val nowCal = Calendar.getInstance(tz).apply { timeInMillis = nowMillis }
+      val nowMinuteOfDay = nowCal.get(Calendar.HOUR_OF_DAY) * 60 + nowCal.get(Calendar.MINUTE)
+      val allowedNow = com.taha.azanquran.domain.dhikr.PeriodicReminderScheduleWindow.isAllowedAt(
+        minuteOfDay = nowMinuteOfDay,
+        activeStartMinute = settings.periodicReminderStartMinutes,
+        activeEndMinute = settings.periodicReminderEndMinutes,
+        sleepDndEnabled = settings.periodicReminderSleepDndEnabled,
+        sleepStartMinute = settings.periodicReminderSleepStartMinutes,
+        sleepEndMinute = settings.periodicReminderSleepEndMinutes,
+      )
+      if (!allowedNow) {
+        schedulePeriodicSpiritualReminder(
+          context = context,
+          settings = settings,
+          nowMillis = nowMillis,
+          forceReset = true,
+        )
+        return
+      }
       val prefs = context.applicationContext.getSharedPreferences(PREFS_PERIODIC_GUARD, Context.MODE_PRIVATE)
       val intervalMinutes = com.taha.azanquran.domain.dhikr.PeriodicReminderCatalog
         .sanitizeIntervalMinutes(settings.periodicReminderIntervalMinutes)
@@ -1316,6 +1360,7 @@ object PrayerNotificationService {
         language = settings.language,
         localAudioFile = localAudio,
         playAudio = true,
+        volumePercent = settings.periodicReminderVolumePercent,
       )
     } else {
       AzanNotificationHelper.showPeriodicSalawatNotification(
@@ -1323,6 +1368,7 @@ object PrayerNotificationService {
         language = settings.language,
         cursor = cursor,
         forcePlayAudio = isTest,
+        volumePercent = settings.periodicReminderVolumePercent,
       )
     }
 

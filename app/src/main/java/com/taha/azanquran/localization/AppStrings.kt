@@ -57,6 +57,7 @@ data class AppStrings(
   val soundCairo: String,
   val soundFajrSpecial: String,
   val soundSoftTakbir: String,
+  val soundTwoTakbeers: String = "Two Takbeers Only",
   val previewSound: String,
   val stopSound: String,
   val prayerVoicesTitle: String,
@@ -216,6 +217,7 @@ data class AppStrings(
     AdhanSound.CAIRO -> soundCairo
     AdhanSound.FAJR_SPECIAL -> soundFajrSpecial
     AdhanSound.SOFT_TAKBIR -> soundSoftTakbir
+    AdhanSound.TWO_TAKBEERS -> soundTwoTakbeers
   }
 
   fun soundMetaLabel(sound: AdhanSound): String {
@@ -238,6 +240,7 @@ data class AppStrings(
         AdhanSound.CAIRO -> "مصر • مقام الصبا الأصيل"
         AdhanSound.FAJR_SPECIAL -> "الحرم المكي • أذان الفجر"
         AdhanSound.SOFT_TAKBIR -> "تنبيه لطيف • تكبير هادئ"
+        AdhanSound.TWO_TAKBEERS -> "تكبيرتان قصيرتان • الله أكبر، الله أكبر"
       }
       isUrdu -> when (sound) {
         AdhanSound.MAKKAH -> "مسجد الحرام • مقام حجاز"
@@ -255,6 +258,7 @@ data class AppStrings(
         AdhanSound.CAIRO -> "قاہرہ • مقام صبا"
         AdhanSound.FAJR_SPECIAL -> "حرم مکی • اذان فجر"
         AdhanSound.SOFT_TAKBIR -> "ہلکی تکبیر"
+        AdhanSound.TWO_TAKBEERS -> "دو تکبیریں • اللہ اکبر، اللہ اکبر"
       }
       else -> when (sound) {
         AdhanSound.MAKKAH -> "Masjid al-Haram • Maqam Hijaz"
@@ -272,6 +276,7 @@ data class AppStrings(
         AdhanSound.CAIRO -> "Cairo • Classic Maqam Saba"
         AdhanSound.FAJR_SPECIAL -> "Masjid al-Haram • Fajr Adhan"
         AdhanSound.SOFT_TAKBIR -> "Gentle Takbir Chime"
+        AdhanSound.TWO_TAKBEERS -> "Short Call • Two Takbeers Only"
       }
     }
   }
@@ -481,8 +486,8 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     customizeAlert = "Customize Azan Alert",
     alertEnabled = "Enable Prayer Alert",
     alertModeLabel = "Alert Mode",
-    modeFullAdhan = "Full Azan Tone",
-    modeSoftChime = "Soft Chime",
+    modeFullAdhan = "Full Adhan",
+    modeSoftChime = "Two Takbeers Only",
     modeVibrate = "Vibrate Only",
     modeSilent = "Silent Notification",
     adhanSoundLabel = "Notification Sound",
@@ -501,6 +506,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundCairo = "Sheikh Muhammad Rifaat (Cairo)",
     soundFajrSpecial = "Fajr Adhan (Al-Haram Al-Maki)",
     soundSoftTakbir = "Soft Takbir Chime",
+    soundTwoTakbeers = "Two Takbeers Only",
     previewSound = "Preview Tone",
     stopSound = "Stop",
     prayerVoicesTitle = "Muadhin & Prayer Voices",
@@ -659,8 +665,8 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     customizeAlert = "تخصيص تنبيه الأذان",
     alertEnabled = "تفعيل التنبيه",
     alertModeLabel = "وضع التنبيه",
-    modeFullAdhan = "نغمة الأذان الكاملة",
-    modeSoftChime = "رنين هادئ",
+    modeFullAdhan = "الأذان كامل",
+    modeSoftChime = "تكبيرتان فقط",
     modeVibrate = "اهتزاز فقط",
     modeSilent = "إشعار صامت",
     adhanSoundLabel = "صوت التنبيه",
@@ -679,6 +685,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundCairo = "الشيخ محمد رفعت (القاهرة)",
     soundFajrSpecial = "أذان الفجر (الحرم المكي)",
     soundSoftTakbir = "تكبيرة هادئة",
+    soundTwoTakbeers = "تكبيرتان فقط",
     previewSound = "معاينة الصوت",
     stopSound = "إيقاف",
     prayerVoicesTitle = "أصوات المؤذنين والصلوات",
@@ -837,8 +844,8 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     customizeAlert = "Ezan Bildirimini Özelleştir",
     alertEnabled = "Bildirim Etkin",
     alertModeLabel = "Bildirim Modu",
-    modeFullAdhan = "Tam Ezan Sesi",
-    modeSoftChime = "Hafif Zil",
+    modeFullAdhan = "Tam Ezan",
+    modeSoftChime = "Sadece İki Tekbir",
     modeVibrate = "Sadece Titreşim",
     modeSilent = "Sessiz Bildirim",
     adhanSoundLabel = "Bildirim Sesi",
@@ -857,6 +864,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundCairo = "Şeyh Muhammed Rıfat (Kahire)",
     soundFajrSpecial = "Sabah Ezanı (Mescid-i Haram)",
     soundSoftTakbir = "Hafif Tekbir Sesi",
+    soundTwoTakbeers = "Sadece İki Tekbir",
     previewSound = "Sesi Dinle",
     stopSound = "Durdur",
     prayerVoicesTitle = "Müezzin ve Ezan Sesleri",
@@ -1015,8 +1023,8 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     customizeAlert = "Atur Peringatan Adzan",
     alertEnabled = "Aktifkan Peringatan",
     alertModeLabel = "Mode Peringatan",
-    modeFullAdhan = "Suara Adzan Penuh",
-    modeSoftChime = "Nada Lembut",
+    modeFullAdhan = "Adzan Penuh",
+    modeSoftChime = "Dua Takbir Saja",
     modeVibrate = "Getar Saja",
     modeSilent = "Notifikasi Senyap",
     adhanSoundLabel = "Suara Notifikasi",
@@ -1035,6 +1043,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundCairo = "Syekh Muhammad Rifaat (Kairo)",
     soundFajrSpecial = "Adzan Subuh (Masjidil Haram)",
     soundSoftTakbir = "Takbir Lembut",
+    soundTwoTakbeers = "Dua Takbir Saja",
     previewSound = "Putar Contoh",
     stopSound = "Hentikan",
     prayerVoicesTitle = "Suara Muadzin & Adzan",
@@ -1193,8 +1202,8 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     customizeAlert = "Personnaliser l'alerte Azan",
     alertEnabled = "Activer l'alerte",
     alertModeLabel = "Mode d'alerte",
-    modeFullAdhan = "Appel Azan complet",
-    modeSoftChime = "Carillon doux",
+    modeFullAdhan = "Adhan complet",
+    modeSoftChime = "Deux Takbirs seulement",
     modeVibrate = "Vibreur uniquement",
     modeSilent = "Notification silencieuse",
     adhanSoundLabel = "Son de notification",
@@ -1213,6 +1222,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundCairo = "Cheikh Muhammad Rifaat (Le Caire)",
     soundFajrSpecial = "Adhan du Fajr (La Mecque)",
     soundSoftTakbir = "Takbir doux",
+    soundTwoTakbeers = "Deux Takbirs seulement",
     previewSound = "Écouter",
     stopSound = "Arrêter",
     prayerVoicesTitle = "Voix du Muezzin & Azan",
@@ -1372,7 +1382,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     alertEnabled = "الرم فعال کریں",
     alertModeLabel = "الرم کا انداز",
     modeFullAdhan = "مکمل اذان",
-    modeSoftChime = "ہلکی گھنٹی",
+    modeSoftChime = "صرف دو تکبیریں",
     modeVibrate = "صرف وائبریشن",
     modeSilent = "خاموش اطلاع",
     adhanSoundLabel = "اذان کی آواز",
@@ -1391,6 +1401,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundCairo = "شیخ محمد رفعت (قاہرہ)",
     soundFajrSpecial = "اذان فجر (حرم مکی)",
     soundSoftTakbir = "ہلکی تکبیر",
+    soundTwoTakbeers = "صرف دو تکبیریں",
     previewSound = "آواز سنیں",
     stopSound = "روکیں",
     prayerVoicesTitle = "مؤذن اور اذان کی آوازیں",
@@ -1549,8 +1560,8 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     customizeAlert = "Ubah Suai Peringatan Azan",
     alertEnabled = "Aktifkan Peringatan",
     alertModeLabel = "Mod Peringatan",
-    modeFullAdhan = "Nada Azan Penuh",
-    modeSoftChime = "Nada Lembut",
+    modeFullAdhan = "Azan Penuh",
+    modeSoftChime = "Dua Takbir Sahaja",
     modeVibrate = "Getaran Sahaja",
     modeSilent = "Notifikasi Senyap",
     adhanSoundLabel = "Bunyi Notifikasi",
@@ -1569,6 +1580,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundCairo = "Syeikh Muhammad Rifaat (Kaherah)",
     soundFajrSpecial = "Azan Subuh (Masjidil Haram)",
     soundSoftTakbir = "Takbir Lembut",
+    soundTwoTakbeers = "Dua Takbir Sahaja",
     previewSound = "Dengar Contoh",
     stopSound = "Henti",
     prayerVoicesTitle = "Suara Muazin & Azan",
@@ -1728,7 +1740,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     alertEnabled = "অ্যালার্ট সক্রিয় করুন",
     alertModeLabel = "অ্যালার্ট মোড",
     modeFullAdhan = "সম্পূর্ণ আজান",
-    modeSoftChime = "হালকা ঘণ্টি",
+    modeSoftChime = "শুধুমাত্র দুই তাকবীর",
     modeVibrate = "শুধু ভাইব্রেশন",
     modeSilent = "নীরব নোটিফিকেশন",
     adhanSoundLabel = "নোটিফিকেশন ধ্বনি",
@@ -1747,6 +1759,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundCairo = "শাইখ মুহাম্মাদ রিফআত (কায়রো)",
     soundFajrSpecial = "ফজর আজান (মসজিদুল হারাম)",
     soundSoftTakbir = "হালকা তাকবীর",
+    soundTwoTakbeers = "শুধুমাত্র দুই তাকবীর",
     previewSound = "শুনুন",
     stopSound = "থামান",
     prayerVoicesTitle = "মুয়াজ্জিন ও আজানের কণ্ঠ",
@@ -1905,8 +1918,8 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     customizeAlert = "Azan-Alarm anpassen",
     alertEnabled = "Gebetsalarm aktivieren",
     alertModeLabel = "Alarmmodus",
-    modeFullAdhan = "Voller Azan-Ruf",
-    modeSoftChime = "Sanfter Klang",
+    modeFullAdhan = "Voller Adhan",
+    modeSoftChime = "Nur zwei Takbire",
     modeVibrate = "Nur Vibration",
     modeSilent = "Lautlose Benachrichtigung",
     adhanSoundLabel = "Alarmton",
@@ -1925,6 +1938,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundCairo = "Scheich Muhammad Rifaat (Kairo)",
     soundFajrSpecial = "Fajr-Azan (Mekka)",
     soundSoftTakbir = "Sanftes Takbir",
+    soundTwoTakbeers = "Nur zwei Takbire",
     previewSound = "Vorschau",
     stopSound = "Stopp",
     prayerVoicesTitle = "Muezzin & Gebetsstimmen",
@@ -2083,8 +2097,8 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     customizeAlert = "Personalizar Alerta Azan",
     alertEnabled = "Activar Alerta",
     alertModeLabel = "Modo de Alerta",
-    modeFullAdhan = "Llamada Azan Completa",
-    modeSoftChime = "Timbre Suave",
+    modeFullAdhan = "Adhan completo",
+    modeSoftChime = "Solo dos Takbires",
     modeVibrate = "Solo Vibración",
     modeSilent = "Notificación Silenciosa",
     adhanSoundLabel = "Sonido de Notificación",
@@ -2103,6 +2117,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundCairo = "Sheij Muhammad Rifaat (El Cairo)",
     soundFajrSpecial = "Azan del Fajr (La Meca)",
     soundSoftTakbir = "Takbir Suave",
+    soundTwoTakbeers = "Solo dos Takbires",
     previewSound = "Escuchar",
     stopSound = "Detener",
     prayerVoicesTitle = "Voces de Muecín y Azan",

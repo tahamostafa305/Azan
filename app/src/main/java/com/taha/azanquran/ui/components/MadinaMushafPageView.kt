@@ -10,11 +10,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,7 +77,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
-import kotlinx.coroutines.withTimeoutOrNull
 
 private sealed interface MadinaPageLoadState {
   data object Loading : MadinaPageLoadState
@@ -173,6 +170,7 @@ internal fun MadinaMushafPageView(
   playbackState: QuranPlaybackState = QuranPlaybackState(),
   highlightedSearchAyah: Pair<Int, Int>? = null,
   onSelectAyah: ((QuranSurahMeta, QuranAyah) -> Unit)? = null,
+  onTurnPage: ((Int) -> Unit)? = null,
 ) {
   val context = LocalContext.current
   val strings = LocalAppStrings.current
@@ -311,19 +309,36 @@ internal fun MadinaMushafPageView(
                   Modifier
                 }
               )
-              .pointerInput(pageNumber, onTapPage, pageBounds, onSelectAyah) {
-                var lastTapTimeMs = 0L
-                var lastTapOffset = Offset.Zero
-                awaitEachGesture {
-                  val down = awaitFirstDown(requireUnconsumed = false)
-                  val upOrTimeout = withTimeoutOrNull(420L) {
-                    waitForUpOrCancellation()
-                  }
-                  if (upOrTimeout == null) {
-                    // Long-press on an Ayah directly on the Madina Mushaf page
+              .pointerInput(pageNumber, onTapPage, onTurnPage, pageBounds, onSelectAyah) {
+                detectTapGestures(
+                  onTap = { offset ->
+                    val width = viewportSize.width.toFloat()
+                    if (targetScale > 1.05f) {
+                      onTapPage()
+                    } else if (onTurnPage != null && width > 0f && offset.x < width * 0.16f) {
+                      // RTL next page on left edge tap
+                      onTurnPage(+1)
+                    } else if (onTurnPage != null && width > 0f && offset.x > width * 0.84f) {
+                      // RTL previous page on right edge tap
+                      onTurnPage(-1)
+                    } else {
+                      onTapPage()
+                    }
+                  },
+                  onDoubleTap = {
+                    if (targetScale > 1.1f) {
+                      targetScale = 1f
+                      panOffset = Offset.Zero
+                    } else {
+                      targetScale = 1.75f
+                      panOffset = Offset.Zero
+                    }
+                  },
+                  onLongPress = { offset ->
+                    // Deliberate long-press on an Ayah directly on the Madina Mushaf page
                     if (onSelectAyah != null && pageBounds.isNotEmpty() && viewportSize.width > 0 && viewportSize.height > 0) {
                       val norm = mapTouchToNormalizedBitmapPoint(
-                        touchOffset = down.position,
+                        touchOffset = offset,
                         viewportWidth = viewportSize.width.toFloat(),
                         viewportHeight = viewportSize.height.toFloat(),
                         bitmapWidth = state.bitmap.width.toFloat(),
@@ -347,36 +362,8 @@ internal fun MadinaMushafPageView(
                         }
                       }
                     }
-                    // Consume until release so long-press doesn't also toggle controls
-                    waitForUpOrCancellation()
-                    return@awaitEachGesture
-                  }
-
-                  val moveDx = upOrTimeout.position.x - down.position.x
-                  val moveDy = upOrTimeout.position.y - down.position.y
-                  if (moveDx * moveDx + moveDy * moveDy > 900f) return@awaitEachGesture
-
-                  val nowMs = upOrTimeout.uptimeMillis
-                  val dt = nowMs - lastTapTimeMs
-                  val distSq = (upOrTimeout.position.x - lastTapOffset.x) * (upOrTimeout.position.x - lastTapOffset.x) +
-                    (upOrTimeout.position.y - lastTapOffset.y) * (upOrTimeout.position.y - lastTapOffset.y)
-                  if (lastTapTimeMs > 0L && dt in 1L..250L && distSq <= 14_400f) {
-                    // Double-tap toggles zoom and reverts the first tap's bar toggle
-                    lastTapTimeMs = 0L
-                    onTapPage()
-                    if (targetScale > 1.1f) {
-                      targetScale = 1f
-                      panOffset = Offset.Zero
-                    } else {
-                      targetScale = 1.75f
-                      panOffset = Offset.Zero
-                    }
-                  } else {
-                    lastTapTimeMs = nowMs
-                    lastTapOffset = upOrTimeout.position
-                    onTapPage()
-                  }
-                }
+                  },
+                )
               },
             contentAlignment = Alignment.Center,
           ) {

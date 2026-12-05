@@ -1,5 +1,6 @@
 package com.taha.azanquran.ui.components
 
+import android.app.TimePickerDialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,24 +16,29 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.taha.azanquran.domain.dhikr.PeriodicReminderCatalog
 import com.taha.azanquran.domain.dhikr.PeriodicReminderMode
+import com.taha.azanquran.domain.dhikr.PeriodicReminderScheduleWindow
+import kotlin.math.roundToInt
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.QuranReciter
 import com.taha.azanquran.notifications.AzanNotificationHelper
@@ -61,6 +69,15 @@ fun PeriodicReminderSettingsCard(
   onIntervalMinutesChange: (Int) -> Unit,
   onReciterChange: (QuranReciter) -> Unit,
   onTestNow: () -> Unit,
+  activeStartMinutes: Int = PeriodicReminderScheduleWindow.DEFAULT_ACTIVE_START_MINUTES,
+  activeEndMinutes: Int = PeriodicReminderScheduleWindow.DEFAULT_ACTIVE_END_MINUTES,
+  sleepDndEnabled: Boolean = false,
+  sleepStartMinutes: Int = PeriodicReminderScheduleWindow.DEFAULT_SLEEP_START_MINUTES,
+  sleepEndMinutes: Int = PeriodicReminderScheduleWindow.DEFAULT_SLEEP_END_MINUTES,
+  volumePercent: Int = PeriodicReminderScheduleWindow.DEFAULT_VOLUME_PERCENT,
+  onSelectActiveWindow: ((Int, Int) -> Unit)? = null,
+  onUpdateSleepDnd: ((Boolean, Int, Int) -> Unit)? = null,
+  onVolumeChange: ((Int) -> Unit)? = null,
 ) {
   val context = LocalContext.current
   val isAr = language == AppLanguage.AR || language == AppLanguage.UR
@@ -260,6 +277,196 @@ fun PeriodicReminderSettingsCard(
           }
 
           Spacer(Modifier.height(2.dp))
+          HorizontalDivider()
+
+          // 3b. Active Time Window
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Default.Schedule,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.size(16.dp),
+            )
+            Text(
+              text = if (isAr) "الوقت النشط" else "Active window",
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.primary,
+            )
+          }
+
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            val fromTimeText = PeriodicReminderScheduleWindow.formatMinutesOfDay(activeStartMinutes, isAr)
+            val toTimeText = PeriodicReminderScheduleWindow.formatMinutesOfDay(activeEndMinutes, isAr)
+            FilterChip(
+              selected = true,
+              onClick = {
+                TimePickerDialog(
+                  context,
+                  { _, hourOfDay, minute ->
+                    onSelectActiveWindow?.invoke(hourOfDay * 60 + minute, activeEndMinutes)
+                  },
+                  (activeStartMinutes / 60).coerceIn(0, 23),
+                  (activeStartMinutes % 60).coerceIn(0, 59),
+                  true,
+                ).show()
+              },
+              label = {
+                Text(if (isAr) "من $fromTimeText" else "From $fromTimeText")
+              },
+              modifier = Modifier.testTag("periodic_window_from_btn"),
+            )
+            FilterChip(
+              selected = true,
+              onClick = {
+                TimePickerDialog(
+                  context,
+                  { _, hourOfDay, minute ->
+                    onSelectActiveWindow?.invoke(activeStartMinutes, hourOfDay * 60 + minute)
+                  },
+                  (activeEndMinutes / 60).coerceIn(0, 23),
+                  (activeEndMinutes % 60).coerceIn(0, 59),
+                  true,
+                ).show()
+              },
+              label = {
+                Text(if (isAr) "إلى $toTimeText" else "To $toTimeText")
+              },
+              modifier = Modifier.testTag("periodic_window_to_btn"),
+            )
+          }
+
+          // 3c. Sleep Do Not Disturb
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Row(
+              modifier = Modifier.weight(1f),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(
+                imageVector = Icons.Default.Bedtime,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp),
+              )
+              Text(
+                text = if (isAr) "عدم الإزعاج وقت النوم" else "Do not disturb during sleep",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+            }
+            Spacer(Modifier.width(8.dp))
+            Switch(
+              checked = sleepDndEnabled,
+              onCheckedChange = { next ->
+                onUpdateSleepDnd?.invoke(next, sleepStartMinutes, sleepEndMinutes)
+              },
+              modifier = Modifier.testTag("periodic_sleep_dnd_switch"),
+            )
+          }
+
+          if (sleepDndEnabled) {
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              val sleepStartText = PeriodicReminderScheduleWindow.formatMinutesOfDay(sleepStartMinutes, isAr)
+              val sleepEndText = PeriodicReminderScheduleWindow.formatMinutesOfDay(sleepEndMinutes, isAr)
+              FilterChip(
+                selected = true,
+                onClick = {
+                  TimePickerDialog(
+                    context,
+                    { _, hourOfDay, minute ->
+                      onUpdateSleepDnd?.invoke(true, hourOfDay * 60 + minute, sleepEndMinutes)
+                    },
+                    (sleepStartMinutes / 60).coerceIn(0, 23),
+                    (sleepStartMinutes % 60).coerceIn(0, 59),
+                    true,
+                  ).show()
+                },
+                label = {
+                  Text(if (isAr) "بداية النوم $sleepStartText" else "Sleep start $sleepStartText")
+                },
+                modifier = Modifier.testTag("periodic_sleep_start_btn"),
+              )
+              FilterChip(
+                selected = true,
+                onClick = {
+                  TimePickerDialog(
+                    context,
+                    { _, hourOfDay, minute ->
+                      onUpdateSleepDnd?.invoke(true, sleepStartMinutes, hourOfDay * 60 + minute)
+                    },
+                    (sleepEndMinutes / 60).coerceIn(0, 23),
+                    (sleepEndMinutes % 60).coerceIn(0, 59),
+                    true,
+                  ).show()
+                },
+                label = {
+                  Text(if (isAr) "نهاية النوم $sleepEndText" else "Sleep end $sleepEndText")
+                },
+                modifier = Modifier.testTag("periodic_sleep_end_btn"),
+              )
+            }
+          }
+
+          // 3d. Dedicated Reminder Volume Slider (0–100%, independent from Azan volume)
+          var sliderVolumePercent by remember(volumePercent) {
+            mutableIntStateOf(volumePercent.coerceIn(0, 100))
+          }
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(
+                imageVector = Icons.Default.VolumeUp,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp),
+              )
+              Text(
+                text = if (isAr) "مستوى صوت التذكير" else "Reminder Volume",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+              )
+            }
+            Text(
+              text = "${sliderVolumePercent}%",
+              style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+          }
+          Slider(
+            value = sliderVolumePercent / 100f,
+            onValueChange = { fraction ->
+              val nextPercent = (fraction * 100f).roundToInt().coerceIn(0, 100)
+              if (nextPercent != sliderVolumePercent) {
+                sliderVolumePercent = nextPercent
+                onVolumeChange?.invoke(nextPercent)
+              }
+            },
+            valueRange = 0f..1f,
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("periodic_volume_slider"),
+          )
+
+          Spacer(Modifier.height(2.dp))
 
           // 4. Preview Voice + Test Notification Actions
           Row(
@@ -285,6 +492,7 @@ fun PeriodicReminderSettingsCard(
                     AzanNotificationHelper.playSalawatHumanVoice(
                       context = context,
                       isUserPreview = true,
+                      volumePercent = sliderVolumePercent,
                     ) {
                       isPreviewPlaying = false
                     }

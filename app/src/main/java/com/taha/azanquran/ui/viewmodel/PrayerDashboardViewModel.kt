@@ -658,6 +658,30 @@ class PrayerDashboardViewModel(
     }
   }
 
+  fun setPeriodicReminderWindow(startMinutes: Int, endMinutes: Int) {
+    viewModelScope.launch {
+      settingsRepository.setPeriodicReminderWindow(startMinutes, endMinutes)
+      val updated = settingsRepository.settingsFlow.first()
+      PrayerNotificationService.schedulePeriodicSpiritualReminder(appContext, updated, forceReset = true)
+    }
+  }
+
+  fun setPeriodicReminderSleepDnd(enabled: Boolean, startMinutes: Int, endMinutes: Int) {
+    viewModelScope.launch {
+      settingsRepository.setPeriodicReminderSleepDnd(enabled, startMinutes, endMinutes)
+      val updated = settingsRepository.settingsFlow.first()
+      PrayerNotificationService.schedulePeriodicSpiritualReminder(appContext, updated, forceReset = true)
+    }
+  }
+
+  fun setPeriodicReminderVolumePercent(volumePercent: Int) {
+    viewModelScope.launch {
+      settingsRepository.setPeriodicReminderVolumePercent(volumePercent)
+      val updated = settingsRepository.settingsFlow.first()
+      PrayerNotificationService.schedulePeriodicSpiritualReminder(appContext, updated, forceReset = true)
+    }
+  }
+
   fun testPeriodicSpiritualReminder() {
     viewModelScope.launch(Dispatchers.IO) {
       PrayerNotificationService.dispatchPeriodicSpiritualReminderNow(

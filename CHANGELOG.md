@@ -1,5 +1,11 @@
 # Changelog — Taha Azan & Quran
 
+## [3.3.0] — Salawat Active Window & Sleep DND, Full Adhan vs. Two Takbeers & Mushaf Gesture Polish
+
+- **Salawat Active Time Window, Sleep DND & Dedicated Volume**: Added configurable active daytime hours, sleep Do Not Disturb quiet hours, and a dedicated Salawat reminder volume slider so periodic Salawat reminders never disturb rest.
+- **Full Adhan vs. Two Takbeers Mode**: Added a per-prayer / global Adhan playback mode letting users choose between the full Adhan or a concise Two Takbeers alert using a cleanly trimmed Makkah Takbeer audio clip.
+- **Mushaf Swipe/Edge-Tap Fix & Deliberate Long-Press Tafsir**: Replaced the timeout-based gesture handler in `MadinaMushafPageView` with `detectTapGestures` so swiping pages never falsely opens Tafsir, added RTL left/right edge-tap page turning (when unzoomed), kept double-tap zoom and center-tap bar toggle clean, and added a dismissible first-time Tafsir long-press hint banner.
+
 ## [3.2.0] — Ongoing Prayer Bar, Nafl Prohibited Times, Quran Radio QS Tile, Wear OS Ranged Complication & Hifz Mastery Map
 
 - **Upgraded Ongoing Prayer Countdown Notification**: Enhanced the persistent prayer notification with a compact 5-prayer daily overview and a direct **Qibla** quick action alongside live countdown updates.

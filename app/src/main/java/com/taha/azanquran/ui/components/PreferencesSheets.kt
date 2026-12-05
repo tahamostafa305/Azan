@@ -120,6 +120,7 @@ fun PrayerAlertCustomizationSheet(
   var volumePercent by remember(initialConfig) { mutableIntStateOf(initialConfig.volumePercent.coerceIn(0, 100)) }
   var customSoundUri by remember(initialConfig) { mutableStateOf(initialConfig.customSoundUri) }
   var isPlayingPreview by remember { mutableStateOf(false) }
+  var isPlayingTwoTakbeersPreview by remember { mutableStateOf(false) }
 
   val customPrayerAudioLauncher = rememberLauncherForActivityResult(
     ActivityResultContracts.OpenDocument()
@@ -174,7 +175,14 @@ fun PrayerAlertCustomizationSheet(
         AlertMode.entries.forEach { mode ->
           FilterChip(
             selected = alertMode == mode,
-            onClick = { alertMode = mode },
+            onClick = {
+              if (alertMode != mode) {
+                AzanNotificationHelper.stopPreview()
+                isPlayingPreview = false
+                isPlayingTwoTakbeersPreview = false
+              }
+              alertMode = mode
+            },
             label = { Text(strings.alertModeLabel(mode)) },
             modifier = Modifier.testTag("alert_mode_${mode.key.lowercase()}"),
           )
@@ -228,7 +236,7 @@ fun PrayerAlertCustomizationSheet(
           onValueChange = { raw ->
             val updated = raw.roundToInt().coerceIn(0, 100)
             volumePercent = updated
-            if (isPlayingPreview) {
+            if (isPlayingPreview || isPlayingTwoTakbeersPreview) {
               AzanNotificationHelper.updatePreviewVolume(updated)
             }
           },
@@ -246,7 +254,7 @@ fun PrayerAlertCustomizationSheet(
               selected = volumePercent == preset,
               onClick = {
                 volumePercent = preset
-                if (isPlayingPreview) {
+                if (isPlayingPreview || isPlayingTwoTakbeersPreview) {
                   AzanNotificationHelper.updatePreviewVolume(preset)
                 }
               },
@@ -256,120 +264,185 @@ fun PrayerAlertCustomizationSheet(
           }
         }
 
-        Spacer(Modifier.height(14.dp))
-        Text(strings.adhanSoundLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(6.dp))
-        AdhanSound.entries.forEach { option ->
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .clickable { sound = option }
-              .padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+        if (alertMode == AlertMode.SOFT_CHIME) {
+          Spacer(Modifier.height(14.dp))
+          Card(
+            colors = CardDefaults.cardColors(
+              containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+            ),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
           ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-              RadioButton(selected = sound == option, onClick = { sound = option })
-              Spacer(Modifier.width(6.dp))
-              Column {
-                Text(strings.soundLabel(option), style = MaterialTheme.typography.bodyLarge)
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Column(modifier = Modifier.weight(1f)) {
                 Text(
-                  text = strings.soundMetaLabel(option),
+                  text = strings.modeSoftChime,
+                  style = MaterialTheme.typography.titleSmall,
+                  fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                  text = strings.soundMetaLabel(AdhanSound.TWO_TAKBEERS),
                   style = MaterialTheme.typography.labelSmall,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
               }
-            }
-            IconButton(
-              onClick = {
-                if (isPlayingPreview && sound == option) {
-                  AzanNotificationHelper.stopPreview()
-                  isPlayingPreview = false
-                } else {
-                  sound = option
-                  isPlayingPreview = true
-                  AzanNotificationHelper.previewSound(
-                    context = context,
-                    sound = option,
-                    volumePercent = volumePercent,
-                  ) {
+              Spacer(Modifier.width(8.dp))
+              FilledTonalButton(
+                onClick = {
+                  if (isPlayingTwoTakbeersPreview) {
+                    AzanNotificationHelper.stopPreview()
+                    isPlayingTwoTakbeersPreview = false
+                  } else {
                     isPlayingPreview = false
+                    isPlayingTwoTakbeersPreview = true
+                    AzanNotificationHelper.previewSound(
+                      context = context,
+                      sound = AdhanSound.TWO_TAKBEERS,
+                      volumePercent = volumePercent,
+                    ) {
+                      isPlayingTwoTakbeersPreview = false
+                    }
                   }
-                }
-              },
-              modifier = Modifier.testTag("preview_sound_${option.key.lowercase()}"),
-            ) {
-              Icon(
-                imageVector = if (isPlayingPreview && sound == option) Icons.Default.Stop else Icons.Default.PlayArrow,
-                contentDescription = if (isPlayingPreview && sound == option) strings.stopSound else strings.previewSound,
-                tint = MaterialTheme.colorScheme.secondary,
-              )
+                },
+                modifier = Modifier.testTag("preview_two_takbeers_button"),
+              ) {
+                Icon(
+                  imageVector = if (isPlayingTwoTakbeersPreview) Icons.Default.Stop else Icons.Default.PlayArrow,
+                  contentDescription = null,
+                  modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                  text = if (isPlayingTwoTakbeersPreview) strings.stopSound else strings.previewSound,
+                  maxLines = 1,
+                )
+              }
             }
           }
-        }
+        } else {
+          Spacer(Modifier.height(14.dp))
+          Text(strings.adhanSoundLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+          Spacer(Modifier.height(6.dp))
+          AdhanSound.entries.forEach { option ->
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .clickable { sound = option }
+                .padding(vertical = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                RadioButton(selected = sound == option, onClick = { sound = option })
+                Spacer(Modifier.width(6.dp))
+                Column {
+                  Text(strings.soundLabel(option), style = MaterialTheme.typography.bodyLarge)
+                  Text(
+                    text = strings.soundMetaLabel(option),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+              }
+              IconButton(
+                onClick = {
+                  if (isPlayingPreview && sound == option) {
+                    AzanNotificationHelper.stopPreview()
+                    isPlayingPreview = false
+                  } else {
+                    sound = option
+                    isPlayingTwoTakbeersPreview = false
+                    isPlayingPreview = true
+                    AzanNotificationHelper.previewSound(
+                      context = context,
+                      sound = option,
+                      volumePercent = volumePercent,
+                    ) {
+                      isPlayingPreview = false
+                    }
+                  }
+                },
+                modifier = Modifier.testTag("preview_sound_${option.key.lowercase()}"),
+              ) {
+                Icon(
+                  imageVector = if (isPlayingPreview && sound == option) Icons.Default.Stop else Icons.Default.PlayArrow,
+                  contentDescription = if (isPlayingPreview && sound == option) strings.stopSound else strings.previewSound,
+                  tint = MaterialTheme.colorScheme.secondary,
+                )
+              }
+            }
+          }
 
-        Spacer(Modifier.height(10.dp))
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          FilledTonalButton(
-            onClick = { customPrayerAudioLauncher.launch(arrayOf("audio/*")) },
-            modifier = Modifier
-              .weight(1f)
-              .minimumInteractiveComponentSize()
-              .testTag("prayer_pick_custom_sound_button"),
+          Spacer(Modifier.height(10.dp))
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
           ) {
-            Icon(Icons.Default.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(
-              text = if (!customSoundUri.isNullOrBlank()) {
-                if (isArSheet) "تغيير الصوت المخصص لهذه الصلاة" else "Change Custom Audio"
-              } else {
-                if (isArSheet) "اختيار ملف صوتي مخصص لهذه الصلاة" else "Pick Custom Audio File"
-              },
-              maxLines = 1,
-            )
-          }
-          if (!customSoundUri.isNullOrBlank()) {
-            IconButton(
-              onClick = {
-                val uriStr = customSoundUri ?: return@IconButton
-                if (isPlayingPreview) {
-                  AzanNotificationHelper.stopPreview()
-                  isPlayingPreview = false
-                } else {
-                  isPlayingPreview = true
-                  AzanNotificationHelper.previewCustomUri(
-                    context = context,
-                    uriString = uriStr,
-                    volumePercent = volumePercent,
-                  ) {
-                    isPlayingPreview = false
-                  }
-                }
-              },
-              modifier = Modifier.testTag("prayer_preview_custom_sound_button"),
+            FilledTonalButton(
+              onClick = { customPrayerAudioLauncher.launch(arrayOf("audio/*")) },
+              modifier = Modifier
+                .weight(1f)
+                .minimumInteractiveComponentSize()
+                .testTag("prayer_pick_custom_sound_button"),
             ) {
-              Icon(
-                imageVector = if (isPlayingPreview) Icons.Default.Stop else Icons.Default.PlayArrow,
-                contentDescription = if (isArSheet) "معاينة الصوت المخصص" else "Preview custom audio",
-                tint = MaterialTheme.colorScheme.secondary,
+              Icon(Icons.Default.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(Modifier.width(6.dp))
+              Text(
+                text = if (!customSoundUri.isNullOrBlank()) {
+                  if (isArSheet) "تغيير الصوت المخصص لهذه الصلاة" else "Change Custom Audio"
+                } else {
+                  if (isArSheet) "اختيار ملف صوتي مخصص لهذه الصلاة" else "Pick Custom Audio File"
+                },
+                maxLines = 1,
               )
             }
-            IconButton(
-              onClick = {
-                AzanNotificationHelper.stopPreview()
-                isPlayingPreview = false
-                customSoundUri = null
-              },
-              modifier = Modifier.testTag("prayer_clear_custom_sound_button"),
-            ) {
-              Icon(
-                imageVector = Icons.Default.DeleteOutline,
-                contentDescription = if (isArSheet) "إزالة الصوت المخصص" else "Clear custom audio",
-              )
+            if (!customSoundUri.isNullOrBlank()) {
+              IconButton(
+                onClick = {
+                  val uriStr = customSoundUri ?: return@IconButton
+                  if (isPlayingPreview) {
+                    AzanNotificationHelper.stopPreview()
+                    isPlayingPreview = false
+                  } else {
+                    isPlayingTwoTakbeersPreview = false
+                    isPlayingPreview = true
+                    AzanNotificationHelper.previewCustomUri(
+                      context = context,
+                      uriString = uriStr,
+                      volumePercent = volumePercent,
+                    ) {
+                      isPlayingPreview = false
+                    }
+                  }
+                },
+                modifier = Modifier.testTag("prayer_preview_custom_sound_button"),
+              ) {
+                Icon(
+                  imageVector = if (isPlayingPreview) Icons.Default.Stop else Icons.Default.PlayArrow,
+                  contentDescription = if (isArSheet) "معاينة الصوت المخصص" else "Preview custom audio",
+                  tint = MaterialTheme.colorScheme.secondary,
+                )
+              }
+              IconButton(
+                onClick = {
+                  AzanNotificationHelper.stopPreview()
+                  isPlayingPreview = false
+                  customSoundUri = null
+                },
+                modifier = Modifier.testTag("prayer_clear_custom_sound_button"),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.DeleteOutline,
+                  contentDescription = if (isArSheet) "إزالة الصوت المخصص" else "Clear custom audio",
+                )
+              }
             }
           }
         }

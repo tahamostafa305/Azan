@@ -156,11 +156,20 @@ class QuranRepositoryTest {
       val resId = context.resources.getIdentifier(sound.rawResName, "raw", context.packageName)
       assertNotEquals("Missing raw resource for ${sound.rawResName}", 0, resId)
       val bytes = context.resources.openRawResource(resId).use { it.readBytes() }
-      if (sound != AdhanSound.SOFT_TAKBIR) {
-        assertTrue(
-          "Expected real Adhan MP3 (>100KB) for ${sound.rawResName}, was ${bytes.size} bytes",
-          bytes.size > 100_000,
-        )
+      when (sound) {
+        AdhanSound.SOFT_TAKBIR -> Unit
+        AdhanSound.TWO_TAKBEERS -> {
+          assertTrue(
+            "Expected real trimmed Two-Takbeers MP3 (>10KB) for ${sound.rawResName}, was ${bytes.size} bytes",
+            bytes.size > 10_000,
+          )
+        }
+        else -> {
+          assertTrue(
+            "Expected real Adhan MP3 (>100KB) for ${sound.rawResName}, was ${bytes.size} bytes",
+            bytes.size > 100_000,
+          )
+        }
       }
       AppLanguage.entries.forEach { lang ->
         val strings = stringsFor(lang)

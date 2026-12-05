@@ -431,7 +431,10 @@ class NotificationTimingAuditTest {
     repo.setPeriodicReminderEnabled(true)
     repo.setPeriodicReminderIntervalMinutes(30)
 
-    val start = System.currentTimeMillis()
+    val start = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(cairo.timeZoneId)).apply {
+      set(2026, java.util.Calendar.NOVEMBER, 15, 14, 0, 0)
+      set(java.util.Calendar.MILLISECOND, 0)
+    }.timeInMillis
     PrayerNotificationService.schedulePeriodicSpiritualReminder(context, settings, nowMillis = start)
     val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     val scheduledTrigger = Shadows.shadowOf(am).scheduledAlarms
@@ -593,7 +596,10 @@ class NotificationTimingAuditTest {
       periodicReminderMode = PeriodicReminderMode.SALAWAT,
       periodicReminderIntervalMinutes = 30,
     )
-    val baseNow = System.currentTimeMillis()
+    val baseNow = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(cairo.timeZoneId)).apply {
+      set(2026, java.util.Calendar.NOVEMBER, 15, 14, 0, 0)
+      set(java.util.Calendar.MILLISECOND, 0)
+    }.timeInMillis
     PrayerNotificationService.schedulePeriodicSpiritualReminder(context, settings, nowMillis = baseNow)
 
     val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager

@@ -87,11 +87,14 @@ object AzanNotificationHelper {
   internal const val NOTIFICATION_DEDUP_WINDOW_MILLIS = 15L * 60_000L
 
   @Volatile private var previewPlayer: MediaPlayer? = null
+  @Volatile private var previewFadeOutRunnable: Runnable? = null
+  @Volatile private var previewBaseVolume: Float = 1f
   @Volatile private var humanVoiceAlertPlayer: MediaPlayer? = null
   @Volatile private var periodicAudioPlayer: MediaPlayer? = null
   private val previewLock = Any()
   private val wakeLockLock = Any()
   private var azanWakeLock: PowerManager.WakeLock? = null
+  private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
 
   fun buildPrayerDedupKey(
     prayerName: String,
@@ -218,12 +221,22 @@ object AzanNotificationHelper {
     AdhanSound.entries.forEach { sound ->
       val channelId = channelIdFor(AlertMode.FULL_ADHAN, sound)
       val rawUri = soundUri(context, sound)
+      val channelName = if (sound == AdhanSound.TWO_TAKBEERS) {
+        "تكبيرتان فقط / Two Takbeers Only"
+      } else {
+        "Taha Alerts (${sound.key})"
+      }
+      val channelDesc = if (sound == AdhanSound.TWO_TAKBEERS) {
+        "Short prayer time alert playing two Takbeers only"
+      } else {
+        "Taha prayer time notifications with ${sound.key} tone"
+      }
       val ch = NotificationChannel(
         channelId,
-        "Taha Alerts (${sound.key})",
+        channelName,
         NotificationManager.IMPORTANCE_HIGH,
       ).apply {
-        description = "Taha prayer time notifications with ${sound.key} tone"
+        description = channelDesc
         setSound(rawUri, audioAttrs)
         enableVibration(true)
       }
@@ -454,11 +467,12 @@ object AzanNotificationHelper {
     AdhanSound.CAIRO -> R.raw.azan_cairo
     AdhanSound.FAJR_SPECIAL -> R.raw.azan_fajr
     AdhanSound.SOFT_TAKBIR -> R.raw.soft_takbir
+    AdhanSound.TWO_TAKBEERS -> R.raw.azan_two_takbeers
   }
 
   fun channelIdFor(mode: AlertMode, sound: AdhanSound): String = when (mode) {
     AlertMode.FULL_ADHAN -> "$CHANNEL_PREFIX${sound.key.lowercase()}"
-    AlertMode.SOFT_CHIME -> "${CHANNEL_PREFIX}soft_takbir"
+    AlertMode.SOFT_CHIME -> "${CHANNEL_PREFIX}two_takbeers"
     AlertMode.VIBRATE_ONLY -> CHANNEL_VIBRATE
     AlertMode.SILENT -> CHANNEL_SILENT
   }
@@ -553,6 +567,7 @@ object AzanNotificationHelper {
     val appBrand = stringsFor(language).appName
     val isArabic = language == AppLanguage.AR || language == AppLanguage.UR
     val clampedVol = volumePercent.coerceIn(0, 100)
+    val effectiveSound = if (mode == AlertMode.SOFT_CHIME) AdhanSound.TWO_TAKBEERS else sound
     val usesAudioMode = mode == AlertMode.FULL_ADHAN || mode == AlertMode.SOFT_CHIME
     val hasCustomAzan = mode == AlertMode.FULL_ADHAN && !customAzanUri.isNullOrBlank()
     val requireSmartFajrChallenge = SmartFajrChallengeHelper.isChallengeRequired(
@@ -612,7 +627,7 @@ object AzanNotificationHelper {
       startedForeground -> CHANNEL_VIBRATE
       shouldAutoLaunchFullScreen -> CHANNEL_VIBRATE
       playViaMediaPlayer -> CHANNEL_VIBRATE
-      else -> channelIdFor(mode, sound)
+      else -> channelIdFor(mode, effectiveSound)
     }
 
     val voiceSuffix = if (mode == AlertMode.FULL_ADHAN && !effectiveVoiceLabel.isNullOrBlank()) {
@@ -723,7 +738,7 @@ object AzanNotificationHelper {
       if (hasCustomAzan && !customAzanUri.isNullOrBlank()) {
         previewCustomUri(context = context, uriString = customAzanUri, volumePercent = clampedVol) {}
       } else {
-        previewSound(context = context, sound = sound, volumePercent = clampedVol) {}
+        previewSound(context = context, sound = effectiveSound, volumePercent = clampedVol) {}
       }
     }
 
@@ -1200,10 +1215,12 @@ object AzanNotificationHelper {
     cursor: Int = 0,
     notificationId: Int = 2480,
     forcePlayAudio: Boolean = false,
+    volumePercent: Int = 100,
   ) {
+    val clampedVol = volumePercent.coerceIn(0, 100)
     if (!canPostNotifications(context)) {
-      if (forcePlayAudio) {
-        playSalawatHumanVoice(context, isUserPreview = true)
+      if (forcePlayAudio && clampedVol > 0) {
+        playSalawatHumanVoice(context, isUserPreview = true, volumePercent = clampedVol)
       }
       return
     }
@@ -1214,7 +1231,11 @@ object AzanNotificationHelper {
     val title = if (isAr) "صلِّ على محمد ﷺ" else "Send Blessings on Prophet Muhammad ﷺ"
     val body = PeriodicReminderCatalog.salawatMessageFor(cursor, language)
 
-    val builder = NotificationCompat.Builder(context, CHANNEL_PERIODIC_SALAWAT)
+    val playViaMediaPlayer = clampedVol > 0 &&
+      (clampedVol in 1..99 || forcePlayAudio || Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+    val targetChannelId = if (playViaMediaPlayer) CHANNEL_VIBRATE else CHANNEL_PERIODIC_SALAWAT
+
+    val builder = NotificationCompat.Builder(context, targetChannelId)
       .setSmallIcon(R.drawable.ic_launcher_foreground)
       .setContentTitle("$appBrand • $title")
       .setContentText(body)
@@ -1223,9 +1244,11 @@ object AzanNotificationHelper {
       .setAutoCancel(true)
       .setContentIntent(createOpenAppPendingIntent(context, requestCode = 406))
 
-    if (forcePlayAudio) {
-      // Test alerts play directly via MediaPlayer on USAGE_MEDIA so they are always audible
-      // (even on Vibrate/low notification volume) without echoing against the channel sound.
+    if (clampedVol == 0) {
+      builder.setSilent(true)
+    } else if (playViaMediaPlayer) {
+      // Scaled volumes (1..99%) and test alerts play directly via MediaPlayer on CHANNEL_VIBRATE
+      // without echoing against the 100% notification channel sound.
       builder.setSilent(true)
     } else {
       builder.setSound(salawatSoundUri(context))
@@ -1233,8 +1256,12 @@ object AzanNotificationHelper {
 
     runCatching { nm.cancel(notificationId) }
     runCatching { nm.notify(notificationId, builder.build()) }
-    if (forcePlayAudio || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-      playSalawatHumanVoice(context, isUserPreview = forcePlayAudio)
+    if (playViaMediaPlayer) {
+      playSalawatHumanVoice(
+        context = context,
+        isUserPreview = forcePlayAudio,
+        volumePercent = clampedVol,
+      )
     }
   }
 
@@ -1283,7 +1310,9 @@ object AzanNotificationHelper {
     localAudioFile: File? = null,
     playAudio: Boolean = true,
     notificationId: Int = 2481,
+    volumePercent: Int = 100,
   ) {
+    val clampedVol = volumePercent.coerceIn(0, 100)
     if (!canPostNotifications(context)) return
     ensureChannels(context)
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -1314,7 +1343,8 @@ object AzanNotificationHelper {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    val notification = NotificationCompat.Builder(context, CHANNEL_PERIODIC_QURAN_AYAH)
+    val targetChannelId = if (clampedVol in 1..99) CHANNEL_VIBRATE else CHANNEL_PERIODIC_QURAN_AYAH
+    val builder = NotificationCompat.Builder(context, targetChannelId)
       .setSmallIcon(R.drawable.ic_launcher_foreground)
       .setContentTitle("$appBrand • $title")
       .setContentText(effectiveAyah.arabicText)
@@ -1328,13 +1358,16 @@ object AzanNotificationHelper {
         if (isAr) "إيقاف التلاوة" else "Stop Recitation",
         stopPending,
       )
-      .build()
+    if (clampedVol == 0 || !playAudio) {
+      builder.setSilent(true)
+    }
 
-    runCatching { nm.notify(notificationId, notification) }
-    if (playAudio) {
+    runCatching { nm.notify(notificationId, builder.build()) }
+    if (playAudio && clampedVol > 0) {
       playPeriodicAyahAudio(
         context = context,
         localFile = if (hasReciterFile) localAudioFile else null,
+        volumePercent = clampedVol,
       )
     }
   }
@@ -1346,6 +1379,7 @@ object AzanNotificationHelper {
   fun playSalawatHumanVoice(
     context: Context,
     isUserPreview: Boolean = false,
+    volumePercent: Int = 100,
     onComplete: () -> Unit = {},
   ) {
     stopPeriodicReminderAudio()
@@ -1353,6 +1387,7 @@ object AzanNotificationHelper {
       context = context,
       rawResId = R.raw.salawat_human_voice,
       isUserPreview = isUserPreview,
+      volumePercent = volumePercent,
       onComplete = onComplete,
     )
   }
@@ -1365,6 +1400,7 @@ object AzanNotificationHelper {
     context: Context,
     ayah: PeriodicQuranAyah,
     reciter: QuranReciter,
+    volumePercent: Int = 100,
     onComplete: () -> Unit = {},
   ) {
     stopPeriodicReminderAudio()
@@ -1373,11 +1409,11 @@ object AzanNotificationHelper {
       ?: File(appCtx.cacheDir, "periodic_ayah_audio/${reciter.editionId}/${ayah.globalAyahNumber}.mp3")
         .takeIf { it.exists() && it.length() > 1_024L }
     if (cached != null) {
-      playPeriodicAyahAudio(appCtx, localFile = cached, isUserPreview = true, onComplete = onComplete)
+      playPeriodicAyahAudio(appCtx, localFile = cached, isUserPreview = true, volumePercent = volumePercent, onComplete = onComplete)
       return
     }
     if (reciter == QuranReciter.ALAFASY && ayah.globalAyahNumber == PeriodicReminderCatalog.offlineFallbackAyah.globalAyahNumber) {
-      playPeriodicRaw(appCtx, R.raw.ayah_reminder_alafasy, isUserPreview = true, onComplete = onComplete)
+      playPeriodicRaw(appCtx, R.raw.ayah_reminder_alafasy, isUserPreview = true, volumePercent = volumePercent, onComplete = onComplete)
       return
     }
     val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -1402,9 +1438,9 @@ object AzanNotificationHelper {
       }.getOrNull()
       mainHandler.post {
         if (downloaded != null && downloaded.exists() && downloaded.length() > 1_024L) {
-          playPeriodicAyahAudio(appCtx, localFile = downloaded, isUserPreview = true, onComplete = onComplete)
+          playPeriodicAyahAudio(appCtx, localFile = downloaded, isUserPreview = true, volumePercent = volumePercent, onComplete = onComplete)
         } else {
-          playPeriodicRaw(appCtx, R.raw.ayah_reminder_alafasy, isUserPreview = true, onComplete = onComplete)
+          playPeriodicRaw(appCtx, R.raw.ayah_reminder_alafasy, isUserPreview = true, volumePercent = volumePercent, onComplete = onComplete)
         }
       }
     }.start()
@@ -1429,14 +1465,22 @@ object AzanNotificationHelper {
     context: Context,
     localFile: File?,
     isUserPreview: Boolean = false,
+    volumePercent: Int = 100,
     onComplete: () -> Unit = {},
   ) {
+    val clampedVol = volumePercent.coerceIn(0, 100)
+    if (clampedVol == 0) {
+      stopPeriodicReminderAudio()
+      onComplete()
+      return
+    }
+    val scalar = clampedVol / 100f
     val appCtx = context.applicationContext
     runOnMainLooper {
       stopPeriodicReminderAudio()
       QuranMediaPlaybackService.pauseAllQuranPlayback()
       if (localFile == null || !localFile.exists() || localFile.length() <= 1_024L) {
-        playPeriodicRaw(appCtx, R.raw.ayah_reminder_alafasy, isUserPreview = isUserPreview, onComplete = onComplete)
+        playPeriodicRaw(appCtx, R.raw.ayah_reminder_alafasy, isUserPreview = isUserPreview, volumePercent = clampedVol, onComplete = onComplete)
         return@runOnMainLooper
       }
       try {
@@ -1464,20 +1508,20 @@ object AzanNotificationHelper {
             if (isPeriodicAudioCacheFile(appCtx, localFile)) {
               runCatching { localFile.delete() }
             }
-            playPeriodicRaw(appCtx, R.raw.ayah_reminder_alafasy, isUserPreview = isUserPreview, onComplete = onComplete)
+            playPeriodicRaw(appCtx, R.raw.ayah_reminder_alafasy, isUserPreview = isUserPreview, volumePercent = clampedVol, onComplete = onComplete)
           }
           true
         }
         player.prepare()
         if (periodicAudioPlayer === player) {
-          player.setVolume(1.0f, 1.0f)
+          player.setVolume(scalar, scalar)
           player.start()
         }
       } catch (_: Exception) {
         if (isPeriodicAudioCacheFile(appCtx, localFile)) {
           runCatching { localFile.delete() }
         }
-        playPeriodicRaw(appCtx, R.raw.ayah_reminder_alafasy, isUserPreview = isUserPreview, onComplete = onComplete)
+        playPeriodicRaw(appCtx, R.raw.ayah_reminder_alafasy, isUserPreview = isUserPreview, volumePercent = clampedVol, onComplete = onComplete)
       }
     }
   }
@@ -1486,8 +1530,16 @@ object AzanNotificationHelper {
     context: Context,
     rawResId: Int,
     isUserPreview: Boolean = false,
+    volumePercent: Int = 100,
     onComplete: () -> Unit = {},
   ) {
+    val clampedVol = volumePercent.coerceIn(0, 100)
+    if (clampedVol == 0) {
+      stopPeriodicReminderAudio()
+      onComplete()
+      return
+    }
+    val scalar = clampedVol / 100f
     val appCtx = context.applicationContext
     runOnMainLooper {
       stopPeriodicReminderAudio()
@@ -1524,7 +1576,7 @@ object AzanNotificationHelper {
           player.prepare()
         }
         if (periodicAudioPlayer === player) {
-          player.setVolume(1.0f, 1.0f)
+          player.setVolume(scalar, scalar)
           player.start()
         }
       } catch (_: Exception) {
@@ -1717,8 +1769,12 @@ object AzanNotificationHelper {
             player.prepare()
           }
           if (previewPlayer === player) {
+            previewBaseVolume = volume
             player.setVolume(volume, volume)
             player.start()
+            if (sound == AdhanSound.TWO_TAKBEERS) {
+              schedulePreviewShortFadeOutLocked(player)
+            }
           }
         } catch (_: Exception) {
           stopPreviewLocked()
@@ -1735,6 +1791,7 @@ object AzanNotificationHelper {
     val volume = volumePercent.coerceIn(0, 100) / 100f
     runOnMainLooper {
       synchronized(previewLock) {
+        previewBaseVolume = volume
         runCatching {
           previewPlayer?.setVolume(volume, volume)
         }
@@ -1818,7 +1875,37 @@ object AzanNotificationHelper {
     }
   }
 
+  private fun schedulePreviewShortFadeOutLocked(player: MediaPlayer) {
+    previewFadeOutRunnable?.let { mainHandler.removeCallbacks(it) }
+    previewFadeOutRunnable = null
+    val durationMs = runCatching { player.duration }.getOrDefault(0)
+    if (durationMs <= 800) return
+    val fadeWindowMs = 600L
+    val fadeSteps = 6
+    val stepDelayMs = fadeWindowMs / fadeSteps
+    val startDelayMs = (durationMs - fadeWindowMs).coerceAtLeast(0L)
+    var step = 1
+    val runnable = object : Runnable {
+      override fun run() {
+        synchronized(previewLock) {
+          if (previewPlayer !== player) return
+          val factor = ((fadeSteps - step).toFloat() / fadeSteps.toFloat()).coerceIn(0f, 1f)
+          val vol = (previewBaseVolume * factor).coerceIn(0f, 1f)
+          runCatching { player.setVolume(vol, vol) }
+          if (step < fadeSteps) {
+            step += 1
+            mainHandler.postDelayed(this, stepDelayMs)
+          }
+        }
+      }
+    }
+    previewFadeOutRunnable = runnable
+    mainHandler.postDelayed(runnable, startDelayMs)
+  }
+
   private fun stopPreviewLocked() {
+    previewFadeOutRunnable?.let { mainHandler.removeCallbacks(it) }
+    previewFadeOutRunnable = null
     val player = previewPlayer
     previewPlayer = null
     player?.run {

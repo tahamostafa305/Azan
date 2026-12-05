@@ -193,7 +193,8 @@ enum class AdhanSound(val key: String, val rawResName: String) {
   NAQSHABANDI("NAQSHABANDI", "azan_naqshabandi"),
   CAIRO("CAIRO", "azan_cairo"),
   FAJR_SPECIAL("FAJR_SPECIAL", "azan_fajr"),
-  SOFT_TAKBIR("SOFT_TAKBIR", "soft_takbir");
+  SOFT_TAKBIR("SOFT_TAKBIR", "soft_takbir"),
+  TWO_TAKBEERS("TWO_TAKBEERS", "azan_two_takbeers");
 
   companion object {
     fun fromKey(key: String?): AdhanSound =

@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.taha.azanquran.domain.dhikr.PeriodicReminderCatalog
 import com.taha.azanquran.domain.dhikr.PeriodicReminderMode
+import com.taha.azanquran.domain.dhikr.PeriodicReminderScheduleWindow
 import com.taha.azanquran.domain.model.AdhanSound
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.AsrJuristic
@@ -103,6 +104,12 @@ data class UserAppSettings(
   val periodicReminderIntervalMinutes: Int = PeriodicReminderCatalog.DEFAULT_INTERVAL_MINUTES,
   val periodicReminderReciter: QuranReciter = QuranReciter.ALAFASY,
   val periodicReminderCursor: Int = 0,
+  val periodicReminderStartMinutes: Int = PeriodicReminderScheduleWindow.DEFAULT_ACTIVE_START_MINUTES,
+  val periodicReminderEndMinutes: Int = PeriodicReminderScheduleWindow.DEFAULT_ACTIVE_END_MINUTES,
+  val periodicReminderSleepDndEnabled: Boolean = false,
+  val periodicReminderSleepStartMinutes: Int = PeriodicReminderScheduleWindow.DEFAULT_SLEEP_START_MINUTES,
+  val periodicReminderSleepEndMinutes: Int = PeriodicReminderScheduleWindow.DEFAULT_SLEEP_END_MINUTES,
+  val periodicReminderVolumePercent: Int = PeriodicReminderScheduleWindow.DEFAULT_VOLUME_PERCENT,
   val analyticsEnabled: Boolean = false,
   val crashlyticsEnabled: Boolean = false,
   val smartwatchMirrorEnabled: Boolean = true,
@@ -163,6 +170,12 @@ class SettingsRepository(
     val PERIODIC_REMINDER_INTERVAL_MIN = intPreferencesKey("periodic_reminder_interval_min")
     val PERIODIC_REMINDER_RECITER = stringPreferencesKey("periodic_reminder_reciter")
     val PERIODIC_REMINDER_CURSOR = intPreferencesKey("periodic_reminder_cursor")
+    val PERIODIC_REMINDER_START_MIN = intPreferencesKey("periodic_reminder_start_min")
+    val PERIODIC_REMINDER_END_MIN = intPreferencesKey("periodic_reminder_end_min")
+    val PERIODIC_REMINDER_SLEEP_DND_ENABLED = booleanPreferencesKey("periodic_reminder_sleep_dnd_enabled")
+    val PERIODIC_REMINDER_SLEEP_START_MIN = intPreferencesKey("periodic_reminder_sleep_start_min")
+    val PERIODIC_REMINDER_SLEEP_END_MIN = intPreferencesKey("periodic_reminder_sleep_end_min")
+    val PERIODIC_REMINDER_VOLUME_PERCENT = intPreferencesKey("periodic_reminder_volume_percent")
     val AUTO_TRAVEL_LOCATION_SYNC = booleanPreferencesKey("auto_travel_location_sync")
     val DEFAULT_ADHAN_MIGRATED_QATAMI_V1 = booleanPreferencesKey("default_adhan_migrated_qatami_v1")
     val DEFAULT_PERIODIC_SALAWAT_MIGRATED_V1 = booleanPreferencesKey("default_periodic_salawat_migrated_v1")
@@ -296,6 +309,17 @@ class SettingsRepository(
       ),
       periodicReminderReciter = QuranReciter.fromId(prefs[Keys.PERIODIC_REMINDER_RECITER]),
       periodicReminderCursor = (prefs[Keys.PERIODIC_REMINDER_CURSOR] ?: 0).coerceAtLeast(0),
+      periodicReminderStartMinutes = (prefs[Keys.PERIODIC_REMINDER_START_MIN]
+        ?: PeriodicReminderScheduleWindow.DEFAULT_ACTIVE_START_MINUTES).coerceIn(0, 1439),
+      periodicReminderEndMinutes = (prefs[Keys.PERIODIC_REMINDER_END_MIN]
+        ?: PeriodicReminderScheduleWindow.DEFAULT_ACTIVE_END_MINUTES).coerceIn(0, 1439),
+      periodicReminderSleepDndEnabled = prefs[Keys.PERIODIC_REMINDER_SLEEP_DND_ENABLED] ?: false,
+      periodicReminderSleepStartMinutes = (prefs[Keys.PERIODIC_REMINDER_SLEEP_START_MIN]
+        ?: PeriodicReminderScheduleWindow.DEFAULT_SLEEP_START_MINUTES).coerceIn(0, 1439),
+      periodicReminderSleepEndMinutes = (prefs[Keys.PERIODIC_REMINDER_SLEEP_END_MIN]
+        ?: PeriodicReminderScheduleWindow.DEFAULT_SLEEP_END_MINUTES).coerceIn(0, 1439),
+      periodicReminderVolumePercent = (prefs[Keys.PERIODIC_REMINDER_VOLUME_PERCENT]
+        ?: PeriodicReminderScheduleWindow.DEFAULT_VOLUME_PERCENT).coerceIn(0, 100),
       analyticsEnabled = prefs[Keys.ANALYTICS_ENABLED] ?: false,
       crashlyticsEnabled = prefs[Keys.CRASHLYTICS_ENABLED] ?: false,
       smartwatchMirrorEnabled = prefs[Keys.SMARTWATCH_MIRROR_ENABLED] ?: true,
@@ -532,6 +556,27 @@ class SettingsRepository(
   suspend fun setPeriodicReminderReciter(reciter: QuranReciter) {
     context.settingsDataStore.edit {
       it[Keys.PERIODIC_REMINDER_RECITER] = reciter.editionId
+    }
+  }
+
+  suspend fun setPeriodicReminderWindow(startMinutes: Int, endMinutes: Int) {
+    context.settingsDataStore.edit {
+      it[Keys.PERIODIC_REMINDER_START_MIN] = startMinutes.coerceIn(0, 1439)
+      it[Keys.PERIODIC_REMINDER_END_MIN] = endMinutes.coerceIn(0, 1439)
+    }
+  }
+
+  suspend fun setPeriodicReminderSleepDnd(enabled: Boolean, startMinutes: Int, endMinutes: Int) {
+    context.settingsDataStore.edit {
+      it[Keys.PERIODIC_REMINDER_SLEEP_DND_ENABLED] = enabled
+      it[Keys.PERIODIC_REMINDER_SLEEP_START_MIN] = startMinutes.coerceIn(0, 1439)
+      it[Keys.PERIODIC_REMINDER_SLEEP_END_MIN] = endMinutes.coerceIn(0, 1439)
+    }
+  }
+
+  suspend fun setPeriodicReminderVolumePercent(volumePercent: Int) {
+    context.settingsDataStore.edit {
+      it[Keys.PERIODIC_REMINDER_VOLUME_PERCENT] = volumePercent.coerceIn(0, 100)
     }
   }
 
