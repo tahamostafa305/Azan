@@ -240,7 +240,7 @@ data class AppStrings(
         AdhanSound.CAIRO -> "مصر • مقام الصبا الأصيل"
         AdhanSound.FAJR_SPECIAL -> "الحرم المكي • أذان الفجر"
         AdhanSound.SOFT_TAKBIR -> "تنبيه لطيف • تكبير هادئ"
-        AdhanSound.TWO_TAKBEERS -> "تكبيرتان قصيرتان • الله أكبر، الله أكبر"
+        AdhanSound.TWO_TAKBEERS -> "الشيخ ناصر القطامي • الله أكبر، الله أكبر"
       }
       isUrdu -> when (sound) {
         AdhanSound.MAKKAH -> "مسجد الحرام • مقام حجاز"
@@ -258,7 +258,7 @@ data class AppStrings(
         AdhanSound.CAIRO -> "قاہرہ • مقام صبا"
         AdhanSound.FAJR_SPECIAL -> "حرم مکی • اذان فجر"
         AdhanSound.SOFT_TAKBIR -> "ہلکی تکبیر"
-        AdhanSound.TWO_TAKBEERS -> "دو تکبیریں • اللہ اکبر، اللہ اکبر"
+        AdhanSound.TWO_TAKBEERS -> "شیخ ناصر القطامی • اللہ اکبر، اللہ اکبر"
       }
       else -> when (sound) {
         AdhanSound.MAKKAH -> "Masjid al-Haram • Maqam Hijaz"
@@ -276,7 +276,7 @@ data class AppStrings(
         AdhanSound.CAIRO -> "Cairo • Classic Maqam Saba"
         AdhanSound.FAJR_SPECIAL -> "Masjid al-Haram • Fajr Adhan"
         AdhanSound.SOFT_TAKBIR -> "Gentle Takbir Chime"
-        AdhanSound.TWO_TAKBEERS -> "Short Call • Two Takbeers Only"
+        AdhanSound.TWO_TAKBEERS -> "Sheikh Nasser Al-Qatami • Two Takbeers Only"
       }
     }
   }

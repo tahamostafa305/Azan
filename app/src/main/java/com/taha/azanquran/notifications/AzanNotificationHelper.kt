@@ -1880,7 +1880,7 @@ object AzanNotificationHelper {
     previewFadeOutRunnable = null
     val durationMs = runCatching { player.duration }.getOrDefault(0)
     if (durationMs <= 800) return
-    val fadeWindowMs = 600L
+    val fadeWindowMs = 300L
     val fadeSteps = 6
     val stepDelayMs = fadeWindowMs / fadeSteps
     val startDelayMs = (durationMs - fadeWindowMs).coerceAtLeast(0L)

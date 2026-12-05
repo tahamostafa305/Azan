@@ -1,5 +1,9 @@
 # Changelog — Taha Azan & Quran
 
+## [3.3.2] — Complete Two Takbeers Clip (Sheikh Nasser Al-Qatami)
+
+- **Fixed "تكبيرتان فقط" (Two Takbeers Only) Clip**: Replaced the early-cut Makkah clip with the complete opening phrase ("الله أكبر، الله أكبر" — `14.08s`) trimmed from the bundled Sheikh Nasser Al-Qatami Adhan recording (`azan_nasser_qatami.mp3`) at the natural silence gap (`14.08s`, `-35.8 dB`), with a smooth `300ms` end fade-out.
+
 ## [3.3.1] — In-App Updater "What's New" (الجديد في التحديث) Dialog
 
 - **In-App Updater "What's New" Dialog**: Displays a scrollable Arabic/English "الجديد في التحديث" dialog before downloading/installing any newer GitHub Release, stripping Markdown syntax into clean bullet points (and gracefully showing only the version when release notes are empty).
