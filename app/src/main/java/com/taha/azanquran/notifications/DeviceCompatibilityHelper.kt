@@ -271,11 +271,88 @@ object DeviceCompatibilityHelper {
   fun openAppNotificationSettings(context: Context): Boolean =
     launchFirstResolvableIntent(context, buildNotificationSettingsCandidateIntents(context))
 
+  fun openNotificationSettings(context: Context): Boolean =
+    openAppNotificationSettings(context)
+
   fun openExactAlarmSettings(context: Context): Boolean =
     launchFirstResolvableIntent(context, buildExactAlarmSettingsCandidateIntents(context))
 
   fun openFullScreenIntentSettings(context: Context): Boolean =
     launchFirstResolvableIntent(context, buildFullScreenIntentSettingsCandidateIntents(context))
+
+  fun oemAutostartSteps(
+    group: OemManufacturerGroup,
+    isArabic: Boolean,
+  ): List<String> = when (group) {
+    OemManufacturerGroup.XIAOMI -> if (isArabic) {
+      listOf(
+        "افتح «الأمان» (Security) ← «الأذونات» ← «التشغيل التلقائي» (Autostart) وفعّل «طه أذان».",
+        "من «معلومات التطبيق» ← «موفر البطارية» اختر «بلا قيود» (No restrictions).",
+        "ثبّت التطبيق من شاشة التطبيقات الأخيرة برمز القفل لتقليل إغلاقه في الخلفية.",
+      )
+    } else {
+      listOf(
+        "Open Security → Permissions → Autostart and enable Taha Azan.",
+        "In App Info → Battery saver, select No restrictions.",
+        "Lock Taha Azan in Recent Apps to reduce background stops.",
+      )
+    }
+    OemManufacturerGroup.OPPO_REALME_ONEPLUS -> if (isArabic) {
+      listOf(
+        "افتح «معلومات التطبيق» ← «استخدام البطارية» وفعّل «السماح بالنشاط في الخلفية» و«التشغيل التلقائي».",
+        "من «مدير الهاتف» أو «البطارية» استثنِ «طه أذان» من التحسين التلقائي.",
+      )
+    } else {
+      listOf(
+        "Open App Info → Battery usage and enable Allow background activity and Allow auto-launch.",
+        "In Phone Manager or Battery settings, exclude Taha Azan from automatic optimization.",
+      )
+    }
+    OemManufacturerGroup.VIVO -> if (isArabic) {
+      listOf(
+        "افتح «iManager» ← «إدارة التطبيقات» ← «التشغيل التلقائي» وفعّل «طه أذان».",
+        "من «البطارية» ← «استهلاك الطاقة في الخلفية» اسمح للتطبيق بالعمل دون تقييد.",
+      )
+    } else {
+      listOf(
+        "Open iManager → App management → Autostart and enable Taha Azan.",
+        "In Battery → Background power consumption, allow unrestricted background usage.",
+      )
+    }
+    OemManufacturerGroup.SAMSUNG -> if (isArabic) {
+      listOf(
+        "افتح «معلومات التطبيق» ← «البطارية» واختر «غير مقيد» (Unrestricted).",
+        "من «العناية بالجهاز» ← «البطارية» ← «حدود استخدام الخلفية» أضف «طه أذان» إلى «التطبيقات التي لا تدخل في وضع السكون مطلقاً».",
+      )
+    } else {
+      listOf(
+        "Open App Info → Battery and select Unrestricted.",
+        "In Device Care → Battery → Background usage limits, add Taha Azan to Never sleeping apps.",
+      )
+    }
+    OemManufacturerGroup.HUAWEI_HONOR -> if (isArabic) {
+      listOf(
+        "افتح «الإعدادات» ← «البطارية» ← «تشغيل التطبيقات» (App Launch).",
+        "أوقف «الإدارة تلقائياً» لتطبيق «طه أذان» وفعّل التشغيل التلقائي والتشغيل الثانوي والتشغيل في الخلفية.",
+      )
+    } else {
+      listOf(
+        "Open Settings → Battery → App launch.",
+        "Disable Manage automatically for Taha Azan and enable Auto-launch, Secondary launch, and Run in background.",
+      )
+    }
+    OemManufacturerGroup.GENERIC -> if (isArabic) {
+      listOf(
+        "افتح «معلومات التطبيق» ← «البطارية» واختر «غير مقيد» (Unrestricted).",
+        "تجنّب تفعيل وضع توفير الطاقة المشدّد إذا لاحظت تأخراً في وصول تنبيهات الأذان.",
+      )
+    } else {
+      listOf(
+        "Open App Info → Battery and select Unrestricted.",
+        "Avoid aggressive Battery Saver modes if you notice delayed Adhan alerts.",
+      )
+    }
+  }
 
   private fun launchFirstResolvableIntent(context: Context, candidates: List<Intent>): Boolean {
     val pm = context.packageManager

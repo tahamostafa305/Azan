@@ -98,6 +98,42 @@ class WidgetActionReceiver : BroadcastReceiver() {
           }
         }
       }
+
+      BigNextPrayerWidget4x2Provider.ACTION_PERIODIC_REFRESH -> {
+        val manager = AppWidgetManager.getInstance(appContext)
+        val ids = manager.getAppWidgetIds(
+          ComponentName(appContext, BigNextPrayerWidget4x2Provider::class.java)
+        )
+        if (ids.isEmpty()) return
+        val pendingResult = goAsync()
+        receiverScope.launch {
+          try {
+            withTimeoutOrNull(8_000L) {
+              BigNextPrayerWidget4x2Provider.updateWidgets(appContext, manager, ids)
+            }
+          } finally {
+            pendingResult?.finish()
+          }
+        }
+      }
+
+      BigNextPrayerWidget4x4Provider.ACTION_PERIODIC_REFRESH -> {
+        val manager = AppWidgetManager.getInstance(appContext)
+        val ids = manager.getAppWidgetIds(
+          ComponentName(appContext, BigNextPrayerWidget4x4Provider::class.java)
+        )
+        if (ids.isEmpty()) return
+        val pendingResult = goAsync()
+        receiverScope.launch {
+          try {
+            withTimeoutOrNull(8_000L) {
+              BigNextPrayerWidget4x4Provider.updateWidgets(appContext, manager, ids)
+            }
+          } finally {
+            pendingResult?.finish()
+          }
+        }
+      }
     }
   }
 

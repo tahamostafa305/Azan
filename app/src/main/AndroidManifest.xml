@@ -295,6 +295,38 @@
         </receiver>
 
         <receiver
+            android:name=".widget.BigNextPrayerWidget4x2Provider"
+            android:label="@string/widget_big_countdown_4x2_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/big_next_prayer_4x2_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.BigNextPrayerWidget4x4Provider"
+            android:label="@string/widget_big_countdown_4x4_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/big_next_prayer_4x4_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".widget.DailyAyahWidgetProvider"
             android:label="@string/widget_ayah_description"
             android:exported="true">

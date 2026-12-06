@@ -1,5 +1,6 @@
 package com.taha.azanquran.ui.screens
 
+import android.app.TimePickerDialog
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
@@ -36,20 +37,25 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +67,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,25 +79,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.taha.azanquran.data.local.DailyDhikrEntity
+import com.taha.azanquran.data.local.SettingsRepository
+import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.data.local.UserProfile
 import com.taha.azanquran.data.local.UserProfileEntity
 import com.taha.azanquran.data.local.WorshipLog
+import com.taha.azanquran.domain.dhikr.PeriodicReminderScheduleWindow
 import com.taha.azanquran.domain.model.AchievementBadge
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.PrayerName
+import com.taha.azanquran.domain.worship.PrayerStreakCalculator
+import com.taha.azanquran.domain.worship.PrayerStreakSummary
 import com.taha.azanquran.localization.LocalAppStrings
 import com.taha.azanquran.localization.QuranPlusCopy
+import com.taha.azanquran.notifications.PrayerTrackerReminderHelper
 import com.taha.azanquran.ui.components.AsmaUlHusnaBottomSheet
 import com.taha.azanquran.ui.components.CloudSyncSection
 import com.taha.azanquran.ui.components.DailyDhikrSection
 import com.taha.azanquran.ui.components.GreetingCardStudioBottomSheet
 import com.taha.azanquran.ui.components.WorshipAnalyticsCard
 import com.taha.azanquran.ui.components.ZakatCalculatorBottomSheet
+import com.taha.azanquran.ui.share.PrayerStreakShareHelper
 import com.taha.azanquran.ui.viewmodel.UiState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -126,7 +144,13 @@ fun WorshipProfileScreen(
   onOpenSettings: () -> Unit = {},
   onStatusMessage: (String) -> Unit = {},
   onRecordQuranAyahsRead: (Long) -> Unit = {},
+  prayerStreakSummary: PrayerStreakSummary? = null,
+  eveningReminderEnabled: Boolean? = null,
+  eveningReminderMinutes: Int? = null,
 ) {
+  val context = LocalContext.current
+  val settingsRepo = remember(context) { SettingsRepository(context.applicationContext) }
+  val storedSettings by settingsRepo.settingsFlow.collectAsState(initial = UserAppSettings())
   val strings = LocalAppStrings.current
   val plusCopy = remember(language) { QuranPlusCopy.forLanguage(language) }
   val isAr = language == AppLanguage.AR || language == AppLanguage.UR
@@ -136,6 +160,11 @@ fun WorshipProfileScreen(
   val todayLog = remember(logs, todayDateKey) {
     logs.firstOrNull { it.dateKey == todayDateKey } ?: WorshipLog(dateKey = todayDateKey)
   }
+  val resolvedStreakSummary = prayerStreakSummary ?: remember(logs, todayDateKey) {
+    PrayerStreakCalculator.compute(logs = logs, todayDateKey = todayDateKey)
+  }
+  val reminderEnabled = eveningReminderEnabled ?: storedSettings.prayerTrackerReminderEnabled
+  val reminderMinutes = eveningReminderMinutes ?: storedSettings.prayerTrackerReminderMinutes
   val displayName = profile?.displayName ?: UserProfileEntity.DEFAULT_PROFILE_NAME
 
   var showEditNameDialog by remember { mutableStateOf(false) }
@@ -210,6 +239,242 @@ fun WorshipProfileScreen(
                   imageVector = Icons.Default.Settings,
                   contentDescription = strings.settingsTitle,
                   tint = MaterialTheme.colorScheme.primary,
+                )
+              }
+            }
+          }
+        }
+      }
+
+      // Prominent Current & Best Prayer Streak Card + Share + Evening Reminder
+      item(key = "prayer_streak_card", contentType = "prayer_streak") {
+        val formattedReminderTime = remember(reminderMinutes, isAr) {
+          PeriodicReminderScheduleWindow.formatMinutesOfDay(reminderMinutes, isAr)
+        }
+        val saveAndScheduleReminder: (Boolean, Int) -> Unit = { nextEnabled, nextMinutes ->
+          val clampedMinutes = nextMinutes.coerceIn(0, 1439)
+          scrollScope.launch {
+            withContext(Dispatchers.IO) {
+              settingsRepo.setPrayerTrackerReminder(nextEnabled, clampedMinutes)
+              val latest = runCatching { settingsRepo.settingsFlow.first() }
+                .getOrDefault(storedSettings)
+                .copy(
+                  prayerTrackerReminderEnabled = nextEnabled,
+                  prayerTrackerReminderMinutes = clampedMinutes,
+                )
+              PrayerTrackerReminderHelper.scheduleEveningReminder(
+                context = context.applicationContext,
+                settings = latest,
+              )
+            }
+          }
+        }
+
+        Card(
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("prayer_streak_card"),
+          shape = RoundedCornerShape(22.dp),
+          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+        ) {
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.LocalFireDepartment,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                )
+                Column {
+                  Text(
+                    text = if (isAr) "سلسلة الصلوات الخمس" else "5-Prayer Streak",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                  )
+                  Text(
+                    text = if (isAr) {
+                      "اليوم: ${resolvedStreakSummary.todayCompletedCount} / ${resolvedStreakSummary.todayTotalCount} صلوات"
+                    } else {
+                      "Today: ${resolvedStreakSummary.todayCompletedCount} / ${resolvedStreakSummary.todayTotalCount} prayers"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+              }
+              FilledTonalButton(
+                onClick = {
+                  val ok = PrayerStreakShareHelper.shareStreakCard(
+                    context = context,
+                    summary = resolvedStreakSummary,
+                    language = language,
+                    displayName = displayName,
+                  )
+                  if (!ok) {
+                    onStatusMessage(
+                      if (isAr) "تعذّرت مشاركة بطاقة السلسلة" else "Could not share streak card"
+                    )
+                  }
+                },
+                modifier = Modifier
+                  .minimumInteractiveComponentSize()
+                  .testTag("share_streak_button"),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Share,
+                  contentDescription = if (isAr) "مشاركة السلسلة" else "Share streak",
+                  modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                  text = if (isAr) "مشاركة" else "Share",
+                  maxLines = 1,
+                )
+              }
+            }
+
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+              Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                modifier = Modifier.weight(1f),
+              ) {
+                Column(
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                  horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                  Text(
+                    text = "${resolvedStreakSummary.currentStreakDays}",
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                  )
+                  Text(
+                    text = if (isAr) "السلسلة الحالية (أيام)" else "Current Streak (days)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                  )
+                }
+              }
+              Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                modifier = Modifier.weight(1f),
+              ) {
+                Column(
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                  horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                  Text(
+                    text = "${resolvedStreakSummary.bestStreakDays}",
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                  )
+                  Text(
+                    text = if (isAr) "أفضل سلسلة (أيام)" else "Best Streak (days)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                  )
+                }
+              }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.NotificationsActive,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.size(20.dp),
+                )
+                Column {
+                  Text(
+                    text = if (isAr) "تذكير مسائي للصلوات" else "Evening Prayer Reminder",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                  )
+                  Text(
+                    text = if (isAr) {
+                      "ينبّهك عند وجود صلوات غير مسجّلة"
+                    } else {
+                      "Reminds you if any prayers are unlogged"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+              }
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                OutlinedButton(
+                  onClick = {
+                    val initHour = (reminderMinutes / 60).coerceIn(0, 23)
+                    val initMinute = (reminderMinutes % 60).coerceIn(0, 59)
+                    runCatching {
+                      TimePickerDialog(
+                        context,
+                        { _, selectedHour, selectedMinute ->
+                          val newMinutes = selectedHour * 60 + selectedMinute
+                          saveAndScheduleReminder(reminderEnabled, newMinutes)
+                        },
+                        initHour,
+                        initMinute,
+                        true,
+                      ).show()
+                    }
+                  },
+                  enabled = reminderEnabled,
+                  contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                  modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("evening_tracker_reminder_time_btn"),
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                  )
+                  Spacer(Modifier.width(4.dp))
+                  Text(
+                    text = formattedReminderTime,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                  )
+                }
+                Switch(
+                  checked = reminderEnabled,
+                  onCheckedChange = { enabled ->
+                    saveAndScheduleReminder(enabled, reminderMinutes)
+                  },
+                  modifier = Modifier.testTag("evening_tracker_reminder_switch"),
                 )
               }
             }

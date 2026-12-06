@@ -214,6 +214,19 @@ class AzanAlarmReceiver : BroadcastReceiver() {
       ACTION_MARK_PRAYER_DONE -> {
         handleMarkPrayerDone(context, intent)
       }
+      PrayerTrackerReminderHelper.ACTION_PRAYER_TRACKER_REMINDER -> {
+        val appCtx = context.applicationContext
+        val pendingResult: PendingResult? = runCatching { goAsync() }.getOrNull()
+        trackIoJob {
+          try {
+            PrayerTrackerReminderHelper.onAlarmFired(appCtx)
+          } catch (err: Throwable) {
+            AppCrashReporter.recordNonFatal(appCtx, "AzanAlarmReceiver.prayerTrackerReminder", err)
+          } finally {
+            pendingResult?.finish()
+          }
+        }
+      }
       ACTION_PERIODIC_SPIRITUAL_ALERT -> {
         PrayerNotificationService.cancelBackupWork(context, PrayerNotificationService.UNIQUE_WORK_PERIODIC_SPIRITUAL)
         val expectedTriggerAt = intent.getLongExtra(EXTRA_TRIGGER_AT_MILLIS, 0L)
@@ -677,6 +690,11 @@ class BootCompletedReceiver : BroadcastReceiver() {
           }
           if (!updatedByTravel) {
             PrayerNotificationService.scheduleFromStoredSettings(context)
+          }
+          runCatching {
+            val appCtx = context.applicationContext
+            val settings = com.taha.azanquran.data.local.SettingsRepository(appCtx).settingsFlow.first()
+            MissedPrayerCatchUpHelper.checkAndNotifyIfNeeded(appCtx, settings)
           }
           com.taha.azanquran.widget.NoorAzanWidgetProvider.requestUpdate(context)
         }

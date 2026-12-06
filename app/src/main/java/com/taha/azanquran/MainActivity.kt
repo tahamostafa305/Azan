@@ -378,6 +378,8 @@ class MainActivity : ComponentActivity() {
       settings.periodicReminderVolumePercent,
       settings.smartwatchMirrorEnabled,
       settings.smartwatchForceAllWatches,
+      settings.prayerTrackerReminderEnabled,
+      settings.prayerTrackerReminderMinutes,
     )
     return "$todayKey|$scheduleHash"
   }
@@ -447,6 +449,7 @@ class MainActivity : ComponentActivity() {
         pendingNavRoute = Routes.DHIKR
         pendingAthkarPeriod = intent.getStringExtra(AzanNotificationHelper.EXTRA_ATHKAR_PERIOD)
       }
+      AzanNotificationHelper.NAV_DESTINATION_PROFILE -> pendingNavRoute = Routes.PROFILE
       "qibla" -> pendingNavRoute = Routes.QIBLA
       "quran" -> pendingNavRoute = Routes.QURAN
     }
@@ -1252,6 +1255,7 @@ private fun AzanMainScaffold(
             composable(Routes.PROFILE) {
               val profileState by worshipViewModel.profileState.collectAsStateWithLifecycle()
               val logsState by worshipViewModel.logsState.collectAsStateWithLifecycle()
+              val prayerStreakSummary by worshipViewModel.prayerStreakSummary.collectAsStateWithLifecycle()
               val badges by worshipViewModel.badgesState.collectAsStateWithLifecycle()
               val tasbihCount by worshipViewModel.localTasbihSession.collectAsStateWithLifecycle()
               val dailyDhikrItems by worshipViewModel.dailyDhikrList.collectAsStateWithLifecycle()
@@ -1261,6 +1265,9 @@ private fun AzanMainScaffold(
               WorshipProfileScreen(
                 profileState = profileState,
                 logsState = logsState,
+                prayerStreakSummary = prayerStreakSummary,
+                eveningReminderEnabled = appSettings.prayerTrackerReminderEnabled,
+                eveningReminderMinutes = appSettings.prayerTrackerReminderMinutes,
                 badges = badges,
                 todayDateKey = currentDateKey,
                 tasbihSessionCount = tasbihCount,

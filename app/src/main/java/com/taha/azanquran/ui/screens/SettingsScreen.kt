@@ -112,6 +112,7 @@ import com.taha.azanquran.notifications.DeviceCompatibilityHelper
 import com.taha.azanquran.notifications.FloatingAthkarService
 import com.taha.azanquran.notifications.MonthlyScheduleShareHelper
 import com.taha.azanquran.ui.components.AppUpdatesSettingsCard
+import com.taha.azanquran.ui.components.AzanSelfCheckCard
 import com.taha.azanquran.ui.components.OfflineMadinaMushafSettingsCard
 import com.taha.azanquran.ui.components.PeriodicReminderSettingsCard
 import com.taha.azanquran.ui.components.SmartwatchBridgeSheet
@@ -198,26 +199,24 @@ fun SettingsScreen(
     runtimeOk && DeviceCompatibilityHelper.areNotificationsEnabled(context)
   }
 
-  var isBatteryUnrestricted by remember {
-    mutableStateOf(DeviceCompatibilityHelper.isIgnoringBatteryOptimizations(context))
+  var batteryDiagnostics by remember {
+    mutableStateOf(
+      DeviceCompatibilityHelper.inspectBatteryDiagnostics(context).copy(
+        areNotificationsEnabled = checkNotificationsReady(),
+      ),
+    )
   }
-  var canExactAlarms by remember {
-    mutableStateOf(DeviceCompatibilityHelper.canScheduleExactAlarms(context))
-  }
-  var areNotificationsEnabled by remember {
-    mutableStateOf(checkNotificationsReady())
-  }
-  var canFullScreenIntent by remember {
-    mutableStateOf(DeviceCompatibilityHelper.canUseFullScreenIntent(context))
-  }
+  val isBatteryUnrestricted = batteryDiagnostics.isIgnoringBatteryOptimizations
+  val canExactAlarms = batteryDiagnostics.canScheduleExactAlarms
+  val areNotificationsEnabled = batteryDiagnostics.areNotificationsEnabled
+  val canFullScreenIntent = batteryDiagnostics.canUseFullScreenIntent
 
   DisposableEffect(lifecycleOwner, context) {
     val observer = LifecycleEventObserver { _, event ->
       if (event == Lifecycle.Event.ON_RESUME) {
-        isBatteryUnrestricted = DeviceCompatibilityHelper.isIgnoringBatteryOptimizations(context)
-        canExactAlarms = DeviceCompatibilityHelper.canScheduleExactAlarms(context)
-        areNotificationsEnabled = checkNotificationsReady()
-        canFullScreenIntent = DeviceCompatibilityHelper.canUseFullScreenIntent(context)
+        batteryDiagnostics = DeviceCompatibilityHelper.inspectBatteryDiagnostics(context).copy(
+          areNotificationsEnabled = checkNotificationsReady(),
+        )
       }
     }
     lifecycleOwner.lifecycle.addObserver(observer)
@@ -936,6 +935,11 @@ fun SettingsScreen(
             title = if (isAr) "الموثوقية، النسخ الاحتياطي والدعم" else "Reliability, Backup & Support",
             icon = Icons.Default.Shield,
           ) {
+            AzanSelfCheckCard(
+              diagnostics = batteryDiagnostics,
+              isRtl = isAr,
+            )
+
             Row(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(8.dp),

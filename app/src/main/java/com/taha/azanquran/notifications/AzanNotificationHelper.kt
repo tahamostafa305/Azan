@@ -77,6 +77,7 @@ object AzanNotificationHelper {
   const val EXTRA_NAV_DESTINATION = "extra_nav_destination"
   const val EXTRA_ATHKAR_PERIOD = "extra_athkar_period"
   const val NAV_DESTINATION_DHIKR = "dhikr"
+  const val NAV_DESTINATION_PROFILE = "profile"
   const val IQAMAH_PHRASE_AR = "حَيَّ عَلَى الصَّلَاةِ، حَيَّ عَلَى الْفَلَاحِ"
 
   private const val PREFS_NOTIFICATION_DEDUP = "taha_notification_dedup_prefs"

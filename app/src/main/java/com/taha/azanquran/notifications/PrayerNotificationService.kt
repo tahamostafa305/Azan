@@ -276,6 +276,13 @@ class PrayerDailyRescheduleWorker(
       if (!updatedByTravel) {
         PrayerNotificationService.scheduleFromStoredSettings(applicationContext)
       }
+      runCatching {
+        val settings = SettingsRepository(applicationContext).settingsFlow.first()
+        MissedPrayerCatchUpHelper.checkAndNotifyIfNeeded(
+          context = applicationContext,
+          settings = settings,
+        )
+      }
       Result.success()
     }.getOrElse {
       Result.retry()
@@ -1109,6 +1116,14 @@ object PrayerNotificationService {
       settings = settings,
       nowMillis = nowMillis,
     )
+
+    runCatching {
+      PrayerTrackerReminderHelper.scheduleEveningReminder(
+        context = context,
+        settings = settings,
+        nowMillis = nowMillis,
+      )
+    }
 
     OngoingCountdownNotificationHelper.updateOngoingNotification(
       context = context,
@@ -2074,6 +2089,9 @@ object PrayerNotificationService {
       .apply()
     OngoingCountdownNotificationHelper.cancelOngoingNotification(context)
     AutoSilentDndManager.cancelScheduledRestore(context)
+    runCatching {
+      PrayerTrackerReminderHelper.cancelEveningReminder(context)
+    }
   }
 
   private fun buildPrayerData(

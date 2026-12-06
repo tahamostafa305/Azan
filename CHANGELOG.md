@@ -1,5 +1,12 @@
 # Changelog — Taha Azan & Quran
 
+## [3.4.0] — Azan Health Check, Missed-Azan Recovery Summary, 5-Prayer Streak Card & Big Countdown Widgets
+
+- **Azan Health Check ("فحص الأذان") in Settings**: Added an interactive Azan reliability diagnostic in Settings verifying notification permissions, exact alarm capability, battery optimization exemption, and OEM-specific background setup steps for Xiaomi, OPPO, Vivo, Samsung, and Huawei devices.
+- **Daily Missed-Azan Recovery Summary**: Added a quiet-hours-aware daily summary notification that alerts users if an Azan alarm was missed due to power-off or battery-saver restrictions while respecting configured sleep/DND windows.
+- **5-Prayer Commitment Streak Card & Shareable Achievement**: Added a current & best 5-prayer streak card to the Prayer Tracker with an optional evening reminder and one-tap image sharing.
+- **Big Next-Prayer Countdown Home Widgets (4×2 & 4×4)**: Added two new home screen widgets (`BigNextPrayerWidget4x2Provider` and `BigNextPrayerWidget4x4Provider`) displaying the upcoming prayer, formatted time, live `Chronometer` countdown, and (on 4×4) the full 5-prayer daily schedule with active-next highlight and battery-friendly >= 60-second refresh throttling.
+
 ## [3.3.2] — Complete Two Takbeers Clip (Sheikh Nasser Al-Qatami)
 
 - **Fixed "تكبيرتان فقط" (Two Takbeers Only) Clip**: Replaced the early-cut Makkah clip with the complete opening phrase ("الله أكبر، الله أكبر" — `14.08s`) trimmed from the bundled Sheikh Nasser Al-Qatami Adhan recording (`azan_nasser_qatami.mp3`) at the natural silence gap (`14.08s`, `-35.8 dB`), with a smooth `300ms` end fade-out.

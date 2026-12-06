@@ -15,6 +15,10 @@
     <string name="widget_placeholder_maghrib">Maghrib\n17:20</string>
     <string name="widget_placeholder_isha">Isha\n18:45</string>
     <string name="widget_compact_description">Compact Taha Azan pill showing the next prayer time and live countdown.</string>
+    <string name="widget_big_countdown_4x2_label">Taha Azan • Big Countdown (4×2)</string>
+    <string name="widget_big_countdown_4x2_desc">Large 4×2 home screen widget showing the next prayer, its time, and a live countdown timer.</string>
+    <string name="widget_big_countdown_4x4_label">Taha Azan • Big Schedule (4×4)</string>
+    <string name="widget_big_countdown_4x4_desc">Large 4×4 home screen widget with a prominent next-prayer live countdown and the 5 daily prayers.</string>
     <string name="widget_ayah_description">Daily Ayah and Dhikr reflection widget from Taha Azan.</string>
     <string name="tile_prayer_mode_label">Prayer Mode</string>
     <string name="shortcut_qibla_short">Qibla</string>

@@ -121,6 +121,8 @@ data class UserAppSettings(
   val ramadanQiyamDone: Boolean = false,
   val ramadanKhatmahDone: Boolean = false,
   val lastReviewPromptMillis: Long = 0L,
+  val prayerTrackerReminderEnabled: Boolean = true,
+  val prayerTrackerReminderMinutes: Int = 21 * 60,
   val activeCity: TravelerCity = OfflineCities.findById("port_said"),
   val reminderConfigs: Map<PrayerName, PrayerReminderConfig> = PrayerName.entries.associateWith {
     PrayerReminderConfig(it)
@@ -190,6 +192,8 @@ class SettingsRepository(
     val RAMADAN_QIYAM_DONE = booleanPreferencesKey("ramadan_qiyam_done")
     val RAMADAN_KHATMAH_DONE = booleanPreferencesKey("ramadan_khatmah_done")
     val LAST_REVIEW_PROMPT_MILLIS = longPreferencesKey("last_review_prompt_millis")
+    val PRAYER_TRACKER_REMINDER_ENABLED = booleanPreferencesKey("prayer_tracker_reminder_enabled")
+    val PRAYER_TRACKER_REMINDER_MINUTES = intPreferencesKey("prayer_tracker_reminder_minutes")
 
     fun azanVolumeKey(prayer: PrayerName) = intPreferencesKey("azan_volume_${prayer.name}")
   }
@@ -331,6 +335,8 @@ class SettingsRepository(
       ramadanQiyamDone = prefs[Keys.RAMADAN_QIYAM_DONE] ?: false,
       ramadanKhatmahDone = prefs[Keys.RAMADAN_KHATMAH_DONE] ?: false,
       lastReviewPromptMillis = prefs[Keys.LAST_REVIEW_PROMPT_MILLIS] ?: 0L,
+      prayerTrackerReminderEnabled = prefs[Keys.PRAYER_TRACKER_REMINDER_ENABLED] ?: true,
+      prayerTrackerReminderMinutes = (prefs[Keys.PRAYER_TRACKER_REMINDER_MINUTES] ?: (21 * 60)).coerceIn(0, 1439),
       activeCity = city,
       reminderConfigs = reminders,
     )
@@ -782,6 +788,13 @@ class SettingsRepository(
 
   suspend fun recordReviewPromptShown(nowMillis: Long = System.currentTimeMillis()) {
     context.settingsDataStore.edit { it[Keys.LAST_REVIEW_PROMPT_MILLIS] = nowMillis }
+  }
+
+  suspend fun setPrayerTrackerReminder(enabled: Boolean, minutesOfDay: Int) {
+    context.settingsDataStore.edit {
+      it[Keys.PRAYER_TRACKER_REMINDER_ENABLED] = enabled
+      it[Keys.PRAYER_TRACKER_REMINDER_MINUTES] = minutesOfDay.coerceIn(0, 1439)
+    }
   }
 
   suspend fun updatePrayerVolume(prayer: PrayerName, volumePercent: Int) {

@@ -123,6 +123,8 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
     fun requestUpdate(context: Context) {
       requestMainWidgetUpdate(context)
       CompactPrayerWidgetProvider.requestUpdate(context)
+      BigNextPrayerWidget4x2Provider.updateAllWidgets(context)
+      BigNextPrayerWidget4x4Provider.updateAllWidgets(context)
       DailyAyahWidgetProvider.requestUpdate(context)
       QuranRadioWidgetProvider.requestUpdate(context)
     }

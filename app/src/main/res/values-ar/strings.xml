@@ -15,6 +15,10 @@
     <string name="widget_placeholder_maghrib">المغرب\n١٧:٢٠</string>
     <string name="widget_placeholder_isha">العشاء\n١٨:٤٥</string>
     <string name="widget_compact_description">ودجت طه أذان المصغر لعرض الصلاة القادمة والعداد التنازلي.</string>
+    <string name="widget_big_countdown_4x2_label">طه أذان • عدّ تنازلي كبير (4×2)</string>
+    <string name="widget_big_countdown_4x2_desc">ودجت كبيرة 4×2 للشاشة الرئيسية تعرض الصلاة القادمة ووقتها وعدّاً تنازلياً حياً.</string>
+    <string name="widget_big_countdown_4x4_label">طه أذان • الصلاة والمواقيت (4×4)</string>
+    <string name="widget_big_countdown_4x4_desc">ودجت كبيرة 4×4 تعرض الصلاة القادمة بعدّ تنازلي حي مع جدول الصلوات الخمس اليومي.</string>
     <string name="widget_ayah_description">ودجت آية اليوم والذكر اليومي من تطبيق طه أذان.</string>
     <string name="tile_prayer_mode_label">وضع الصلاة</string>
     <string name="shortcut_qibla_short">القبلة</string>

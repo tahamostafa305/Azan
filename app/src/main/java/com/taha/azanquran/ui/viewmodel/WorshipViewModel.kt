@@ -14,6 +14,8 @@ import com.taha.azanquran.data.local.WorshipLog
 import com.taha.azanquran.domain.model.AchievementBadge
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.prayer.HijriDateConverter
+import com.taha.azanquran.domain.worship.PrayerStreakCalculator
+import com.taha.azanquran.domain.worship.PrayerStreakSummary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,6 +95,14 @@ class WorshipViewModel(
       emit(UiState.Error(error.message ?: "Failed to load worship logs"))
     }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), UiState.Loading)
+
+  val prayerStreakSummary: StateFlow<PrayerStreakSummary> = combine(
+    logsState,
+    _todayDateKey,
+  ) { logsUi, todayKey ->
+    val logs = (logsUi as? UiState.Success)?.data.orEmpty()
+    PrayerStreakCalculator.compute(logs = logs, todayDateKey = todayKey)
+  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), PrayerStreakSummary())
 
   val dailyDhikrHistory: StateFlow<List<DhikrDailyHistoryRow>> = combine(
     dailyDhikrRepository?.observeDailyHistory(30) ?: kotlinx.coroutines.flow.flowOf(emptyList()),
