@@ -1,0 +1,75 @@
+name: Publish Muezzin Sound Packs Release
+
+on:
+  push:
+    tags:
+      - 'sounds'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-sounds:
+    name: Verify & Publish Muezzin Sound Packs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify manifest SHA-256 and byte sizes against res/raw MP3s
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, sys
+
+          with open("sounds/manifest.json", "r", encoding="utf-8") as f:
+            manifest = json.load(f)
+
+          packs = manifest.get("packs", [])
+          assert packs, "manifest.json has no packs"
+          for pack in packs:
+            filename = os.path.basename(pack["fileUrl"].split("?")[0])
+            path = os.path.join("app/src/main/res/raw", filename)
+            assert os.path.isfile(path), f"Missing audio file: {path}"
+            actual_size = os.path.getsize(path)
+            assert actual_size == int(pack["sizeBytes"]), (
+              f"Size mismatch for {filename}: expected {pack['sizeBytes']}, got {actual_size}"
+            )
+            h = hashlib.sha256()
+            with open(path, "rb") as af:
+              for chunk in iter(lambda: af.read(65536), b""):
+                h.update(chunk)
+            actual_sha = h.hexdigest().lower()
+            assert actual_sha == pack["sha256"].lower(), (
+              f"SHA-256 mismatch for {filename}: expected {pack['sha256']}, got {actual_sha}"
+            )
+            print(f"OK {filename}: {actual_size} bytes, sha256={actual_sha}")
+          print(f"Verified all {len(packs)} sound packs cleanly.")
+          PY
+
+      - name: Publish GitHub Release (sounds)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sounds
+          name: Muezzin sound packs
+          body: Downloadable muezzin sound packs and manifest for Taha Azan (طه أذان).
+          make_latest: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            sounds/manifest.json
+            app/src/main/res/raw/azan_abdul_basit.mp3
+            app/src/main/res/raw/azan_alafasy.mp3
+            app/src/main/res/raw/azan_al_aqsa.mp3
+            app/src/main/res/raw/azan_cairo.mp3
+            app/src/main/res/raw/azan_fajr.mp3
+            app/src/main/res/raw/azan_husary.mp3
+            app/src/main/res/raw/azan_madinah.mp3
+            app/src/main/res/raw/azan_mahmud_banna.mp3
+            app/src/main/res/raw/azan_makkah.mp3
+            app/src/main/res/raw/azan_minshawi.mp3
+            app/src/main/res/raw/azan_mustafa_ismail.mp3
+            app/src/main/res/raw/azan_naqshabandi.mp3
+            app/src/main/res/raw/azan_nasser_qatami.mp3
+            app/src/main/res/raw/azan_two_takbeers.mp3
+            app/src/main/res/raw/azan_yasser_dosari.mp3
