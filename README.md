@@ -1,4 +1,4 @@
-# Taha Azan & Quran (طه أذان وقرآن) — v3.4.0
+# Taha Azan & Quran (طه أذان وقرآن) — v3.5.0
 
 An offline-first, ad-free Islamic companion for **Android (API 24–36)**, **Wear OS (API 30–36)**, and **Android Auto**, built with **Kotlin**, **Jetpack Compose (Material 3)**, **Room**, **DataStore**, **Media3**, and **Firebase**.
 
@@ -44,6 +44,53 @@ Pushing a semantic version tag (`v*.*.*`) or manually running `.github/workflows
 - `STORE_PASSWORD`: Keystore password.
 - `KEY_PASSWORD`: Signing key password.
 - `GOOGLE_SERVICES_JSON_BASE64`: Base64-encoded contents of `app/google-services.json`.
+
+## Adding New Downloadable Muezzin Sound Packs
+Taha Azan supports manifest-driven downloadable muezzin sound packs verified by SHA-256 before installation into app-private storage (`files/muezzin_packs/`). By default the app fetches:
+`https://github.com/tahamostafa305/Azan/releases/download/sounds/manifest.json`
+
+### `sounds/manifest.json` Format
+```json
+{
+  "version": 1,
+  "packs": [
+    {
+      "id": "unique_pack_id",
+      "nameAr": "أذان الشيخ ...",
+      "nameEn": "Sheikh ... Azan",
+      "muezzinNameAr": "الشيخ ...",
+      "muezzinNameEn": "Sheikh ...",
+      "fileUrl": "https://github.com/tahamostafa305/Azan/releases/download/sounds/azan_example.mp3",
+      "sizeBytes": 512000,
+      "sha256": "<64-char-lowercase-hex-sha256>",
+      "isShortClip": false,
+      "bundledRawResName": null
+    }
+  ]
+}
+```
+- `id`, `fileUrl`, and `sha256` are mandatory; entries missing any of them are ignored.
+- `bundledRawResName` is optional (set to the `res/raw` name if bundled in the APK, or `null` for download-only packs).
+- `isShortClip` marks short Takbeer/chime clips (`true`) vs full Azan recordings (`false`).
+
+### Computing SHA-256 & File Size
+- **Linux / macOS:**
+  ```bash
+  sha256sum azan_example.mp3
+  stat -c%s azan_example.mp3   # Linux (use `stat -f%z` on macOS)
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  (Get-FileHash -Path .\azan_example.mp3 -Algorithm SHA256).Hash.ToLower()
+  (Get-Item .\azan_example.mp3).Length
+  ```
+
+### Publishing a New Sound Pack to the `sounds` GitHub Release
+1. Encode or verify the authentic MP3 recording (never synthesize or alter attribution).
+2. Compute its exact byte size (`sizeBytes`) and SHA-256 digest (`sha256`).
+3. Append the new entry to [`sounds/manifest.json`](sounds/manifest.json) and commit it.
+4. Create or edit the GitHub Release tagged **`sounds`** (`https://github.com/tahamostafa305/Azan/releases/tag/sounds`) and upload both the new `.mp3` asset and the updated `manifest.json` asset.
+5. In the app, open **Settings → Muezzin Sound Packs (`أصوات المؤذنين`)** and tap Refresh to download, SHA-256 verify, preview, and assign the sound per prayer.
 
 ## Legal & Google Play Readiness
 - Privacy Policy: `public/privacy.html` (synced with `public/index.html`, hosted on GitHub Pages at `https://tahamostafa305.github.io/Azan/privacy.html`)

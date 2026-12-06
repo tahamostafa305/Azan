@@ -227,6 +227,45 @@ class AzanAlarmReceiver : BroadcastReceiver() {
           }
         }
       }
+      RamadanReminderHelper.ACTION_MUSAHARATI_ALERT -> {
+        val appCtx = context.applicationContext
+        val pendingResult: PendingResult? = runCatching { goAsync() }.getOrNull()
+        trackIoJob {
+          try {
+            val settings = com.taha.azanquran.data.local.SettingsRepository(appCtx).settingsFlow.first()
+            RamadanReminderHelper.onMusaharatiFired(appCtx, settings)
+            RamadanReminderHelper.scheduleRamadanReminders(
+              context = appCtx,
+              settings = settings,
+              nowMillis = System.currentTimeMillis() + 60_000L,
+            )
+          } catch (err: Throwable) {
+            AppCrashReporter.recordNonFatal(appCtx, "AzanAlarmReceiver.musaharatiAlert", err)
+          } finally {
+            pendingResult?.finish()
+          }
+        }
+      }
+      RamadanReminderHelper.ACTION_LAYLAT_AL_QADR_ALERT -> {
+        val appCtx = context.applicationContext
+        val oddNight = intent.getIntExtra(RamadanReminderHelper.EXTRA_ODD_NIGHT, 0)
+        val pendingResult: PendingResult? = runCatching { goAsync() }.getOrNull()
+        trackIoJob {
+          try {
+            val settings = com.taha.azanquran.data.local.SettingsRepository(appCtx).settingsFlow.first()
+            RamadanReminderHelper.onLaylatAlQadrFired(appCtx, settings, oddNight)
+            RamadanReminderHelper.scheduleRamadanReminders(
+              context = appCtx,
+              settings = settings,
+              nowMillis = System.currentTimeMillis() + 60_000L,
+            )
+          } catch (err: Throwable) {
+            AppCrashReporter.recordNonFatal(appCtx, "AzanAlarmReceiver.laylatAlQadrAlert", err)
+          } finally {
+            pendingResult?.finish()
+          }
+        }
+      }
       ACTION_PERIODIC_SPIRITUAL_ALERT -> {
         PrayerNotificationService.cancelBackupWork(context, PrayerNotificationService.UNIQUE_WORK_PERIODIC_SPIRITUAL)
         val expectedTriggerAt = intent.getLongExtra(EXTRA_TRIGGER_AT_MILLIS, 0L)

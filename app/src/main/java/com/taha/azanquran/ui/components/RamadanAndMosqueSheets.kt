@@ -17,14 +17,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -35,6 +39,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +47,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -59,22 +65,31 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import com.taha.azanquran.data.local.SavedMosqueEntity
+import com.taha.azanquran.data.local.SettingsRepository
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.NightAndSunnahMilestones
 import com.taha.azanquran.domain.model.PrayerTimeEntry
 import com.taha.azanquran.domain.prayer.HijriDate
 import com.taha.azanquran.domain.prayer.RamadanImsakiyahCalculator
+import com.taha.azanquran.domain.zakat.ZakatAlFitrCalculator
 import com.taha.azanquran.localization.LocalAppStrings
 import com.taha.azanquran.notifications.GreetingCardTemplate
 import com.taha.azanquran.notifications.IslamicGreetingCardHelper
 import com.taha.azanquran.notifications.MonthlyScheduleShareHelper
+import com.taha.azanquran.notifications.RamadanReminderHelper
+import com.taha.azanquran.ui.share.DailyImsakiyahShareHelper
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -126,6 +141,32 @@ fun RamadanImsakiyahBottomSheet(
   }
 
   val oddNightsDone = remember { mutableStateListOf<Int>() }
+  val settingsRepo = remember(context) { SettingsRepository(context) }
+
+  var zakatPeople by remember(settings.zakatFitrPeopleCount) {
+    mutableIntStateOf(settings.zakatFitrPeopleCount.coerceIn(1, 99))
+  }
+  var zakatAmountInput by remember(settings.zakatFitrAmountPerPerson) {
+    val raw = settings.zakatFitrAmountPerPerson
+    val formatted = if (raw % 1.0 == 0.0) raw.toInt().toString() else String.format(Locale.US, "%.2f", raw)
+    mutableStateOf(formatted)
+  }
+  var musaharatiEnabled by remember(settings.ramadanMusaharatiEnabled) {
+    mutableStateOf(settings.ramadanMusaharatiEnabled)
+  }
+  var musaharatiMinutes by remember(settings.ramadanMusaharatiMinutesBeforeFajr) {
+    mutableIntStateOf(settings.ramadanMusaharatiMinutesBeforeFajr)
+  }
+  var laylatAlQadrEnabled by remember(settings.ramadanLaylatAlQadrEnabled) {
+    mutableStateOf(settings.ramadanLaylatAlQadrEnabled)
+  }
+
+  val parsedZakatAmount = zakatAmountInput.replace(',', '.').toDoubleOrNull() ?: 0.0
+  val zakatResult = ZakatAlFitrCalculator.calculate(
+    peopleCount = zakatPeople,
+    amountPerPerson = parsedZakatAmount,
+  )
+
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
   ModalBottomSheet(
@@ -133,207 +174,503 @@ fun RamadanImsakiyahBottomSheet(
     sheetState = sheetState,
     modifier = Modifier.testTag("ramadan_imsakiyah_sheet"),
   ) {
-    Column(
+    LazyColumn(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 18.dp)
-        .padding(bottom = 20.dp),
+        .padding(horizontal = 18.dp),
+      contentPadding = PaddingValues(bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        Icon(Icons.Default.NightsStay, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Text(
-          text = if (isAr) "إمساكية رمضان $targetRamadanYear هـ" else "Ramadan Imsakiyah $targetRamadanYear AH",
-          style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-        )
+      item(key = "header") {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Icon(Icons.Default.NightsStay, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+          Text(
+            text = if (isAr) "إمساكية رمضان $targetRamadanYear هـ" else "Ramadan Imsakiyah $targetRamadanYear AH",
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+          )
+        }
       }
 
       if (nightMilestones != null || nextPrayer != null) {
-        Card(
-          shape = RoundedCornerShape(16.dp),
-          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Column {
-              Text(
-                text = if (isAr) "الإمساك اليوم: ${nightMilestones?.imsakFormatted ?: "--:--"}" else "Today Imsak: ${nightMilestones?.imsakFormatted ?: "--:--"}",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-              )
-              if (nextPrayer != null) {
-                Text(
-                  text = "${nextPrayer.prayer.key}: ${nextPrayer.formattedTime} • $countdownText",
-                  style = MaterialTheme.typography.labelMedium,
-                )
-              }
-            }
-            Text(
-              text = settings.activeCity.name,
-              style = MaterialTheme.typography.labelLarge,
-              color = MaterialTheme.colorScheme.primary,
-            )
-          }
-        }
-      }
-
-      // Shareable Imsakiyah PDF, PNG & Text actions (rendered on background thread)
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        Button(
-          onClick = {
-            if (isExporting || rowsData.isEmpty()) return@Button
-            isExporting = true
-            scope.launch {
-              val generated = withContext(Dispatchers.IO) {
-                MonthlyScheduleShareHelper.generateRamadanImsakiyahPdf(
-                  context = context,
-                  hijriYear = targetRamadanYear,
-                  cityName = settings.activeCity.name,
-                  imsakOffsetMinutes = settings.ramadanImsakOffsetMinutes,
-                  rows = rowsData,
-                  useArabic = isAr,
-                )
-              }
-              isExporting = false
-              if (generated != null) {
-                MonthlyScheduleShareHelper.launchPdfShareChooser(context, generated)
-              }
-            }
-          },
-          enabled = !isExporting && rowsData.isNotEmpty(),
-          modifier = Modifier.weight(1f).testTag("ramadan_share_pdf_button"),
-        ) {
-          Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
-          Spacer(Modifier.width(4.dp))
-          Text(if (isAr) "PDF" else "PDF", maxLines = 1)
-        }
-        FilledTonalButton(
-          onClick = {
-            if (isExporting || rowsData.isEmpty()) return@FilledTonalButton
-            isExporting = true
-            scope.launch {
-              withContext(Dispatchers.Default) {
-                IslamicGreetingCardHelper.shareRamadanImsakiyahPng(
-                  context = context,
-                  hijriYear = targetRamadanYear,
-                  cityName = settings.activeCity.name,
-                  rows = rowsData,
-                  useArabic = isAr,
-                )
-              }
-              isExporting = false
-            }
-          },
-          enabled = !isExporting && rowsData.isNotEmpty(),
-          modifier = Modifier.weight(1f).testTag("ramadan_share_png_button"),
-        ) {
-          Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-          Spacer(Modifier.width(4.dp))
-          Text(if (isAr) "صورة" else "PNG", maxLines = 1)
-        }
-        OutlinedButton(
-          onClick = {
-            if (rowsData.isEmpty()) return@OutlinedButton
-            IslamicGreetingCardHelper.shareRamadanImsakiyahText(
-              context = context,
-              hijriYear = targetRamadanYear,
-              cityName = settings.activeCity.name,
-              rows = rowsData,
-              useArabic = isAr,
-            )
-          },
-          enabled = rowsData.isNotEmpty(),
-          modifier = Modifier.weight(1f).testTag("ramadan_share_text_button"),
-        ) {
-          Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-          Spacer(Modifier.width(4.dp))
-          Text(if (isAr) "نص" else "Text", maxLines = 1)
-        }
-      }
-
-      if (rowsData.isEmpty()) {
-        Row(
-          modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-          horizontalArrangement = Arrangement.Center,
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-          Spacer(Modifier.width(10.dp))
-          Text(
-            text = if (isAr) "جارٍ حساب إمساكية 30 يوماً…" else "Calculating 30-day Imsakiyah…",
-            style = MaterialTheme.typography.bodySmall,
-          )
-        }
-      }
-
-      Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        listOf(21, 23, 25, 27, 29).forEach { odd ->
-          FilterChip(
-            selected = odd in oddNightsDone,
-            onClick = { if (odd in oddNightsDone) oddNightsDone.remove(odd) else oddNightsDone.add(odd) },
-            label = { Text(if (isAr) "ليلة $odd" else "Night $odd") },
-          )
-        }
-      }
-
-      LazyColumn(
-        modifier = Modifier
-          .fillMaxWidth()
-          .heightIn(min = 220.dp, max = 380.dp),
-        contentPadding = PaddingValues(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-      ) {
-        items(rowsData, key = { it.dayNumber }) { row ->
-          val isTodayRow = row.dayNumber == todayRamadanDay
-          Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = if (isTodayRow) {
-              MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-            } else {
-              MaterialTheme.colorScheme.surfaceContainer
-            },
-            border = if (isTodayRow) BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary) else null,
+        item(key = "today_summary") {
+          Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
             modifier = Modifier.fillMaxWidth(),
           ) {
             Row(
-              modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+              modifier = Modifier.fillMaxWidth().padding(12.dp),
               horizontalArrangement = Arrangement.SpaceBetween,
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Column {
                 Text(
-                  text = if (isAr) "${row.dayNumber} رمضان" else "Day ${row.dayNumber}",
-                  style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                  text = if (isAr) "الإمساك اليوم: ${nightMilestones?.imsakFormatted ?: "--:--"}" else "Today Imsak: ${nightMilestones?.imsakFormatted ?: "--:--"}",
+                  style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                )
+                if (nextPrayer != null) {
+                  Text(
+                    text = "${nextPrayer.prayer.key}: ${nextPrayer.formattedTime} • $countdownText",
+                    style = MaterialTheme.typography.labelMedium,
+                  )
+                }
+              }
+              Text(
+                text = settings.activeCity.name,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+              )
+            }
+          }
+        }
+      }
+
+      // Share Today's Imsakiyah Image button
+      item(key = "share_today_imsakiyah") {
+        val todayRow = rowsData.firstOrNull { it.dayNumber == todayRamadanDay } ?: rowsData.firstOrNull()
+        FilledTonalButton(
+          onClick = {
+            val tz = TimeZone.getTimeZone(settings.activeCity.timeZoneId)
+            val gregText = SimpleDateFormat(
+              "d MMM yyyy",
+              if (isAr) Locale.forLanguageTag("ar") else Locale.ENGLISH,
+            ).apply {
+              timeZone = tz
+            }.format(Date())
+            val hijriText = when {
+              todayRamadanDay > 0 && isAr -> "$todayRamadanDay رمضان $targetRamadanYear هـ"
+              todayRamadanDay > 0 -> "$todayRamadanDay Ramadan $targetRamadanYear AH"
+              isAr -> "رمضان $targetRamadanYear هـ"
+              else -> "Ramadan $targetRamadanYear AH"
+            }
+            DailyImsakiyahShareHelper.shareDailyImsakiyah(
+              context = context,
+              cityName = settings.activeCity.name,
+              hijriDateText = hijriText,
+              gregorianDateText = gregText,
+              imsakTime = todayRow?.imsak ?: nightMilestones?.imsakFormatted ?: "--:--",
+              fajrTime = todayRow?.fajr ?: "--:--",
+              iftarTime = todayRow?.maghrib ?: "--:--",
+              isRtl = isAr,
+            )
+          },
+          modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .testTag("ramadan_sheet_share_today_imsakiyah_btn"),
+        ) {
+          Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+          Spacer(Modifier.width(8.dp))
+          Text(if (isAr) "مشاركة صورة إمساكية اليوم" else "Share Today's Imsakiyah Image")
+        }
+      }
+
+      // Shareable 30-day Imsakiyah PDF, PNG & Text actions (rendered on background thread)
+      item(key = "share_30_day_actions") {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Button(
+            onClick = {
+              if (isExporting || rowsData.isEmpty()) return@Button
+              isExporting = true
+              scope.launch {
+                val generated = withContext(Dispatchers.IO) {
+                  MonthlyScheduleShareHelper.generateRamadanImsakiyahPdf(
+                    context = context,
+                    hijriYear = targetRamadanYear,
+                    cityName = settings.activeCity.name,
+                    imsakOffsetMinutes = settings.ramadanImsakOffsetMinutes,
+                    rows = rowsData,
+                    useArabic = isAr,
+                  )
+                }
+                isExporting = false
+                if (generated != null) {
+                  MonthlyScheduleShareHelper.launchPdfShareChooser(context, generated)
+                }
+              }
+            },
+            enabled = !isExporting && rowsData.isNotEmpty(),
+            modifier = Modifier.weight(1f).testTag("ramadan_share_pdf_button"),
+          ) {
+            Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(if (isAr) "PDF" else "PDF", maxLines = 1)
+          }
+          FilledTonalButton(
+            onClick = {
+              if (isExporting || rowsData.isEmpty()) return@FilledTonalButton
+              isExporting = true
+              scope.launch {
+                withContext(Dispatchers.Default) {
+                  IslamicGreetingCardHelper.shareRamadanImsakiyahPng(
+                    context = context,
+                    hijriYear = targetRamadanYear,
+                    cityName = settings.activeCity.name,
+                    rows = rowsData,
+                    useArabic = isAr,
+                  )
+                }
+                isExporting = false
+              }
+            },
+            enabled = !isExporting && rowsData.isNotEmpty(),
+            modifier = Modifier.weight(1f).testTag("ramadan_share_png_button"),
+          ) {
+            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(if (isAr) "صورة" else "PNG", maxLines = 1)
+          }
+          OutlinedButton(
+            onClick = {
+              if (rowsData.isEmpty()) return@OutlinedButton
+              IslamicGreetingCardHelper.shareRamadanImsakiyahText(
+                context = context,
+                hijriYear = targetRamadanYear,
+                cityName = settings.activeCity.name,
+                rows = rowsData,
+                useArabic = isAr,
+              )
+            },
+            enabled = rowsData.isNotEmpty(),
+            modifier = Modifier.weight(1f).testTag("ramadan_share_text_button"),
+          ) {
+            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(if (isAr) "نص" else "Text", maxLines = 1)
+          }
+        }
+      }
+
+      // Zakat al-Fitr Calculator card
+      item(key = "zakat_fitr_card") {
+        Card(
+          shape = RoundedCornerShape(16.dp),
+          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("ramadan_zakat_fitr_card"),
+        ) {
+          Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Icon(Icons.Default.Calculate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+              Text(
+                text = if (isAr) "حاسبة زكاة الفطر" else "Zakat al-Fitr Calculator",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+              )
+            }
+
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = if (isAr) "عدد أفراد الأسرة" else "Household Members",
+                style = MaterialTheme.typography.bodyMedium,
+              )
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                IconButton(
+                  onClick = {
+                    val next = (zakatPeople - 1).coerceAtLeast(1)
+                    zakatPeople = next
+                    scope.launch { settingsRepo.setZakatAlFitrDefaults(next, parsedZakatAmount) }
+                  },
+                  modifier = Modifier.testTag("zakat_fitr_minus_btn"),
+                ) {
+                  Icon(Icons.Default.Remove, contentDescription = if (isAr) "إنقاص" else "Decrease")
+                }
+                Text(
+                  text = "$zakatPeople",
+                  style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                  modifier = Modifier.testTag("zakat_fitr_people_count"),
+                )
+                IconButton(
+                  onClick = {
+                    val next = (zakatPeople + 1).coerceAtMost(99)
+                    zakatPeople = next
+                    scope.launch { settingsRepo.setZakatAlFitrDefaults(next, parsedZakatAmount) }
+                  },
+                  modifier = Modifier.testTag("zakat_fitr_plus_btn"),
+                ) {
+                  Icon(Icons.Default.Add, contentDescription = if (isAr) "زيادة" else "Increase")
+                }
+              }
+            }
+
+            OutlinedTextField(
+              value = zakatAmountInput,
+              onValueChange = { raw ->
+                val filtered = raw.filter { it.isDigit() || it == '.' || it == ',' }
+                zakatAmountInput = filtered
+                val parsed = filtered.replace(',', '.').toDoubleOrNull()
+                if (parsed != null) {
+                  scope.launch { settingsRepo.setZakatAlFitrDefaults(zakatPeople, parsed) }
+                }
+              },
+              label = {
+                Text(if (isAr) "قيمة زكاة الفطر للفرد" else "Amount per person")
+              },
+              singleLine = true,
+              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+              modifier = Modifier
+                .fillMaxWidth()
+                .testTag("zakat_fitr_amount_input"),
+            )
+
+            Surface(
+              shape = RoundedCornerShape(12.dp),
+              color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Text(
+                  text = if (isAr) "الإجمالي المستحق" else "Total Due",
+                  style = MaterialTheme.typography.labelLarge,
+                )
+                val totalFormatted = if (zakatResult.totalAmount % 1.0 == 0.0) {
+                  zakatResult.totalAmount.toLong().toString()
+                } else {
+                  String.format(Locale.US, "%.2f", zakatResult.totalAmount)
+                }
+                Text(
+                  text = totalFormatted,
+                  style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                   color = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.testTag("zakat_fitr_total_text"),
+                )
+              }
+            }
+
+            Text(
+              text = if (isAr) zakatResult.eidPrayerNoteAr else zakatResult.eidPrayerNoteEn,
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+      }
+
+      // Ramadan Reminders card (Musaharati & Laylat al-Qadr odd nights)
+      item(key = "ramadan_reminders_card") {
+        Card(
+          shape = RoundedCornerShape(16.dp),
+          colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("ramadan_reminders_card"),
+        ) {
+          Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+              Text(
+                text = if (isAr) "تنبيهات رمضان" else "Ramadan Reminders",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+              )
+            }
+
+            // Musaharati toggle
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = if (isAr) "تذكير المسحّراتي (قبل الفجر)" else "Musaharati Reminder (Before Fajr)",
+                  style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
                 Text(
-                  text = row.gregorianLabel,
+                  text = if (isAr) {
+                    "تنبيه للسحور قبل أذان الفجر بـ $musaharatiMinutes دقيقة"
+                  } else {
+                    "Suhoor wake-up alert $musaharatiMinutes min before Fajr"
+                  },
                   style = MaterialTheme.typography.labelSmall,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
               }
-              Text(
-                text = "${row.imsak} / ${row.fajr}",
-                style = MaterialTheme.typography.bodySmall,
-              )
-              Text(
-                text = if (isAr) "الإفطار ${row.maghrib}" else "Iftar ${row.maghrib}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.secondary,
+              Switch(
+                checked = musaharatiEnabled,
+                onCheckedChange = { checked ->
+                  musaharatiEnabled = checked
+                  scope.launch {
+                    settingsRepo.setRamadanMusaharati(checked, musaharatiMinutes)
+                    val updated = settings.copy(
+                      ramadanMusaharatiEnabled = checked,
+                      ramadanMusaharatiMinutesBeforeFajr = musaharatiMinutes,
+                    )
+                    RamadanReminderHelper.scheduleRamadanReminders(context, updated)
+                  }
+                },
+                modifier = Modifier.testTag("ramadan_musaharati_switch"),
               )
             }
+
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              listOf(30, 45, 60, 90).forEach { mins ->
+                FilterChip(
+                  selected = musaharatiMinutes == mins,
+                  onClick = {
+                    musaharatiMinutes = mins
+                    scope.launch {
+                      settingsRepo.setRamadanMusaharati(musaharatiEnabled, mins)
+                      val updated = settings.copy(
+                        ramadanMusaharatiEnabled = musaharatiEnabled,
+                        ramadanMusaharatiMinutesBeforeFajr = mins,
+                      )
+                      RamadanReminderHelper.scheduleRamadanReminders(context, updated)
+                    }
+                  },
+                  label = { Text(if (isAr) "$mins د" else "${mins}m") },
+                  modifier = Modifier.testTag("ramadan_musaharati_chip_$mins"),
+                )
+              }
+            }
+
+            HorizontalDivider()
+
+            // Laylat al-Qadr odd-nights toggle (OFF by default)
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = if (isAr) "تذكير ليالي القدر الوترية" else "Laylat al-Qadr Odd-Night Alerts",
+                  style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                )
+                Text(
+                  text = if (isAr) {
+                    "تذكير واحد عند المغرب في ليالي 21، 23، 25، 27، 29 (اختياري)"
+                  } else {
+                    "One alert at Maghrib for nights 21, 23, 25, 27, 29 (opt-in)"
+                  },
+                  style = MaterialTheme.typography.labelSmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+              Switch(
+                checked = laylatAlQadrEnabled,
+                onCheckedChange = { checked ->
+                  laylatAlQadrEnabled = checked
+                  scope.launch {
+                    settingsRepo.setRamadanLaylatAlQadrEnabled(checked)
+                    val updated = settings.copy(ramadanLaylatAlQadrEnabled = checked)
+                    RamadanReminderHelper.scheduleRamadanReminders(context, updated)
+                  }
+                },
+                modifier = Modifier.testTag("ramadan_laylat_al_qadr_switch"),
+              )
+            }
+          }
+        }
+      }
+
+      if (rowsData.isEmpty()) {
+        item(key = "loading_rows") {
+          Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(10.dp))
+            Text(
+              text = if (isAr) "جارٍ حساب إمساكية 30 يوماً…" else "Calculating 30-day Imsakiyah…",
+              style = MaterialTheme.typography.bodySmall,
+            )
+          }
+        }
+      }
+
+      item(key = "odd_nights_checklist") {
+        Row(
+          modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          listOf(21, 23, 25, 27, 29).forEach { odd ->
+            FilterChip(
+              selected = odd in oddNightsDone,
+              onClick = { if (odd in oddNightsDone) oddNightsDone.remove(odd) else oddNightsDone.add(odd) },
+              label = { Text(if (isAr) "ليلة $odd" else "Night $odd") },
+            )
+          }
+        }
+      }
+
+      items(rowsData, key = { it.dayNumber }) { row ->
+        val isTodayRow = row.dayNumber == todayRamadanDay
+        Surface(
+          shape = RoundedCornerShape(12.dp),
+          color = if (isTodayRow) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+          } else {
+            MaterialTheme.colorScheme.surfaceContainer
+          },
+          border = if (isTodayRow) BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary) else null,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Column {
+              Text(
+                text = if (isAr) "${row.dayNumber} رمضان" else "Day ${row.dayNumber}",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+              )
+              Text(
+                text = row.gregorianLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            Text(
+              text = "${row.imsak} / ${row.fajr}",
+              style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+              text = if (isAr) "الإفطار ${row.maghrib}" else "Iftar ${row.maghrib}",
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.secondary,
+            )
           }
         }
       }

@@ -1125,6 +1125,14 @@ object PrayerNotificationService {
       )
     }
 
+    runCatching {
+      RamadanReminderHelper.scheduleRamadanReminders(
+        context = context,
+        settings = settings,
+        nowMillis = nowMillis,
+      )
+    }
+
     OngoingCountdownNotificationHelper.updateOngoingNotification(
       context = context,
       settings = settings,
@@ -2091,6 +2099,9 @@ object PrayerNotificationService {
     AutoSilentDndManager.cancelScheduledRestore(context)
     runCatching {
       PrayerTrackerReminderHelper.cancelEveningReminder(context)
+    }
+    runCatching {
+      RamadanReminderHelper.cancelRamadanReminders(context)
     }
   }
 

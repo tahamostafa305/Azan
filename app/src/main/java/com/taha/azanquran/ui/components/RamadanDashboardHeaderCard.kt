@@ -19,6 +19,8 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -26,6 +28,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -38,8 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.AppLanguage
@@ -47,6 +52,7 @@ import com.taha.azanquran.domain.model.DailyPrayerSchedule
 import com.taha.azanquran.domain.prayer.RamadanCountdownTarget
 import com.taha.azanquran.domain.prayer.RamadanImsakiyahCalculator
 import com.taha.azanquran.domain.prayer.RamadanStatus
+import com.taha.azanquran.ui.share.DailyImsakiyahShareHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -67,6 +73,7 @@ fun RamadanDashboardHeaderCard(
   onOpenImsakiyah: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val context = LocalContext.current
   val isAr = settings.language == AppLanguage.AR || settings.language == AppLanguage.UR
   var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -294,6 +301,70 @@ fun RamadanDashboardHeaderCard(
                 null
               },
               modifier = Modifier.testTag("ramadan_checkin_khatmah"),
+            )
+          }
+        }
+
+        // Ramadan Pack quick actions: Share Today's Imsakiyah & Zakat al-Fitr / Reminders
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          OutlinedButton(
+            onClick = {
+              val tz = TimeZone.getTimeZone(settings.activeCity.timeZoneId)
+              val gregText = SimpleDateFormat(
+                "d MMM yyyy",
+                if (isAr) Locale.forLanguageTag("ar") else Locale.ENGLISH,
+              ).apply {
+                timeZone = tz
+              }.format(Date(nowMillis))
+              val hijriText = when {
+                ramadanStatus.ramadanDay > 0 && isAr ->
+                  "${ramadanStatus.ramadanDay} رمضان ${ramadanStatus.hijriYear} هـ"
+                ramadanStatus.ramadanDay > 0 ->
+                  "${ramadanStatus.ramadanDay} Ramadan ${ramadanStatus.hijriYear} AH"
+                isAr -> "رمضان ${ramadanStatus.hijriYear} هـ"
+                else -> "Ramadan ${ramadanStatus.hijriYear} AH"
+              }
+              DailyImsakiyahShareHelper.shareDailyImsakiyah(
+                context = context,
+                cityName = settings.activeCity.name,
+                hijriDateText = hijriText,
+                gregorianDateText = gregText,
+                imsakTime = countdown?.imsakFormatted ?: "--:--",
+                fajrTime = countdown?.fajrFormatted ?: "--:--",
+                iftarTime = countdown?.maghribFormatted ?: "--:--",
+                isRtl = isAr,
+              )
+            },
+            modifier = Modifier
+              .weight(1f)
+              .minimumInteractiveComponentSize()
+              .testTag("ramadan_share_today_imsakiyah_btn"),
+          ) {
+            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+              text = if (isAr) "مشاركة إمساكية اليوم" else "Share Today",
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+
+          FilledTonalButton(
+            onClick = onOpenImsakiyah,
+            modifier = Modifier
+              .weight(1f)
+              .minimumInteractiveComponentSize()
+              .testTag("ramadan_open_pack_tools_btn"),
+          ) {
+            Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+              text = if (isAr) "زكاة الفطر والتنبيهات" else "Zakat & Alerts",
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
             )
           }
         }

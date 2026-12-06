@@ -10,6 +10,18 @@ import okhttp3.Request
 import java.io.File
 import java.util.concurrent.TimeUnit
 
+enum class TafsirLanguage(
+  val code: String,
+  val labelNative: String,
+  val labelAr: String,
+  val labelEn: String,
+  val isRtl: Boolean,
+) {
+  AR("ar", "العربية", "العربية", "Arabic", true),
+  EN("en", "English", "الإنجليزية", "English", false),
+  UR("ur", "اردو", "الأردية", "Urdu", true),
+}
+
 enum class TafsirBook(
   val editionId: String,
   val titleAr: String,
@@ -17,6 +29,8 @@ enum class TafsirBook(
   val attributionAr: String,
   val attributionEn: String,
   val isRtl: Boolean,
+  val language: TafsirLanguage = TafsirLanguage.AR,
+  val providerId: String = OnlineTafsirRepository.PROVIDER_ALQURAN_CLOUD,
 ) {
   MUYASSAR(
     editionId = "ar.muyassar",
@@ -25,6 +39,8 @@ enum class TafsirBook(
     attributionAr = "التفسير الميسر • مجمع الملك فهد لطباعة المصحف الشريف (عبر AlQuran Cloud / Tanzil)",
     attributionEn = "Tafsir Al-Muyassar • King Fahd Glorious Quran Printing Complex (via AlQuran Cloud / Tanzil)",
     isRtl = true,
+    language = TafsirLanguage.AR,
+    providerId = OnlineTafsirRepository.PROVIDER_ALQURAN_CLOUD,
   ),
   JALALAYN(
     editionId = "ar.jalalayn",
@@ -33,6 +49,18 @@ enum class TafsirBook(
     attributionAr = "تفسير الجلالين • عبر AlQuran Cloud / Tanzil",
     attributionEn = "Tafsir Al-Jalalayn • via AlQuran Cloud / Tanzil",
     isRtl = true,
+    language = TafsirLanguage.AR,
+    providerId = OnlineTafsirRepository.PROVIDER_ALQURAN_CLOUD,
+  ),
+  ENGLISH_IBN_KATHIR(
+    editionId = "en-tafisr-ibn-kathir",
+    titleAr = "تفسير ابن كثير (إنجليزي)",
+    titleEn = "Tafsir Ibn Kathir (English)",
+    attributionAr = "تفسير ابن كثير (مختصر) • spa5k/tafsir_api",
+    attributionEn = "Tafsir Ibn Kathir (Abridged) • spa5k/tafsir_api",
+    isRtl = false,
+    language = TafsirLanguage.EN,
+    providerId = OnlineTafsirRepository.PROVIDER_SPA5K_TAFSIR,
   ),
   ENGLISH_SAHIH(
     editionId = "en.sahih",
@@ -41,6 +69,18 @@ enum class TafsirBook(
     attributionAr = "ترجمة صحيح إنترناشيونال • عبر AlQuran Cloud / Tanzil",
     attributionEn = "Saheeh International • via AlQuran Cloud / Tanzil",
     isRtl = false,
+    language = TafsirLanguage.EN,
+    providerId = OnlineTafsirRepository.PROVIDER_ALQURAN_CLOUD,
+  ),
+  URDU_IBN_KATHIR(
+    editionId = "ur-tafseer-ibn-e-kaseer",
+    titleAr = "تفسير ابن كثير (أردو)",
+    titleEn = "Tafsir Ibn Kathir (Urdu)",
+    attributionAr = "تفسير ابن كثير (أردو) • spa5k/tafsir_api",
+    attributionEn = "Tafsir Ibn Kathir (Urdu) • spa5k/tafsir_api",
+    isRtl = true,
+    language = TafsirLanguage.UR,
+    providerId = OnlineTafsirRepository.PROVIDER_SPA5K_TAFSIR,
   );
 }
 
@@ -103,12 +143,66 @@ data class RawTafsirHttpResponse(
 object OnlineTafsirRepository {
 
   const val PROVIDER_ALQURAN_CLOUD = "AlQuran Cloud (api.alquran.cloud)"
+  const val PROVIDER_SPA5K_TAFSIR = "spa5k.tafsir_api"
   const val VERIFIED_CACHE_SCHEMA_VERSION = 2
   const val LEGACY_CACHE_DIR_NAME = "tafsir_cache"
   const val VERIFIED_CACHE_DIR_NAME = "tafsir_cache_v2"
 
   const val OFFLINE_UNAVAILABLE_MESSAGE_AR = "التفسير غير متاح حاليًا دون اتصال بالإنترنت"
   const val OFFLINE_UNAVAILABLE_MESSAGE_EN = "Tafsir is currently unavailable offline."
+
+  private val VERIFIED_PROVIDERS = setOf(
+    PROVIDER_ALQURAN_CLOUD,
+    PROVIDER_SPA5K_TAFSIR,
+  )
+
+  private val HTML_BREAK_REGEX = Regex("""(?i)<br\s*/?>|</p>|</div>|</h[1-6]>""")
+  private val HTML_TAG_REGEX = Regex("""<[^>]+>""")
+  private val EXCESS_NEWLINES_REGEX = Regex("""\n{3,}""")
+
+  /**
+   * Returns only languages that have at least one verified [TafsirBook].
+   * Never exposes unsupported languages or substitutes AI/machine-generated text.
+   */
+  fun availableLanguages(): List<TafsirLanguage> =
+    TafsirLanguage.entries.filter { lang -> TafsirBook.entries.any { it.language == lang } }
+
+  /**
+   * Returns all verified [TafsirBook] editions available for [language].
+   */
+  fun booksForLanguage(language: TafsirLanguage): List<TafsirBook> =
+    TafsirBook.entries.filter { it.language == language }
+
+  /**
+   * Returns `true` if a verified offline Tafsir exists in the local bundle or v2 disk cache.
+   */
+  fun isCachedOffline(
+    context: Context,
+    book: TafsirBook,
+    surahNumber: Int,
+    ayahNumber: Int,
+  ): Boolean {
+    val appCtx = context.applicationContext
+    if (BundledTafsirStore.getVerifiedTafsir(appCtx, book, surahNumber, ayahNumber) != null) {
+      return true
+    }
+    return readVerifiedCache(appCtx.filesDir, book, surahNumber, ayahNumber) != null
+  }
+
+  /**
+   * Pure-JVM helper to check if a verified offline Tafsir exists in [filesRoot] or [localBundleLookup].
+   */
+  fun isCachedOffline(
+    filesRoot: File,
+    book: TafsirBook,
+    surahNumber: Int,
+    ayahNumber: Int,
+    localBundleLookup: (TafsirBook, Int, Int) -> OfflineTafsirEntry? = { _, _, _ -> null },
+  ): Boolean {
+    if (!BundledTafsirStore.isValidSurahAyah(surahNumber, ayahNumber)) return false
+    if (localBundleLookup(book, surahNumber, ayahNumber) != null) return true
+    return readVerifiedCache(filesRoot, book, surahNumber, ayahNumber) != null
+  }
 
   private val client: OkHttpClient by lazy {
     OkHttpClient.Builder()
@@ -207,7 +301,7 @@ object OnlineTafsirRepository {
     if (obj.stringField("editionId")?.trim() != expectedBook.editionId) return null
 
     val provider = obj.stringField("provider")?.trim().orEmpty()
-    if (provider != PROVIDER_ALQURAN_CLOUD) return null
+    if (provider !in VERIFIED_PROVIDERS) return null
 
     val text = obj.stringField("text")?.trim().orEmpty()
     if (text.isBlank() || BundledTafsirStore.isLegacyGeneratedTafsirText(text)) return null
@@ -266,6 +360,60 @@ object OnlineTafsirRepository {
     )
   }
 
+  /**
+   * Parses and strictly validates a `spa5k/tafsir_api` JSON payload for a single Ayah.
+   * Cleans any simple HTML tags if present and rejects blank, malformed, or mismatched responses
+   * without ever inventing or substituting text.
+   */
+  fun parseAndValidateSpa5kResponse(
+    rawJson: String,
+    expectedBook: TafsirBook,
+    expectedSurah: Int,
+    expectedAyah: Int,
+  ): VerifiedTafsirEntry? {
+    if (!BundledTafsirStore.isValidSurahAyah(expectedSurah, expectedAyah)) return null
+    val root = TafsirJsonCodec.parseObject(rawJson) ?: return null
+
+    val returnedSurah = root.intField("surah")
+    if (returnedSurah != null && returnedSurah != expectedSurah) return null
+    val returnedAyah = root.intField("ayah")
+    if (returnedAyah != null && returnedAyah != expectedAyah) return null
+
+    val rawText = root.stringField("text")?.trim().orEmpty()
+    if (rawText.isBlank()) return null
+
+    val cleanedText = cleanSimpleHtml(rawText)
+    if (cleanedText.isBlank() || BundledTafsirStore.isLegacyGeneratedTafsirText(cleanedText)) return null
+
+    return VerifiedTafsirEntry(
+      surahNumber = expectedSurah,
+      ayahNumber = expectedAyah,
+      book = expectedBook,
+      text = cleanedText,
+      origin = TafsirOrigin.VERIFIED_ONLINE_API,
+      providerName = PROVIDER_SPA5K_TAFSIR,
+      attributionAr = expectedBook.attributionAr,
+      attributionEn = expectedBook.attributionEn,
+    )
+  }
+
+  private fun cleanSimpleHtml(raw: String): String {
+    val withBreaks = HTML_BREAK_REGEX.replace(raw, "\n")
+    val withoutTags = HTML_TAG_REGEX.replace(withBreaks, "")
+    val decoded = withoutTags
+      .replace("&nbsp;", " ")
+      .replace("&amp;", "&")
+      .replace("&lt;", "<")
+      .replace("&gt;", ">")
+      .replace("&quot;", "\"")
+      .replace("&#39;", "'")
+      .replace("&apos;", "'")
+    return EXCESS_NEWLINES_REGEX.replace(
+      decoded.lines().joinToString("\n") { it.trim() },
+      "\n\n",
+    ).trim()
+  }
+
   suspend fun fetchTafsir(
     context: Context,
     surahNumber: Int,
@@ -285,7 +433,7 @@ object OnlineTafsirRepository {
         BundledTafsirStore.getVerifiedTafsir(appCtx, requestedBook, s, a)
       },
       networkFetch = { requestedBook, s, a ->
-        fetchFromAlQuranCloudRaw(s, a, requestedBook.editionId)
+        fetchFromProviderRaw(requestedBook, s, a)
       },
     )
   }
@@ -297,7 +445,8 @@ object OnlineTafsirRepository {
    * 3. Check verified local bundle (if packaged).
    * 4. Check schema-validated verified v2 disk cache.
    * 5. If offline or network disallowed -> return [TafsirLoadResult.OfflineUnavailable].
-   * 6. Fetch from AlQuran Cloud API, strictly verify Surah/Ayah/Edition, cache verbatim, return.
+   * 6. Fetch from the book's verified provider (`AlQuran Cloud` or `spa5k/tafsir_api`),
+   *    strictly verify response, cache verbatim in `tafsir_cache_v2`, and return.
    */
   fun resolveTafsir(
     filesRoot: File,
@@ -308,7 +457,7 @@ object OnlineTafsirRepository {
     isOnline: () -> Boolean = { true },
     localBundleLookup: (TafsirBook, Int, Int) -> OfflineTafsirEntry? = { _, _, _ -> null },
     networkFetch: (TafsirBook, Int, Int) -> RawTafsirHttpResponse = { requestedBook, s, a ->
-      fetchFromAlQuranCloudRaw(s, a, requestedBook.editionId)
+      fetchFromProviderRaw(requestedBook, s, a)
     },
   ): TafsirLoadResult {
     purgeLegacyUnverifiedCache(filesRoot)
@@ -376,12 +525,20 @@ object OnlineTafsirRepository {
       )
     }
 
-    val validated = parseAndValidateAlQuranCloudResponse(
-      json = rawResponse.body,
-      expectedBook = book,
-      expectedSurah = surahNumber,
-      expectedAyah = ayahNumber,
-    ) ?: return TafsirLoadResult.NetworkError(
+    val validated = when (book.providerId) {
+      PROVIDER_SPA5K_TAFSIR -> parseAndValidateSpa5kResponse(
+        rawJson = rawResponse.body,
+        expectedBook = book,
+        expectedSurah = surahNumber,
+        expectedAyah = ayahNumber,
+      )
+      else -> parseAndValidateAlQuranCloudResponse(
+        json = rawResponse.body,
+        expectedBook = book,
+        expectedSurah = surahNumber,
+        expectedAyah = ayahNumber,
+      )
+    } ?: return TafsirLoadResult.NetworkError(
       book = book,
       surahNumber = surahNumber,
       ayahNumber = ayahNumber,
@@ -400,6 +557,58 @@ object OnlineTafsirRepository {
       val capabilities = cm.getNetworkCapabilities(activeNetwork) ?: return false
       capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }.getOrDefault(false)
+  }
+
+  private fun fetchFromProviderRaw(
+    book: TafsirBook,
+    surahNumber: Int,
+    ayahNumber: Int,
+  ): RawTafsirHttpResponse = when (book.providerId) {
+    PROVIDER_SPA5K_TAFSIR -> fetchFromSpa5kHttp(surahNumber, ayahNumber, book.editionId)
+    else -> fetchFromAlQuranCloudRaw(surahNumber, ayahNumber, book.editionId)
+  }
+
+  /**
+   * Fetches raw JSON for a single Ayah from `spa5k/tafsir_api` via jsDelivr CDN.
+   */
+  fun fetchFromSpa5kRaw(
+    surahNumber: Int,
+    ayahNumber: Int,
+    editionId: String,
+  ): String {
+    val resp = fetchFromSpa5kHttp(surahNumber, ayahNumber, editionId)
+    return if (resp.networkException == null && resp.httpCode in 200..299) {
+      resp.body.orEmpty()
+    } else {
+      ""
+    }
+  }
+
+  private fun fetchFromSpa5kHttp(
+    surahNumber: Int,
+    ayahNumber: Int,
+    editionId: String,
+  ): RawTafsirHttpResponse {
+    val url = "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/$editionId/$surahNumber/$ayahNumber.json"
+    return try {
+      val req = Request.Builder()
+        .url(url)
+        .header("Accept", "application/json")
+        .header("User-Agent", "TahaAndroid/3.5")
+        .build()
+      client.newCall(req).execute().use { resp ->
+        RawTafsirHttpResponse(
+          httpCode = resp.code,
+          body = resp.body?.string(),
+        )
+      }
+    } catch (t: Throwable) {
+      RawTafsirHttpResponse(
+        httpCode = 0,
+        body = null,
+        networkException = t,
+      )
+    }
   }
 
   private fun fetchFromAlQuranCloudRaw(

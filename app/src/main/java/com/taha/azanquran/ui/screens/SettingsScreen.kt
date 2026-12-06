@@ -180,6 +180,7 @@ fun SettingsScreen(
   onSmartwatchForceAllChange: (Boolean) -> Unit = {},
   onRamadanPreviewModeChange: (Boolean) -> Unit = {},
   onRamadanImsakOffsetChange: (Int) -> Unit = {},
+  onOpenMuezzinSoundPacks: () -> Unit = {},
 ) {
   val context = LocalContext.current
   val lifecycleOwner = LocalLifecycleOwner.current
@@ -749,6 +750,17 @@ fun SettingsScreen(
             )
 
             HorizontalDivider()
+            OutlinedButton(
+              onClick = onOpenMuezzinSoundPacks,
+              modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .testTag("settings_muezzin_packs_button"),
+            ) {
+              Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(Modifier.width(8.dp))
+              Text(if (isAr) "أصوات المؤذنين" else "Muezzin Sound Packs")
+            }
             Row(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.spacedBy(8.dp),

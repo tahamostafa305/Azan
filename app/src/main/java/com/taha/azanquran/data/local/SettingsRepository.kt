@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -120,6 +121,11 @@ data class UserAppSettings(
   val ramadanTaraweehDone: Boolean = false,
   val ramadanQiyamDone: Boolean = false,
   val ramadanKhatmahDone: Boolean = false,
+  val ramadanMusaharatiEnabled: Boolean = false,
+  val ramadanMusaharatiMinutesBeforeFajr: Int = 45,
+  val ramadanLaylatAlQadrEnabled: Boolean = false,
+  val zakatFitrPeopleCount: Int = 1,
+  val zakatFitrAmountPerPerson: Double = 35.0,
   val lastReviewPromptMillis: Long = 0L,
   val prayerTrackerReminderEnabled: Boolean = true,
   val prayerTrackerReminderMinutes: Int = 21 * 60,
@@ -191,6 +197,11 @@ class SettingsRepository(
     val RAMADAN_TARAWEEH_DONE = booleanPreferencesKey("ramadan_taraweeh_done")
     val RAMADAN_QIYAM_DONE = booleanPreferencesKey("ramadan_qiyam_done")
     val RAMADAN_KHATMAH_DONE = booleanPreferencesKey("ramadan_khatmah_done")
+    val RAMADAN_MUSAHARATI_ENABLED = booleanPreferencesKey("ramadan_musaharati_enabled")
+    val RAMADAN_MUSAHARATI_MINUTES_BEFORE_FAJR = intPreferencesKey("ramadan_musaharati_minutes_before_fajr")
+    val RAMADAN_LAYLAT_AL_QADR_ENABLED = booleanPreferencesKey("ramadan_laylat_al_qadr_enabled")
+    val ZAKAT_FITR_PEOPLE_COUNT = intPreferencesKey("zakat_fitr_people_count")
+    val ZAKAT_FITR_AMOUNT_PER_PERSON = doublePreferencesKey("zakat_fitr_amount_per_person")
     val LAST_REVIEW_PROMPT_MILLIS = longPreferencesKey("last_review_prompt_millis")
     val PRAYER_TRACKER_REMINDER_ENABLED = booleanPreferencesKey("prayer_tracker_reminder_enabled")
     val PRAYER_TRACKER_REMINDER_MINUTES = intPreferencesKey("prayer_tracker_reminder_minutes")
@@ -334,6 +345,11 @@ class SettingsRepository(
       ramadanTaraweehDone = prefs[Keys.RAMADAN_TARAWEEH_DONE] ?: false,
       ramadanQiyamDone = prefs[Keys.RAMADAN_QIYAM_DONE] ?: false,
       ramadanKhatmahDone = prefs[Keys.RAMADAN_KHATMAH_DONE] ?: false,
+      ramadanMusaharatiEnabled = prefs[Keys.RAMADAN_MUSAHARATI_ENABLED] ?: false,
+      ramadanMusaharatiMinutesBeforeFajr = (prefs[Keys.RAMADAN_MUSAHARATI_MINUTES_BEFORE_FAJR] ?: 45).coerceIn(15, 120),
+      ramadanLaylatAlQadrEnabled = prefs[Keys.RAMADAN_LAYLAT_AL_QADR_ENABLED] ?: false,
+      zakatFitrPeopleCount = (prefs[Keys.ZAKAT_FITR_PEOPLE_COUNT] ?: 1).coerceIn(1, 99),
+      zakatFitrAmountPerPerson = (prefs[Keys.ZAKAT_FITR_AMOUNT_PER_PERSON] ?: 35.0).coerceAtLeast(0.0),
       lastReviewPromptMillis = prefs[Keys.LAST_REVIEW_PROMPT_MILLIS] ?: 0L,
       prayerTrackerReminderEnabled = prefs[Keys.PRAYER_TRACKER_REMINDER_ENABLED] ?: true,
       prayerTrackerReminderMinutes = (prefs[Keys.PRAYER_TRACKER_REMINDER_MINUTES] ?: (21 * 60)).coerceIn(0, 1439),
@@ -779,6 +795,31 @@ class SettingsRepository(
       prefs[Keys.RAMADAN_TARAWEEH_DONE] = if (checkinKey == "taraweeh") !curTaraweeh else curTaraweeh
       prefs[Keys.RAMADAN_QIYAM_DONE] = if (checkinKey == "qiyam") !curQiyam else curQiyam
       prefs[Keys.RAMADAN_KHATMAH_DONE] = if (checkinKey == "khatmah") !curKhatmah else curKhatmah
+    }
+  }
+
+  suspend fun setRamadanMusaharati(enabled: Boolean, minutesBeforeFajr: Int) {
+    context.settingsDataStore.edit {
+      it[Keys.RAMADAN_MUSAHARATI_ENABLED] = enabled
+      it[Keys.RAMADAN_MUSAHARATI_MINUTES_BEFORE_FAJR] = minutesBeforeFajr.coerceIn(15, 120)
+    }
+  }
+
+  suspend fun setRamadanLaylatAlQadrEnabled(enabled: Boolean) {
+    context.settingsDataStore.edit {
+      it[Keys.RAMADAN_LAYLAT_AL_QADR_ENABLED] = enabled
+    }
+  }
+
+  suspend fun setZakatAlFitrDefaults(peopleCount: Int, amountPerPerson: Double) {
+    val safeAmount = if (amountPerPerson.isNaN() || amountPerPerson.isInfinite() || amountPerPerson < 0.0) {
+      0.0
+    } else {
+      amountPerPerson
+    }
+    context.settingsDataStore.edit {
+      it[Keys.ZAKAT_FITR_PEOPLE_COUNT] = peopleCount.coerceIn(1, 99)
+      it[Keys.ZAKAT_FITR_AMOUNT_PER_PERSON] = safeAmount
     }
   }
 

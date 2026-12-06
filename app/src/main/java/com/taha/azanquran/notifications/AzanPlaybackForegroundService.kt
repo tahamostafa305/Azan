@@ -32,6 +32,8 @@ import com.taha.azanquran.domain.model.AdhanSound
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.localization.stringsFor
+import java.io.File
+import java.io.FileInputStream
 
 /**
  * Play-compliant foreground service (`foregroundServiceType="mediaPlayback"`) dedicated to
@@ -289,10 +291,22 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
 
     if (!customUri.isNullOrBlank()) {
       val startedCustom = runCatching {
+        val parsedUri = customUri.toUri()
+        val isFileUri = customUri.startsWith("file://", ignoreCase = true)
+        val localFile = if (isFileUri) parsedUri.path?.let(::File) else null
+        if (isFileUri && (localFile == null || !localFile.exists() || !localFile.isFile)) {
+          return@runCatching false
+        }
         val player = MediaPlayer()
         mediaPlayer = player
         player.setAudioAttributes(alarmAudioAttributes())
-        player.setDataSource(applicationContext, customUri.toUri())
+        if (localFile != null) {
+          FileInputStream(localFile).use { fis ->
+            player.setDataSource(fis.fd)
+          }
+        } else {
+          player.setDataSource(applicationContext, parsedUri)
+        }
         player.setVolume(initialVol, initialVol)
         player.setOnPreparedListener { mp ->
           if (mediaPlayer === mp) {

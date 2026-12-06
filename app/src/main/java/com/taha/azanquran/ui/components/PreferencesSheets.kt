@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.taha.azanquran.audio.MuezzinSoundPackManager
 import com.taha.azanquran.domain.dhikr.PeriodicReminderCatalog
 import com.taha.azanquran.domain.dhikr.PeriodicReminderMode
 import com.taha.azanquran.domain.model.AdhanSound
@@ -121,6 +122,8 @@ fun PrayerAlertCustomizationSheet(
   var customSoundUri by remember(initialConfig) { mutableStateOf(initialConfig.customSoundUri) }
   var isPlayingPreview by remember { mutableStateOf(false) }
   var isPlayingTwoTakbeersPreview by remember { mutableStateOf(false) }
+  var playingDownloadedPackId by remember { mutableStateOf<String?>(null) }
+  val downloadedPacks = remember(context) { MuezzinSoundPackManager.listDownloadedPacks(context) }
 
   val customPrayerAudioLauncher = rememberLauncherForActivityResult(
     ActivityResultContracts.OpenDocument()
@@ -329,17 +332,34 @@ fun PrayerAlertCustomizationSheet(
           Spacer(Modifier.height(14.dp))
           Text(strings.adhanSoundLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
           Spacer(Modifier.height(6.dp))
+          val selectedDownloadedPackUri = downloadedPacks
+            .firstOrNull { MuezzinSoundPackManager.fileUriFor(it) == customSoundUri }
+            ?.let { MuezzinSoundPackManager.fileUriFor(it) }
           AdhanSound.entries.forEach { option ->
+            val isBundledSelected = sound == option && selectedDownloadedPackUri == null
             Row(
               modifier = Modifier
                 .fillMaxWidth()
-                .clickable { sound = option }
+                .clickable {
+                  sound = option
+                  if (selectedDownloadedPackUri != null) {
+                    customSoundUri = null
+                  }
+                }
                 .padding(vertical = 6.dp),
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
               Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                RadioButton(selected = sound == option, onClick = { sound = option })
+                RadioButton(
+                  selected = isBundledSelected,
+                  onClick = {
+                    sound = option
+                    if (selectedDownloadedPackUri != null) {
+                      customSoundUri = null
+                    }
+                  },
+                )
                 Spacer(Modifier.width(6.dp))
                 Column {
                   Text(strings.soundLabel(option), style = MaterialTheme.typography.bodyLarge)
@@ -352,12 +372,16 @@ fun PrayerAlertCustomizationSheet(
               }
               IconButton(
                 onClick = {
-                  if (isPlayingPreview && sound == option) {
+                  if (isPlayingPreview && playingDownloadedPackId == null && sound == option) {
                     AzanNotificationHelper.stopPreview()
                     isPlayingPreview = false
                   } else {
                     sound = option
+                    if (selectedDownloadedPackUri != null) {
+                      customSoundUri = null
+                    }
                     isPlayingTwoTakbeersPreview = false
+                    playingDownloadedPackId = null
                     isPlayingPreview = true
                     AzanNotificationHelper.previewSound(
                       context = context,
@@ -371,10 +395,82 @@ fun PrayerAlertCustomizationSheet(
                 modifier = Modifier.testTag("preview_sound_${option.key.lowercase()}"),
               ) {
                 Icon(
-                  imageVector = if (isPlayingPreview && sound == option) Icons.Default.Stop else Icons.Default.PlayArrow,
-                  contentDescription = if (isPlayingPreview && sound == option) strings.stopSound else strings.previewSound,
+                  imageVector = if (isPlayingPreview && playingDownloadedPackId == null && sound == option) Icons.Default.Stop else Icons.Default.PlayArrow,
+                  contentDescription = if (isPlayingPreview && playingDownloadedPackId == null && sound == option) strings.stopSound else strings.previewSound,
                   tint = MaterialTheme.colorScheme.secondary,
                 )
+              }
+            }
+          }
+
+          if (downloadedPacks.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+              text = if (isArSheet) "أصوات المؤذنين المحمّلة" else "Downloaded Muezzin Packs",
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(4.dp))
+            downloadedPacks.forEach { pack ->
+              val packUri = MuezzinSoundPackManager.fileUriFor(pack)
+              val isPackSelected = customSoundUri == packUri
+              val isPackPlaying = isPlayingPreview && playingDownloadedPackId == pack.id
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .clickable { customSoundUri = packUri }
+                  .padding(vertical = 6.dp)
+                  .testTag("downloaded_pack_option_${pack.id}"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+              ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                  RadioButton(
+                    selected = isPackSelected,
+                    onClick = { customSoundUri = packUri },
+                  )
+                  Spacer(Modifier.width(6.dp))
+                  Column {
+                    Text(
+                      text = if (isArSheet) pack.nameAr else pack.nameEn,
+                      style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                      text = "${pack.muezzinNameAr} • ${MuezzinSoundPackManager.formatFileSize(pack.sizeBytes, isArabic = isArSheet)}",
+                      style = MaterialTheme.typography.labelSmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  }
+                }
+                IconButton(
+                  onClick = {
+                    if (isPackPlaying) {
+                      AzanNotificationHelper.stopPreview()
+                      isPlayingPreview = false
+                      playingDownloadedPackId = null
+                    } else {
+                      customSoundUri = packUri
+                      isPlayingTwoTakbeersPreview = false
+                      playingDownloadedPackId = pack.id
+                      isPlayingPreview = true
+                      AzanNotificationHelper.previewCustomUri(
+                        context = context,
+                        uriString = packUri,
+                        volumePercent = volumePercent,
+                      ) {
+                        isPlayingPreview = false
+                        playingDownloadedPackId = null
+                      }
+                    }
+                  },
+                  modifier = Modifier.testTag("preview_downloaded_pack_${pack.id}"),
+                ) {
+                  Icon(
+                    imageVector = if (isPackPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
+                    contentDescription = if (isPackPlaying) strings.stopSound else strings.previewSound,
+                    tint = MaterialTheme.colorScheme.secondary,
+                  )
+                }
               }
             }
           }

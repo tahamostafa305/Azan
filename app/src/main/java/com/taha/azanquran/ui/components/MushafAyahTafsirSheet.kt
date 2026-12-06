@@ -83,6 +83,7 @@ import com.taha.azanquran.domain.quran.QuranWordEntry
 import com.taha.azanquran.domain.quran.QuranWordLexicon
 import com.taha.azanquran.domain.quran.TafsirBook
 import com.taha.azanquran.domain.quran.TafsirErrorReason
+import com.taha.azanquran.domain.quran.TafsirLanguage
 import com.taha.azanquran.domain.quran.TafsirLoadResult
 import com.taha.azanquran.domain.quran.TafsirOrigin
 import com.taha.azanquran.domain.quran.VerifiedTafsirEntry
@@ -115,8 +116,15 @@ internal fun AyahTafsirBottomSheet(
 ) {
   val context = LocalContext.current
   val isAr = language == AppLanguage.AR || language == AppLanguage.UR
+  val availableTafsirLanguages = remember { OnlineTafsirRepository.availableLanguages() }
+  var selectedTafsirLanguage by remember(surahMeta.number, ayah.numberInSurah) {
+    mutableStateOf(TafsirLanguage.AR)
+  }
   var selectedBook by remember(surahMeta.number, ayah.numberInSurah) {
     mutableStateOf(TafsirBook.MUYASSAR)
+  }
+  val booksForSelectedLanguage = remember(selectedTafsirLanguage) {
+    OnlineTafsirRepository.booksForLanguage(selectedTafsirLanguage)
   }
   var retryTrigger by remember(surahMeta.number, ayah.numberInSurah) {
     mutableIntStateOf(0)
@@ -264,14 +272,39 @@ internal fun AyahTafsirBottomSheet(
         }
       }
 
-      // Tafsir Book Switcher (Al-Muyassar, Al-Jalalayn, Sahih International)
+      // Compact Tafsir Language Picker (verified languages only)
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        availableTafsirLanguages.forEach { lang ->
+          FilterChip(
+            selected = selectedTafsirLanguage == lang,
+            onClick = {
+              if (selectedTafsirLanguage != lang) {
+                selectedTafsirLanguage = lang
+                OnlineTafsirRepository.booksForLanguage(lang).firstOrNull()?.let { firstBook ->
+                  selectedBook = firstBook
+                }
+              }
+            },
+            label = { Text(lang.labelNative) },
+            modifier = Modifier.testTag("tafsir_lang_chip_${lang.code}"),
+          )
+        }
+      }
+
+      // Tafsir Book Switcher for selected language
       Row(
         modifier = Modifier
           .fillMaxWidth()
           .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        TafsirBook.entries.forEach { book ->
+        booksForSelectedLanguage.forEach { book ->
           FilterChip(
             selected = selectedBook == book,
             onClick = { selectedBook = book },
@@ -365,14 +398,45 @@ internal fun AyahTafsirBottomSheet(
                 )
               }
 
-              Text(
-                text = if (isAr) entry.attributionAr else entry.attributionEn,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .testTag("tafsir_sheet_attribution"),
-              )
+              val isCachedOffline = remember(entry.book, entry.surahNumber, entry.ayahNumber, entry.origin) {
+                entry.origin == TafsirOrigin.VERIFIED_LOCAL_BUNDLE ||
+                  entry.origin == TafsirOrigin.VERIFIED_DISK_CACHE ||
+                  OnlineTafsirRepository.isCachedOffline(
+                    context = context,
+                    book = entry.book,
+                    surahNumber = entry.surahNumber,
+                    ayahNumber = entry.ayahNumber,
+                  )
+              }
+
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                Text(
+                  text = if (isAr) entry.attributionAr else entry.attributionEn,
+                  style = MaterialTheme.typography.labelSmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  modifier = Modifier
+                    .weight(1f)
+                    .testTag("tafsir_sheet_attribution"),
+                )
+                if (isCachedOffline) {
+                  Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    modifier = Modifier.testTag("tafsir_offline_badge"),
+                  ) {
+                    Text(
+                      text = if (isAr) "متاح أوفلاين" else "Available offline",
+                      style = MaterialTheme.typography.labelSmall,
+                      color = MaterialTheme.colorScheme.primary,
+                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                  }
+                }
+              }
             }
 
             is TafsirSheetUiState.OfflineUnavailable -> {

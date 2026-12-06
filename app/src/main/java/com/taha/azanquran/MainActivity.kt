@@ -122,6 +122,7 @@ import com.taha.azanquran.ui.components.rememberIsDeviceOffline
 import com.taha.azanquran.ui.screens.DailyDhikrScreen
 import com.taha.azanquran.ui.screens.IslamicToolsHubScreen
 import com.taha.azanquran.ui.screens.MonthlyPrayerCalendarScreen
+import com.taha.azanquran.ui.screens.MuezzinSoundPacksScreen
 import com.taha.azanquran.ui.screens.OfflineTravelerScreen
 import com.taha.azanquran.ui.screens.OptimizationGuideScreen
 import com.taha.azanquran.ui.screens.PrayersDashboardScreen
@@ -157,6 +158,7 @@ object Routes {
   const val MONTHLY_CALENDAR = "monthly_calendar"
   const val OPTIMIZATION_GUIDE = "optimization_guide"
   const val SETTINGS = "settings"
+  const val MUEZZIN_PACKS = "muezzin_packs"
 }
 
 private data class NavTab(
@@ -1420,6 +1422,16 @@ private fun AzanMainScaffold(
                 onSmartwatchForceAllChange = { prayerViewModel.setSmartwatchForceAllWatches(it) },
                 onRamadanPreviewModeChange = { prayerViewModel.setRamadanPreviewModeEnabled(it) },
                 onRamadanImsakOffsetChange = { prayerViewModel.setRamadanImsakOffsetMinutes(it) },
+                onOpenMuezzinSoundPacks = {
+                  navController.navigate(Routes.MUEZZIN_PACKS) { launchSingleTop = true }
+                },
+              )
+            }
+            composable(Routes.MUEZZIN_PACKS) {
+              MuezzinSoundPacksScreen(
+                language = appSettings.language,
+                onBack = { navController.popBackStack() },
+                onNotifyStatus = { prayerViewModel.notifyStatus(it) },
               )
             }
           }

@@ -1,5 +1,14 @@
 # Changelog — Taha Azan & Quran
 
+## [3.5.0] — Muezzin Sound Packs, Multilingual Offline Tafsir & Ramadan Pack
+
+- **Muezzin Sound Packs Manager**: Added a Muezzin Voices section in Settings to download, manage, delete, and assign downloadable Muezzin voices per prayer while keeping all bundled voices working 100% offline.
+- **Multilingual Tafsir (English & Urdu) + Offline Caching**: Added English and Urdu Tafsir editions alongside Tafsir al-Muyassar and Tafsir al-Jalalayn with offline caching and clear attribution of edition name and source.
+- **Ramadan Pack**:
+  - **Shareable Daily Imsakiyah Image**: Added a 1080×1080 branded daily Imsakiyah PNG share card accessible directly from the seasonal Ramadan dashboard card and the Imsakiyah sheet.
+  - **Musaharati & Laylat al-Qadr Reminders**: Added a configurable pre-Fajr Musaharati Suhoor reminder (respecting Auto-Silent and Sleep DND) and optional opt-in Laylat al-Qadr odd-night reminders (nights 21, 23, 25, 27, 29, strictly once per night).
+  - **Zakat al-Fitr Calculator**: Added an interactive Zakat al-Fitr calculator in the Ramadan sheet with household count, customizable amount per person, live total, and the reminder that Zakat al-Fitr is due before the Eid prayer.
+
 ## [3.4.0] — Azan Health Check, Missed-Azan Recovery Summary, 5-Prayer Streak Card & Big Countdown Widgets
 
 - **Azan Health Check ("فحص الأذان") in Settings**: Added an interactive Azan reliability diagnostic in Settings verifying notification permissions, exact alarm capability, battery optimization exemption, and OEM-specific background setup steps for Xiaomi, OPPO, Vivo, Samsung, and Huawei devices.
