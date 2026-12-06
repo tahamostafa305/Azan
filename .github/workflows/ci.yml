@@ -27,7 +27,55 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Cache Robolectric and Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository/org/robolectric
+            ~/.gradle/caches/modules-2
+            ~/.robolectric-deps
+          key: ${{ runner.os }}-robolectric-gradle-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts', 'gradle.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-gradle-
+
+      - name: Pre-fetch Robolectric Android SDK jars
+        run: |
+          set -euo pipefail
+          DEPS_DIR="$HOME/.robolectric-deps"
+          mkdir -p "$DEPS_DIR"
+          echo "ROBOLECTRIC_DEPS_DIR=$DEPS_DIR" >> "$GITHUB_ENV"
+
+          ARTIFACTS=(
+            "14-robolectric-10818077-i7"
+            "16-robolectric-13921718-i7"
+          )
+
+          for ver in "${ARTIFACTS[@]}"; do
+            jar="android-all-instrumented-${ver}.jar"
+            dest="${DEPS_DIR}/${jar}"
+            if [ -s "$dest" ]; then
+              echo "Using cached Robolectric SDK jar: $dest"
+              continue
+            fi
+            rel_path="org/robolectric/android-all-instrumented/${ver}/${jar}"
+            echo "Downloading ${jar} ..."
+            if ! curl --fail --silent --show-error --location \
+              --retry 5 --retry-all-errors --retry-delay 10 \
+              -o "${dest}.tmp" \
+              "https://repo1.maven.org/maven2/${rel_path}"; then
+              echo "Maven Central failed/rate-limited for ${jar}; falling back to Google Maven Central mirror..."
+              curl --fail --silent --show-error --location \
+                --retry 5 --retry-all-errors --retry-delay 10 \
+                -o "${dest}.tmp" \
+                "https://maven-central.storage-download.googleapis.com/maven2/${rel_path}"
+            fi
+            mv "${dest}.tmp" "$dest"
+            ls -lh "$dest"
+          done
+
       - name: Run Android & Wear OS unit tests and lint
+        env:
+          JAVA_TOOL_OPTIONS: "-Drobolectric.offline=true -Drobolectric.dependency.dir=${{ env.ROBOLECTRIC_DEPS_DIR }}"
         run: |
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest :app:lintDebug :wear:lintDebug --stacktrace
