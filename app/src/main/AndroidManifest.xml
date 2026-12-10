@@ -159,6 +159,15 @@
             android:turnScreenOn="true"
             android:theme="@style/Theme.MyApplication" />
 
+        <activity
+            android:name=".widget.BigNextPrayerWidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/Theme.MyApplication">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- Audio foreground services strictly declare foregroundServiceType="mediaPlayback" for Android 14/15 -->
         <!-- Location uses foreground-only FusedLocationProviderClient / passive cache (no location FGS needed) -->
         <service

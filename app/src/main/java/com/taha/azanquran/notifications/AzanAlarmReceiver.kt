@@ -9,6 +9,7 @@ import android.os.Build
 import com.taha.azanquran.data.local.AlertVolumePrefs
 import com.taha.azanquran.data.local.LocalWorshipRepository
 import com.taha.azanquran.data.local.NoorAzanDatabase
+import com.taha.azanquran.data.local.SettingsRepository
 import com.taha.azanquran.diagnostics.AppCrashReporter
 import com.taha.azanquran.domain.model.AdhanSound
 import com.taha.azanquran.domain.model.AlertMode
@@ -395,6 +396,13 @@ class AzanAlarmReceiver : BroadcastReceiver() {
           context = context,
           nowMillis = effectiveRescheduleNow(triggerAtMillis),
         )
+        if (shouldFire) {
+          runCatching {
+            val appCtx = context.applicationContext
+            val s = SettingsRepository(appCtx).settingsFlow.first()
+            MissedPrayerCatchUpHelper.checkAndNotifyIfNeeded(appCtx, s)
+          }
+        }
       } catch (err: Throwable) {
         AppCrashReporter.recordNonFatal(context, "AzanAlarmReceiver.reschedule", err)
       } finally {

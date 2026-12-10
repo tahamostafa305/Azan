@@ -11,7 +11,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import android.widget.RemoteViews
-import androidx.core.graphics.toColorInt
 import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
 import com.taha.azanquran.data.local.SettingsRepository
@@ -35,6 +34,11 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
   override fun onDisabled(context: Context) {
     super.onDisabled(context)
     cancelScheduledRefresh(context)
+  }
+
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    super.onDeleted(context, appWidgetIds)
+    appWidgetIds.forEach { CountdownWidgetThemeStore.clearThemeForWidget(context, it) }
   }
 
   override fun onAppWidgetOptionsChanged(
@@ -108,8 +112,6 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
     )
     private val updateMutex = Mutex()
     private val updateGeneration = AtomicLong(0L)
-    private val COLOR_GOLD = "#F5D77F".toColorInt()
-    private val COLOR_NORMAL = "#E2F0EC".toColorInt()
 
     fun clampRefreshDelayMillis(rawDelayMs: Long): Long =
       rawDelayMs.coerceAtLeast(MIN_REFRESH_INTERVAL_MS)
@@ -136,9 +138,17 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         val now = System.currentTimeMillis()
         val elapsed = SystemClock.elapsedRealtime()
 
-        val (views, rawDelay) = buildRemoteViews(context, settings, now, elapsed)
-        val pairs = appWidgetIds.map { widgetId -> widgetId to views }
-        Triple(currentGen, pairs, clampRefreshDelayMillis(rawDelay))
+        var minRawDelay = Long.MAX_VALUE
+        val pairs = appWidgetIds.map { widgetId ->
+          val theme = CountdownWidgetThemeStore.getThemeForWidget(context, widgetId)
+          val (views, rawDelay) = buildRemoteViews(context, settings, now, elapsed, theme)
+          if (rawDelay < minRawDelay) {
+            minRawDelay = rawDelay
+          }
+          widgetId to views
+        }
+        val effectiveRawDelay = if (minRawDelay == Long.MAX_VALUE) MIN_REFRESH_INTERVAL_MS else minRawDelay
+        Triple(currentGen, pairs, clampRefreshDelayMillis(effectiveRawDelay))
       }
 
       withContext(Dispatchers.Main.immediate) {
@@ -157,6 +167,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
       settings: UserAppSettings,
       nowMillis: Long,
       elapsedRealtimeMillis: Long,
+      theme: CountdownWidgetTheme = CountdownWidgetTheme.EMERALD_GOLD,
     ): Pair<RemoteViews, Long> {
       val strings = stringsFor(settings.language)
       val snapshot = WidgetPrayerCalculator.computeState(settings, nowMillis, elapsedRealtimeMillis)
@@ -180,7 +191,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
       }
 
       val views = RemoteViews(context.packageName, R.layout.widget_big_next_prayer_4x4).apply {
-        WidgetStyleHelper.applyWidgetBackground(context, this)
+        setInt(R.id.widget_container, "setBackgroundResource", theme.backgroundResId)
         setOnClickPendingIntent(R.id.widget_container, launchPending)
 
         setTextViewText(R.id.big4x4_brand, strings.appName)
@@ -189,6 +200,14 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         setTextViewText(R.id.big4x4_next_prayer_name, strings.prayerLabel(nextEntry.prayer))
         setTextViewText(R.id.big4x4_next_prayer_time, nextEntry.formattedTime)
         setTextViewText(R.id.big4x4_starts_in, strings.startsIn)
+
+        setTextColor(R.id.big4x4_brand, theme.accentTextColor)
+        setTextColor(R.id.big4x4_city_hijri, theme.primaryTextColor)
+        setTextColor(R.id.big4x4_next_prayer_label, theme.secondaryTextColor)
+        setTextColor(R.id.big4x4_next_prayer_name, theme.primaryTextColor)
+        setTextColor(R.id.big4x4_next_prayer_time, theme.accentTextColor)
+        setTextColor(R.id.big4x4_starts_in, theme.secondaryTextColor)
+        setTextColor(R.id.big4x4_countdown, theme.accentTextColor)
 
         setChronometer(R.id.big4x4_countdown, snapshot.chronometerBaseElapsedRealtime, null, true)
         setChronometerCountDown(R.id.big4x4_countdown, true)
@@ -201,6 +220,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           label = strings.prayerFajr,
           time = byPrayer[PrayerName.FAJR]?.formattedTime.orEmpty(),
           isNext = nextEntry.prayer == PrayerName.FAJR,
+          theme = theme,
         )
         bindPrayerRow(
           views = this,
@@ -210,6 +230,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           label = strings.prayerDhuhr,
           time = byPrayer[PrayerName.DHUHR]?.formattedTime.orEmpty(),
           isNext = nextEntry.prayer == PrayerName.DHUHR,
+          theme = theme,
         )
         bindPrayerRow(
           views = this,
@@ -219,6 +240,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           label = strings.prayerAsr,
           time = byPrayer[PrayerName.ASR]?.formattedTime.orEmpty(),
           isNext = nextEntry.prayer == PrayerName.ASR,
+          theme = theme,
         )
         bindPrayerRow(
           views = this,
@@ -228,6 +250,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           label = strings.prayerMaghrib,
           time = byPrayer[PrayerName.MAGHRIB]?.formattedTime.orEmpty(),
           isNext = nextEntry.prayer == PrayerName.MAGHRIB,
+          theme = theme,
         )
         bindPrayerRow(
           views = this,
@@ -237,6 +260,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           label = strings.prayerIsha,
           time = byPrayer[PrayerName.ISHA]?.formattedTime.orEmpty(),
           isNext = nextEntry.prayer == PrayerName.ISHA,
+          theme = theme,
         )
       }
 
@@ -251,10 +275,11 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
       label: String,
       time: String,
       isNext: Boolean,
+      theme: CountdownWidgetTheme,
     ) {
       views.setTextViewText(nameId, label)
       views.setTextViewText(timeId, time)
-      val color = if (isNext) COLOR_GOLD else COLOR_NORMAL
+      val color = if (isNext) theme.accentTextColor else theme.primaryTextColor
       views.setTextColor(nameId, color)
       views.setTextColor(timeId, color)
       views.setInt(

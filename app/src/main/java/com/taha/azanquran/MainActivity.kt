@@ -103,6 +103,8 @@ import com.taha.azanquran.location.TravelLocationAutoUpdater
 import com.taha.azanquran.navigation.DeepLinkRouter
 import com.taha.azanquran.navigation.DeepLinkTarget
 import com.taha.azanquran.notifications.AzanNotificationHelper
+import com.taha.azanquran.notifications.MissedPrayerCatchUpHelper
+import com.taha.azanquran.notifications.MissedPrayerCatchUpWorker
 import com.taha.azanquran.notifications.PrayerNotificationService
 import com.taha.azanquran.ui.components.AboutAndPrivacyBottomSheet
 import com.taha.azanquran.ui.components.HadithLibrarySheet
@@ -233,6 +235,7 @@ class MainActivity : ComponentActivity() {
     lifecycleScope.launch(Dispatchers.IO) {
       AzanNotificationHelper.ensureChannels(appCtx)
       PrayerNotificationService.ensurePeriodicRescheduler(appCtx)
+      MissedPrayerCatchUpWorker.ensureScheduled(appCtx)
       if (TelemetryConsentPrefs.isCrashlyticsEnabled(appCtx)) {
         AppCrashReporter.applyConsent(true)
         AppCrashReporter.initialize(
@@ -312,6 +315,7 @@ class MainActivity : ComponentActivity() {
       }
       runCatching {
         val settings = SettingsRepository(appCtx).settingsFlow.first()
+        runCatching { MissedPrayerCatchUpHelper.checkAndNotifyIfNeeded(appCtx, settings) }
         val todayKey = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
           timeZone = java.util.TimeZone.getTimeZone(settings.activeCity.timeZoneId)
         }.format(java.util.Date())

@@ -20,6 +20,10 @@ enum class TafsirLanguage(
   AR("ar", "العربية", "العربية", "Arabic", true),
   EN("en", "English", "الإنجليزية", "English", false),
   UR("ur", "اردو", "الأردية", "Urdu", true),
+  FR("fr", "Français", "الفرنسية", "French", false),
+  TR("tr", "Türkçe", "التركية", "Turkish", false),
+  ID("id", "Bahasa Indonesia", "الإندونيسية", "Indonesian", false),
+  BN("bn", "বাংলা", "البنغالية", "Bengali", false),
 }
 
 enum class TafsirBook(
@@ -80,6 +84,46 @@ enum class TafsirBook(
     attributionEn = "Tafsir Ibn Kathir (Urdu) • spa5k/tafsir_api",
     isRtl = true,
     language = TafsirLanguage.UR,
+    providerId = OnlineTafsirRepository.PROVIDER_SPA5K_TAFSIR,
+  ),
+  FRENCH_MUKHTASAR(
+    editionId = "french-mokhtasar",
+    titleAr = "المختصر في التفسير (فرنسي)",
+    titleEn = "Al-Mukhtasar (French)",
+    attributionAr = "المختصر في التفسير (فرنسي) • spa5k/tafsir_api",
+    attributionEn = "Al-Mukhtasar in Interpreting the Noble Quran (French) • spa5k/tafsir_api",
+    isRtl = false,
+    language = TafsirLanguage.FR,
+    providerId = OnlineTafsirRepository.PROVIDER_SPA5K_TAFSIR,
+  ),
+  TURKISH_MUKHTASAR(
+    editionId = "turkish-mokhtasar",
+    titleAr = "المختصر في التفسير (تركي)",
+    titleEn = "Al-Mukhtasar (Turkish)",
+    attributionAr = "المختصر في التفسير (تركي) • spa5k/tafsir_api",
+    attributionEn = "Al-Mukhtasar in Interpreting the Noble Quran (Turkish) • spa5k/tafsir_api",
+    isRtl = false,
+    language = TafsirLanguage.TR,
+    providerId = OnlineTafsirRepository.PROVIDER_SPA5K_TAFSIR,
+  ),
+  INDONESIAN_MUKHTASAR(
+    editionId = "indonesian-mokhtasar",
+    titleAr = "المختصر في التفسير (إندونيسي)",
+    titleEn = "Al-Mukhtasar (Indonesian)",
+    attributionAr = "المختصر في التفسير (إندونيسي) • spa5k/tafsir_api",
+    attributionEn = "Al-Mukhtasar in Interpreting the Noble Quran (Indonesian) • spa5k/tafsir_api",
+    isRtl = false,
+    language = TafsirLanguage.ID,
+    providerId = OnlineTafsirRepository.PROVIDER_SPA5K_TAFSIR,
+  ),
+  BENGALI_MUKHTASAR(
+    editionId = "bengali-mokhtasar",
+    titleAr = "المختصر في التفسير (بنغالي)",
+    titleEn = "Al-Mukhtasar (Bengali)",
+    attributionAr = "المختصر في التفسير (بنغالي) • spa5k/tafsir_api",
+    attributionEn = "Al-Mukhtasar in Interpreting the Noble Quran (Bengali) • spa5k/tafsir_api",
+    isRtl = false,
+    language = TafsirLanguage.BN,
     providerId = OnlineTafsirRepository.PROVIDER_SPA5K_TAFSIR,
   );
 }

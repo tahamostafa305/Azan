@@ -2035,6 +2035,7 @@ object PrayerNotificationService {
       ExistingPeriodicWorkPolicy.KEEP,
       periodic,
     )
+    MissedPrayerCatchUpWorker.ensureScheduled(context)
   }
 
   fun cancelPrayer(context: Context, prayer: PrayerName) {
@@ -2066,6 +2067,7 @@ object PrayerNotificationService {
     workManager?.cancelUniqueWork(UNIQUE_WORK_PERIODIC_SPIRITUAL)
     workManager?.cancelAllWorkByTag(TAG_PERIODIC_SPIRITUAL)
     workManager?.cancelUniqueWork(DAILY_RESCHEDULE_WORK_NAME)
+    workManager?.cancelUniqueWork(MissedPrayerCatchUpWorker.UNIQUE_WORK_NAME)
     workManager?.pruneWork()
     val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
     PrayerName.entries.forEach { prayer ->

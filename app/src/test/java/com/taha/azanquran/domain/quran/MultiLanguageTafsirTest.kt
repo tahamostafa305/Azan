@@ -21,7 +21,18 @@ class MultiLanguageTafsirTest {
   @Test
   fun availableLanguages_andBooksForLanguage_mapVerifiedEditionsCorrectly() {
     val languages = OnlineTafsirRepository.availableLanguages()
-    assertEquals(listOf(TafsirLanguage.AR, TafsirLanguage.EN, TafsirLanguage.UR), languages)
+    assertEquals(
+      listOf(
+        TafsirLanguage.AR,
+        TafsirLanguage.EN,
+        TafsirLanguage.UR,
+        TafsirLanguage.FR,
+        TafsirLanguage.TR,
+        TafsirLanguage.ID,
+        TafsirLanguage.BN,
+      ),
+      languages,
+    )
 
     val arBooks = OnlineTafsirRepository.booksForLanguage(TafsirLanguage.AR)
     assertEquals(listOf(TafsirBook.MUYASSAR, TafsirBook.JALALAYN), arBooks)

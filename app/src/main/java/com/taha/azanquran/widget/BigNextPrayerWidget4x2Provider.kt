@@ -35,6 +35,11 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
     cancelScheduledRefresh(context)
   }
 
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    super.onDeleted(context, appWidgetIds)
+    appWidgetIds.forEach { CountdownWidgetThemeStore.clearThemeForWidget(context, it) }
+  }
+
   override fun onAppWidgetOptionsChanged(
     context: Context,
     appWidgetManager: AppWidgetManager,
@@ -132,9 +137,17 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
         val now = System.currentTimeMillis()
         val elapsed = SystemClock.elapsedRealtime()
 
-        val (views, rawDelay) = buildRemoteViews(context, settings, now, elapsed)
-        val pairs = appWidgetIds.map { widgetId -> widgetId to views }
-        Triple(currentGen, pairs, clampRefreshDelayMillis(rawDelay))
+        var minRawDelay = Long.MAX_VALUE
+        val pairs = appWidgetIds.map { widgetId ->
+          val theme = CountdownWidgetThemeStore.getThemeForWidget(context, widgetId)
+          val (views, rawDelay) = buildRemoteViews(context, settings, now, elapsed, theme)
+          if (rawDelay < minRawDelay) {
+            minRawDelay = rawDelay
+          }
+          widgetId to views
+        }
+        val effectiveRawDelay = if (minRawDelay == Long.MAX_VALUE) MIN_REFRESH_INTERVAL_MS else minRawDelay
+        Triple(currentGen, pairs, clampRefreshDelayMillis(effectiveRawDelay))
       }
 
       withContext(Dispatchers.Main.immediate) {
@@ -153,6 +166,7 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
       settings: UserAppSettings,
       nowMillis: Long,
       elapsedRealtimeMillis: Long,
+      theme: CountdownWidgetTheme = CountdownWidgetTheme.EMERALD_GOLD,
     ): Pair<RemoteViews, Long> {
       val strings = stringsFor(settings.language)
       val snapshot = WidgetPrayerCalculator.computeState(settings, nowMillis, elapsedRealtimeMillis)
@@ -169,7 +183,7 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
       )
 
       val views = RemoteViews(context.packageName, R.layout.widget_big_next_prayer_4x2).apply {
-        WidgetStyleHelper.applyWidgetBackground(context, this)
+        setInt(R.id.widget_container, "setBackgroundResource", theme.backgroundResId)
         setOnClickPendingIntent(R.id.widget_container, launchPending)
 
         setTextViewText(R.id.big4x2_brand, strings.appName)
@@ -178,6 +192,14 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
         setTextViewText(R.id.big4x2_next_prayer_name, strings.prayerLabel(nextEntry.prayer))
         setTextViewText(R.id.big4x2_next_prayer_time, nextEntry.formattedTime)
         setTextViewText(R.id.big4x2_starts_in, strings.startsIn)
+
+        setTextColor(R.id.big4x2_brand, theme.accentTextColor)
+        setTextColor(R.id.big4x2_city, theme.primaryTextColor)
+        setTextColor(R.id.big4x2_next_prayer_label, theme.secondaryTextColor)
+        setTextColor(R.id.big4x2_next_prayer_name, theme.primaryTextColor)
+        setTextColor(R.id.big4x2_next_prayer_time, theme.accentTextColor)
+        setTextColor(R.id.big4x2_starts_in, theme.secondaryTextColor)
+        setTextColor(R.id.big4x2_countdown, theme.accentTextColor)
 
         setChronometer(R.id.big4x2_countdown, snapshot.chronometerBaseElapsedRealtime, null, true)
         setChronometerCountDown(R.id.big4x2_countdown, true)

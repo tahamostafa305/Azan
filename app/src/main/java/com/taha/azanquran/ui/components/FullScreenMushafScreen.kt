@@ -18,11 +18,14 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,6 +46,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DownloadForOffline
@@ -50,11 +54,13 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Visibility
@@ -94,6 +100,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -140,8 +147,11 @@ import com.taha.azanquran.domain.quran.OnlineTafsirRepository
 import com.taha.azanquran.domain.quran.QuranCatalog
 import com.taha.azanquran.domain.quran.QuranJuzInfo
 import com.taha.azanquran.domain.quran.QuranSpecialData
+import com.taha.azanquran.domain.quran.QuranWordByWordRepository
 import com.taha.azanquran.domain.quran.TafsirBook
 import com.taha.azanquran.domain.quran.TajweedHighlighter
+import com.taha.azanquran.domain.quran.WordByWordEntry
+import com.taha.azanquran.domain.quran.WordByWordLoadResult
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taha.azanquran.notifications.IslamicGreetingCardHelper
 import com.taha.azanquran.localization.EnhancementCopy
@@ -239,6 +249,7 @@ fun FullScreenMushafScreen(
   var selectedTafsirTarget by remember { mutableStateOf<Pair<QuranSurahMeta, QuranAyah>?>(null) }
   var localHighlightedAyah by remember(highlightedSearchAyah) { mutableStateOf(highlightedSearchAyah) }
   var hifzHideMode by remember { mutableStateOf(false) }
+  var wbwModeEnabled by remember { mutableStateOf(false) }
   var localHifzMaskMode by remember(hifzMaskMode) { mutableStateOf(hifzMaskMode) }
   var revealedHifzAyahKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
   var revealedWordCountsByAyahKey by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
@@ -570,6 +581,35 @@ fun FullScreenMushafScreen(
                     },
                     modifier = Modifier.testTag("mushaf_hifz_mode_toggle"),
                   )
+                  DropdownMenuItem(
+                    text = {
+                      Text(
+                        text = if (language == AppLanguage.AR || language == AppLanguage.UR) "كلمة بكلمة" else "Word by Word",
+                        fontWeight = if (wbwModeEnabled) FontWeight.Bold else FontWeight.Normal,
+                      )
+                    },
+                    leadingIcon = {
+                      Icon(
+                        imageVector = Icons.Default.Translate,
+                        contentDescription = null,
+                        tint = if (wbwModeEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                      )
+                    },
+                    trailingIcon = if (wbwModeEnabled) {
+                      {
+                        Icon(
+                          imageVector = Icons.Default.Check,
+                          contentDescription = null,
+                          tint = MaterialTheme.colorScheme.primary,
+                        )
+                      }
+                    } else null,
+                    onClick = {
+                      wbwModeEnabled = !wbwModeEnabled
+                      showThemeMenu = false
+                    },
+                    modifier = Modifier.testTag("mushaf_wbw_mode_toggle"),
+                  )
                 }
               }
             }
@@ -771,6 +811,26 @@ fun FullScreenMushafScreen(
             }
           }
         }
+      }
+
+      // Interactive Word-by-Word Bottom Panel (when Word-by-Word mode is enabled)
+      AnimatedVisibility(
+        visible = wbwModeEnabled,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 10.dp, vertical = 4.dp),
+      ) {
+        MushafWordByWordPanel(
+          pageData = activePageData,
+          language = language,
+          barSurface = barSurface,
+          inkColor = inkColor,
+          goldAccent = goldAccent,
+          emeraldAccent = emeraldAccent,
+          onDismiss = { wbwModeEnabled = false },
+        )
       }
 
       // Bottom Immersive Controls & Page Scrubber
@@ -1277,5 +1337,330 @@ fun FullScreenMushafScreen(
         onPlayFromAyah(surahMeta, selectedAyah.numberInSurah)
       },
     )
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MushafWordByWordPanel(
+  pageData: MushafPageData?,
+  language: AppLanguage,
+  barSurface: Color,
+  inkColor: Color,
+  goldAccent: Color,
+  emeraldAccent: Color,
+  onDismiss: () -> Unit,
+) {
+  val context = LocalContext.current
+  val isAr = language == AppLanguage.AR || language == AppLanguage.UR
+  val pageAyahs = remember(pageData) {
+    pageData?.sections?.flatMap { sec -> sec.ayahs.map { sec.meta to it } }.orEmpty()
+  }
+  var selectedAyahIndex by remember(pageData?.pageNumber) { mutableIntStateOf(0) }
+  val safeIndex = if (pageAyahs.isEmpty()) 0 else selectedAyahIndex.coerceIn(0, pageAyahs.lastIndex)
+  val activePair = pageAyahs.getOrNull(safeIndex)
+  val activeSurah = activePair?.first
+  val activeAyah = activePair?.second
+
+  var retryTrigger by remember(activeSurah?.number, activeAyah?.numberInSurah) { mutableIntStateOf(0) }
+  var isLoading by remember(activeSurah?.number, activeAyah?.numberInSurah) { mutableStateOf(true) }
+  var loadResult by remember(activeSurah?.number, activeAyah?.numberInSurah) {
+    mutableStateOf<WordByWordLoadResult?>(null)
+  }
+  var selectedWord by remember(activeSurah?.number, activeAyah?.numberInSurah) {
+    mutableStateOf<WordByWordEntry?>(null)
+  }
+
+  LaunchedEffect(activeSurah?.number, activeAyah?.numberInSurah, retryTrigger) {
+    if (activeSurah == null || activeAyah == null) {
+      isLoading = false
+      loadResult = null
+      return@LaunchedEffect
+    }
+    isLoading = true
+    selectedWord = null
+    loadResult = QuranWordByWordRepository.resolveWords(
+      context = context,
+      surahNumber = activeSurah.number,
+      ayahNumber = activeAyah.numberInSurah,
+    )
+    isLoading = false
+  }
+
+  Surface(
+    shape = RoundedCornerShape(20.dp),
+    color = barSurface,
+    tonalElevation = 6.dp,
+    shadowElevation = 6.dp,
+    border = BorderStroke(1.dp, goldAccent.copy(alpha = 0.5f)),
+    modifier = Modifier
+      .fillMaxWidth()
+      .testTag("mushaf_wbw_panel"),
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .heightIn(max = 300.dp)
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 12.dp, vertical = 10.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          modifier = Modifier.weight(1f),
+        ) {
+          Icon(
+            imageVector = Icons.Default.Translate,
+            contentDescription = null,
+            tint = emeraldAccent,
+            modifier = Modifier.size(18.dp),
+          )
+          Text(
+            text = if (activeSurah != null && activeAyah != null) {
+              val prefix = if (isAr) "كلمة بكلمة" else "Word by Word"
+              "$prefix • ${activeSurah.arabicName} (${activeSurah.number}:${activeAyah.numberInSurah})"
+            } else {
+              if (isAr) "كلمة بكلمة" else "Word by Word"
+            },
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = inkColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        IconButton(
+          onClick = onDismiss,
+          modifier = Modifier
+            .size(32.dp)
+            .testTag("mushaf_wbw_close"),
+        ) {
+          Icon(
+            imageVector = Icons.Default.Close,
+            contentDescription = if (isAr) "إغلاق" else "Close",
+            tint = inkColor.copy(alpha = 0.75f),
+            modifier = Modifier.size(18.dp),
+          )
+        }
+      }
+
+      if (pageAyahs.size > 1) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          pageAyahs.forEachIndexed { idx, (surahMeta, ayah) ->
+            val isSelected = idx == safeIndex
+            Surface(
+              onClick = { selectedAyahIndex = idx },
+              shape = RoundedCornerShape(50),
+              color = if (isSelected) emeraldAccent.copy(alpha = 0.22f) else goldAccent.copy(alpha = 0.12f),
+              border = BorderStroke(
+                if (isSelected) 1.2.dp else 0.8.dp,
+                if (isSelected) emeraldAccent else goldAccent.copy(alpha = 0.45f),
+              ),
+              modifier = Modifier.testTag("mushaf_wbw_ayah_pill_${surahMeta.number}_${ayah.numberInSurah}"),
+            ) {
+              Text(
+                text = "﴿${QuranCatalog.toArabicIndicDigits(ayah.numberInSurah)}﴾",
+                fontFamily = AmiriFontFamily,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isSelected) emeraldAccent else goldAccent,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+              )
+            }
+          }
+        }
+      }
+
+      when {
+        isLoading -> {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            CircularProgressIndicator(
+              modifier = Modifier.size(18.dp),
+              strokeWidth = 2.dp,
+              color = emeraldAccent,
+            )
+            Text(
+              text = if (isAr) "جارٍ تحميل معاني الكلمات من Quran.com..." else "Loading word-by-word meanings from Quran.com...",
+              style = MaterialTheme.typography.bodySmall,
+              color = inkColor.copy(alpha = 0.8f),
+            )
+          }
+        }
+
+        loadResult is WordByWordLoadResult.Success -> {
+          val success = loadResult as WordByWordLoadResult.Success
+          CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            FlowRow(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              success.words.forEach { entry ->
+                val isSelected = selectedWord?.position == entry.position
+                Surface(
+                  onClick = { selectedWord = entry },
+                  shape = RoundedCornerShape(12.dp),
+                  color = if (isSelected) emeraldAccent.copy(alpha = 0.22f) else goldAccent.copy(alpha = 0.10f),
+                  border = BorderStroke(
+                    if (isSelected) 1.4.dp else 0.8.dp,
+                    if (isSelected) emeraldAccent else goldAccent.copy(alpha = 0.4f),
+                  ),
+                  modifier = Modifier.testTag("mushaf_wbw_word_${entry.position}"),
+                ) {
+                  Text(
+                    text = entry.arabicWord,
+                    fontFamily = ScheherazadeNewFontFamily,
+                    fontSize = 19.sp,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    color = inkColor,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                  )
+                }
+              }
+            }
+          }
+
+          val activeWord = selectedWord
+          if (activeWord != null) {
+            val isOfflineCached = activeSurah != null && activeAyah != null && (
+              success.fromCache || QuranWordByWordRepository.isCachedOffline(
+                context = context,
+                surahNumber = activeSurah.number,
+                ayahNumber = activeAyah.numberInSurah,
+              )
+            )
+            Surface(
+              shape = RoundedCornerShape(14.dp),
+              color = emeraldAccent.copy(alpha = 0.12f),
+              border = BorderStroke(1.dp, emeraldAccent.copy(alpha = 0.5f)),
+              modifier = Modifier
+                .fillMaxWidth()
+                .testTag("mushaf_wbw_translation_card"),
+            ) {
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+              ) {
+                Text(
+                  text = activeWord.arabicWord,
+                  fontFamily = ScheherazadeNewFontFamily,
+                  fontSize = 22.sp,
+                  fontWeight = FontWeight.Bold,
+                  color = inkColor,
+                )
+                Text(
+                  text = activeWord.translationEn,
+                  style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                  color = emeraldAccent,
+                )
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Text(
+                    text = QuranWordByWordRepository.SOURCE_ATTRIBUTION,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = inkColor.copy(alpha = 0.7f),
+                  )
+                  if (isOfflineCached) {
+                    Surface(
+                      shape = RoundedCornerShape(50),
+                      color = emeraldAccent.copy(alpha = 0.2f),
+                      modifier = Modifier.testTag("mushaf_wbw_offline_badge"),
+                    ) {
+                      Text(
+                        text = if (isAr) "متاح أوفلاين" else "Available offline",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = emeraldAccent,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          } else {
+            Text(
+              text = if (isAr) "اضغط على أي كلمة لعرض معناها (Quran.com API)" else "Tap any word above to view its meaning (Quran.com API)",
+              style = MaterialTheme.typography.labelSmall,
+              color = inkColor.copy(alpha = 0.7f),
+            )
+          }
+        }
+
+        loadResult is WordByWordLoadResult.OfflineUnavailable -> {
+          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Icon(
+                imageVector = Icons.Default.CloudOff,
+                contentDescription = null,
+                tint = goldAccent,
+                modifier = Modifier.size(18.dp),
+              )
+              Text(
+                text = if (isAr) {
+                  "ترجمة كلمة بكلمة غير متاحة حاليًا دون اتصال بالإنترنت لهذه الآية. اتصل بالإنترنت لتحميلها وحفظها أوفلاين."
+                } else {
+                  "Word-by-word translation is currently unavailable offline for this Ayah. Connect once to cache it automatically for offline use."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = inkColor.copy(alpha = 0.85f),
+              )
+            }
+            OutlinedButton(
+              onClick = { retryTrigger++ },
+              modifier = Modifier.testTag("mushaf_wbw_retry"),
+            ) {
+              Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+              Spacer(Modifier.width(6.dp))
+              Text(if (isAr) "إعادة المحاولة" else "Retry")
+            }
+          }
+        }
+
+        loadResult is WordByWordLoadResult.Error -> {
+          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+              text = if (isAr) {
+                "تعذّر تحميل معاني الكلمات حاليًا. يرجى المحاولة مرة أخرى."
+              } else {
+                "Unable to load word-by-word meanings right now. Please try again."
+              },
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.error,
+            )
+            OutlinedButton(
+              onClick = { retryTrigger++ },
+              modifier = Modifier.testTag("mushaf_wbw_retry"),
+            ) {
+              Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+              Spacer(Modifier.width(6.dp))
+              Text(if (isAr) "إعادة المحاولة" else "Retry")
+            }
+          }
+        }
+      }
+    }
   }
 }

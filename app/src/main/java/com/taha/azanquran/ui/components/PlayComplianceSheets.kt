@@ -329,9 +329,9 @@ fun AboutAndPrivacyBottomSheet(
 
       Text(
         text = if (isAr) {
-          "مصادر التفسير: التفسير الميسر وتفسير الجلالين (AlQuran.cloud) وتفسير ابن كثير بالإنجليزية والأردية (spa5k/tafsir_api)."
+          "مصادر التفسير والكلمات: التفسير الميسر وتفسير الجلالين (AlQuran.cloud)، تفسير ابن كثير (EN/UR) والمختصر في التفسير (FR/TR/ID/BN) (spa5k/tafsir_api)، وترجمة كلمة بكلمة (Quran.com API)."
         } else {
-          "Tafsir sources: Tafsir Al-Muyassar & Al-Jalalayn (AlQuran.cloud), and Tafsir Ibn Kathir in English & Urdu (spa5k/tafsir_api)."
+          "Tafsir & Word-by-Word sources: Tafsir Al-Muyassar & Al-Jalalayn (AlQuran.cloud), Tafsir Ibn Kathir (EN/UR) & Al-Mukhtasar (FR/TR/ID/BN) (spa5k/tafsir_api), and Word-by-Word translations (Quran.com API)."
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

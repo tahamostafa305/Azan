@@ -1,5 +1,12 @@
 # Changelog — Taha Azan & Quran
 
+## [3.6.0] — Automatic Missed-Azan Recovery, Multilingual Tafsir & Word-by-Word, Riyad as-Salihin & Per-Widget Themes
+
+- **Automatic Missed-Azan Catch-Up**: Runs missed-Azan recovery automatically in the background and on app launch with a single daily summary notification that respects configured quiet hours and sleep DND windows.
+- **Expanded Multilingual Tafsir & Word-by-Word Mushaf Mode**: Added French, Turkish, Indonesian, and Bengali Tafsir editions with offline caching alongside a word-by-word translation mode inside the Mushaf viewer.
+- **Riyad as-Salihin Hadith Collection**: Expanded the Hadith library with Riyad as-Salihin featuring full-text search and offline caching.
+- **Per-Widget Countdown Themes (4×2 & 4×4)**: Added 3 built-in color themes (**Emerald & Gold**, **Midnight Sapphire**, and **Warm Parchment**) configurable independently per widget instance via `BigNextPrayerWidgetConfigActivity` (`reconfigurable`) with automatic preference cleanup on widget deletion.
+
 ## [3.5.0] — Muezzin Sound Packs, Multilingual Offline Tafsir & Ramadan Pack
 
 - **Muezzin Sound Packs Manager**: Added a Muezzin Voices section in Settings to download, manage, delete, and assign downloadable Muezzin voices per prayer while keeping all bundled voices working 100% offline.
