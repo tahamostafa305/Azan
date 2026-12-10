@@ -30,12 +30,12 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -69,6 +70,8 @@ import com.taha.azanquran.domain.dhikr.HadithLoadResult
 import com.taha.azanquran.domain.dhikr.OnlineHadithRepository
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.ui.theme.AmiriFontFamily
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,6 +85,8 @@ fun HadithLibrarySheet(
   var searchQuery by remember { mutableStateOf("") }
   var retryNonce by remember { mutableIntStateOf(0) }
   var isLoadingOnline by remember { mutableStateOf(false) }
+  var downloadedBytes by remember { mutableLongStateOf(0L) }
+  var totalBytes by remember { mutableLongStateOf(-1L) }
   var onlineResult by remember { mutableStateOf<HadithLoadResult?>(null) }
   var isRiyadCachedOffline by remember {
     mutableStateOf(OnlineHadithRepository.isCachedOffline(context, HadithCollection.RIYAD_AS_SALIHIN))
@@ -94,13 +99,24 @@ fun HadithLibrarySheet(
   LaunchedEffect(selectedCollection, retryNonce) {
     if (selectedCollection == HadithCollection.FORTY_NAWAWI) {
       isLoadingOnline = false
+      downloadedBytes = 0L
+      totalBytes = -1L
       return@LaunchedEffect
     }
     isLoadingOnline = true
+    downloadedBytes = 0L
+    totalBytes = -1L
+    val mainScope = this
     val result = OnlineHadithRepository.loadCollection(
       context = context,
       collection = selectedCollection,
       allowNetwork = true,
+      onProgress = { downloaded, total ->
+        mainScope.launch(Dispatchers.Main.immediate) {
+          downloadedBytes = downloaded
+          totalBytes = total
+        }
+      },
     )
     onlineResult = result
     isLoadingOnline = false
@@ -372,6 +388,8 @@ fun HadithLibrarySheet(
             collection = selectedCollection,
             isAr = isAr,
             isLoading = isLoadingOnline,
+            downloadedBytes = downloadedBytes,
+            totalBytes = totalBytes,
             loadResult = onlineResult,
             searchQuery = searchQuery,
             onRetry = { retryNonce++ },
@@ -389,6 +407,8 @@ private fun OnlineHadithCollectionBody(
   collection: HadithCollection,
   isAr: Boolean,
   isLoading: Boolean,
+  downloadedBytes: Long,
+  totalBytes: Long,
   loadResult: HadithLoadResult?,
   searchQuery: String,
   onRetry: () -> Unit,
@@ -405,8 +425,10 @@ private fun OnlineHadithCollectionBody(
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 24.dp),
       ) {
-        CircularProgressIndicator()
         Text(
           text = if (isAr) {
             "جاري تحميل ${collection.titleAr}..."
@@ -415,6 +437,31 @@ private fun OnlineHadithCollectionBody(
           },
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
+          textAlign = TextAlign.Center,
+        )
+        if (totalBytes > 0L) {
+          LinearProgressIndicator(
+            progress = { (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) },
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 16.dp),
+          )
+        } else {
+          LinearProgressIndicator(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 16.dp),
+          )
+        }
+        Text(
+          text = if (downloadedBytes > 0L || totalBytes > 0L) {
+            OnlineHadithRepository.formatByteProgress(downloadedBytes, totalBytes)
+          } else {
+            if (isAr) "جاري الاتصال..." else "Connecting..."
+          },
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.testTag("hadith_download_progress"),
         )
       }
     }
@@ -473,7 +520,10 @@ private fun OnlineHadithCollectionBody(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
           )
-          Button(onClick = onRetry) {
+          Button(
+            onClick = onRetry,
+            modifier = Modifier.testTag("hadith_retry_button"),
+          ) {
             Icon(
               imageVector = Icons.Default.Refresh,
               contentDescription = null,

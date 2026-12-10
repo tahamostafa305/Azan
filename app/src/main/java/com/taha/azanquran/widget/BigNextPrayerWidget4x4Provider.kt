@@ -190,8 +190,37 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         schedule.cityName
       }
 
+      val useLightFollowPalette = theme == CountdownWidgetTheme.FOLLOW_SETTINGS &&
+        WidgetStyleHelper.getSavedWidgetColor(context)?.let { CountdownWidgetThemeStore.isLightColor(it) } == true
+      val primaryTextColor = if (useLightFollowPalette) {
+        CountdownWidgetTheme.WARM_PARCHMENT.primaryTextColor
+      } else {
+        theme.primaryTextColor
+      }
+      val accentTextColor = if (useLightFollowPalette) {
+        CountdownWidgetTheme.WARM_PARCHMENT.accentTextColor
+      } else {
+        theme.accentTextColor
+      }
+      val secondaryTextColor = if (useLightFollowPalette) {
+        CountdownWidgetTheme.WARM_PARCHMENT.secondaryTextColor
+      } else {
+        theme.secondaryTextColor
+      }
+      val pillBackgroundResId = if (useLightFollowPalette) {
+        R.drawable.widget_countdown_pill_light
+      } else {
+        theme.pillBackgroundResId
+      }
+
       val views = RemoteViews(context.packageName, R.layout.widget_big_next_prayer_4x4).apply {
-        setInt(R.id.widget_container, "setBackgroundResource", theme.backgroundResId)
+        if (theme == CountdownWidgetTheme.FOLLOW_SETTINGS) {
+          WidgetStyleHelper.applyWidgetBackground(context, this)
+        } else {
+          setInt(R.id.widget_container, "setBackgroundResource", theme.backgroundResId)
+        }
+        setInt(R.id.big4x4_brand, "setBackgroundResource", pillBackgroundResId)
+        setInt(R.id.big4x4_hero_pill, "setBackgroundResource", pillBackgroundResId)
         setOnClickPendingIntent(R.id.widget_container, launchPending)
 
         setTextViewText(R.id.big4x4_brand, strings.appName)
@@ -201,13 +230,13 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         setTextViewText(R.id.big4x4_next_prayer_time, nextEntry.formattedTime)
         setTextViewText(R.id.big4x4_starts_in, strings.startsIn)
 
-        setTextColor(R.id.big4x4_brand, theme.accentTextColor)
-        setTextColor(R.id.big4x4_city_hijri, theme.primaryTextColor)
-        setTextColor(R.id.big4x4_next_prayer_label, theme.secondaryTextColor)
-        setTextColor(R.id.big4x4_next_prayer_name, theme.primaryTextColor)
-        setTextColor(R.id.big4x4_next_prayer_time, theme.accentTextColor)
-        setTextColor(R.id.big4x4_starts_in, theme.secondaryTextColor)
-        setTextColor(R.id.big4x4_countdown, theme.accentTextColor)
+        setTextColor(R.id.big4x4_brand, accentTextColor)
+        setTextColor(R.id.big4x4_city_hijri, primaryTextColor)
+        setTextColor(R.id.big4x4_next_prayer_label, secondaryTextColor)
+        setTextColor(R.id.big4x4_next_prayer_name, primaryTextColor)
+        setTextColor(R.id.big4x4_next_prayer_time, accentTextColor)
+        setTextColor(R.id.big4x4_starts_in, secondaryTextColor)
+        setTextColor(R.id.big4x4_countdown, accentTextColor)
 
         setChronometer(R.id.big4x4_countdown, snapshot.chronometerBaseElapsedRealtime, null, true)
         setChronometerCountDown(R.id.big4x4_countdown, true)
@@ -220,7 +249,9 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           label = strings.prayerFajr,
           time = byPrayer[PrayerName.FAJR]?.formattedTime.orEmpty(),
           isNext = nextEntry.prayer == PrayerName.FAJR,
-          theme = theme,
+          primaryTextColor = primaryTextColor,
+          accentTextColor = accentTextColor,
+          pillBackgroundResId = pillBackgroundResId,
         )
         bindPrayerRow(
           views = this,
@@ -230,7 +261,9 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           label = strings.prayerDhuhr,
           time = byPrayer[PrayerName.DHUHR]?.formattedTime.orEmpty(),
           isNext = nextEntry.prayer == PrayerName.DHUHR,
-          theme = theme,
+          primaryTextColor = primaryTextColor,
+          accentTextColor = accentTextColor,
+          pillBackgroundResId = pillBackgroundResId,
         )
         bindPrayerRow(
           views = this,
@@ -240,7 +273,9 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           label = strings.prayerAsr,
           time = byPrayer[PrayerName.ASR]?.formattedTime.orEmpty(),
           isNext = nextEntry.prayer == PrayerName.ASR,
-          theme = theme,
+          primaryTextColor = primaryTextColor,
+          accentTextColor = accentTextColor,
+          pillBackgroundResId = pillBackgroundResId,
         )
         bindPrayerRow(
           views = this,
@@ -250,7 +285,9 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           label = strings.prayerMaghrib,
           time = byPrayer[PrayerName.MAGHRIB]?.formattedTime.orEmpty(),
           isNext = nextEntry.prayer == PrayerName.MAGHRIB,
-          theme = theme,
+          primaryTextColor = primaryTextColor,
+          accentTextColor = accentTextColor,
+          pillBackgroundResId = pillBackgroundResId,
         )
         bindPrayerRow(
           views = this,
@@ -260,7 +297,9 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           label = strings.prayerIsha,
           time = byPrayer[PrayerName.ISHA]?.formattedTime.orEmpty(),
           isNext = nextEntry.prayer == PrayerName.ISHA,
-          theme = theme,
+          primaryTextColor = primaryTextColor,
+          accentTextColor = accentTextColor,
+          pillBackgroundResId = pillBackgroundResId,
         )
       }
 
@@ -275,17 +314,19 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
       label: String,
       time: String,
       isNext: Boolean,
-      theme: CountdownWidgetTheme,
+      primaryTextColor: Int,
+      accentTextColor: Int,
+      pillBackgroundResId: Int,
     ) {
       views.setTextViewText(nameId, label)
       views.setTextViewText(timeId, time)
-      val color = if (isNext) theme.accentTextColor else theme.primaryTextColor
+      val color = if (isNext) accentTextColor else primaryTextColor
       views.setTextColor(nameId, color)
       views.setTextColor(timeId, color)
       views.setInt(
         rowId,
         "setBackgroundResource",
-        if (isNext) R.drawable.widget_countdown_pill else 0,
+        if (isNext) pillBackgroundResId else 0,
       )
     }
 

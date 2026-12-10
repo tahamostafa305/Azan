@@ -186,4 +186,149 @@ class WordByWordAndTafsirLanguagesTest {
     assertTrue(cachedSuccess.fromCache)
     assertEquals(parsed, cachedSuccess.words)
   }
+
+  @Test
+  fun resolveEffectiveLanguage_mapsSupportedLanguagesAndFlagsEnglishFallbacks() {
+    assertEquals(setOf("en", "ur", "tr", "id", "bn"), QuranWordByWordRepository.SUPPORTED_LANGUAGES)
+
+    listOf("en", "ur", "tr", "id", "bn").forEach { supported ->
+      val (effectiveLang, fellBack) = QuranWordByWordRepository.resolveEffectiveLanguage(supported)
+      assertEquals("Expected $supported to stay native", supported, effectiveLang)
+      assertFalse("Expected $supported not to flag fallback", fellBack)
+    }
+
+    // Uppercase normalization
+    assertEquals("ur" to false, QuranWordByWordRepository.resolveEffectiveLanguage("UR"))
+    assertEquals("en" to false, QuranWordByWordRepository.resolveEffectiveLanguage("EN"))
+
+    // Languages that fall back to English on Quran.com WBW API
+    listOf("ar", "fr", "de", "es", "ms").forEach { fallbackLang ->
+      val (effectiveLang, fellBack) = QuranWordByWordRepository.resolveEffectiveLanguage(fallbackLang)
+      assertEquals("Expected $fallbackLang to fall back to en", "en", effectiveLang)
+      assertTrue("Expected $fallbackLang to flag fellBackToEnglish", fellBack)
+    }
+  }
+
+  @Test
+  fun wordByWordRepository_cachesPerLanguageUnderWbwCacheSubdirAndReadsLegacyEnCache() = runBlocking {
+    val filesRoot = tempFolder.newFolder("wbw_per_lang_cache_test")
+    val urduJson = """
+      {
+        "verse": {
+          "id": 1,
+          "verse_key": "1:1",
+          "words": [
+            {
+              "position": 1,
+              "char_type_name": "word",
+              "text_uthmani": "بِسْمِ",
+              "translation": { "text": "نام سے" }
+            }
+          ]
+        }
+      }
+    """.trimIndent()
+    val turkishJson = """
+      {
+        "verse": {
+          "id": 1,
+          "verse_key": "1:1",
+          "words": [
+            {
+              "position": 1,
+              "char_type_name": "word",
+              "text_uthmani": "بِسْمِ",
+              "translation": { "text": "Adıyla" }
+            }
+          ]
+        }
+      }
+    """.trimIndent()
+    val legacyEnJson = """
+      {
+        "verse": {
+          "id": 1,
+          "verse_key": "1:1",
+          "words": [
+            {
+              "position": 1,
+              "char_type_name": "word",
+              "text_uthmani": "بِسْمِ",
+              "translation": { "text": "In (the) name" }
+            }
+          ]
+        }
+      }
+    """.trimIndent()
+
+    // Fetch & cache Urdu under wbw_cache_v1/ur/1_1.json
+    val urResult = QuranWordByWordRepository.resolveWords(
+      filesRoot = filesRoot,
+      surahNumber = 1,
+      ayahNumber = 1,
+      allowNetwork = true,
+      isOnline = true,
+      networkFetch = { _, _ -> urduJson },
+      languageCode = "ur",
+    ) as WordByWordLoadResult.Success
+    assertFalse(urResult.fromCache)
+    assertEquals("ur", urResult.effectiveLanguage)
+    assertFalse(urResult.fellBackToEnglish)
+    assertEquals("نام سے", urResult.words.single().translationEn)
+
+    val urCacheFile = QuranWordByWordRepository.cacheFileFor(filesRoot, 1, 1, "ur")
+    assertTrue(urCacheFile.path.replace('\\', '/').endsWith("wbw_cache_v1/ur/1_1.json"))
+    assertTrue(urCacheFile.exists())
+    assertTrue(QuranWordByWordRepository.isCachedOffline(filesRoot, 1, 1, "ur"))
+    assertFalse(QuranWordByWordRepository.isCachedOffline(filesRoot, 1, 1, "tr"))
+
+    // Fetch & cache Turkish independently under wbw_cache_v1/tr/1_1.json
+    val trResult = QuranWordByWordRepository.resolveWords(
+      filesRoot = filesRoot,
+      surahNumber = 1,
+      ayahNumber = 1,
+      allowNetwork = true,
+      isOnline = true,
+      networkFetch = { _, _ -> turkishJson },
+      languageCode = "tr",
+    ) as WordByWordLoadResult.Success
+    assertEquals("tr", trResult.effectiveLanguage)
+    assertFalse(trResult.fellBackToEnglish)
+    assertEquals("Adıyla", trResult.words.single().translationEn)
+    val trCacheFile = QuranWordByWordRepository.cacheFileFor(filesRoot, 1, 1, "tr")
+    assertTrue(trCacheFile.path.replace('\\', '/').endsWith("wbw_cache_v1/tr/1_1.json"))
+    assertTrue(trCacheFile.exists())
+
+    // Offline read for Urdu still returns Urdu (does not collide with Turkish)
+    val urCached = QuranWordByWordRepository.resolveWords(
+      filesRoot = filesRoot,
+      surahNumber = 1,
+      ayahNumber = 1,
+      allowNetwork = false,
+      isOnline = false,
+      networkFetch = { _, _ -> throw AssertionError("Must read from Urdu cache") },
+      languageCode = "ur",
+    ) as WordByWordLoadResult.Success
+    assertTrue(urCached.fromCache)
+    assertEquals("نام سے", urCached.words.single().translationEn)
+
+    // Legacy v3.6.0 file at wbw_cache_v1/1_1.json is still readable for "en" and fallback languages (e.g. "fr")
+    val legacyFile = java.io.File(java.io.File(filesRoot, QuranWordByWordRepository.CACHE_DIR_NAME), "1_1.json")
+    legacyFile.parentFile?.mkdirs()
+    legacyFile.writeText(legacyEnJson, Charsets.UTF_8)
+    assertTrue(QuranWordByWordRepository.isCachedOffline(filesRoot, 1, 1, "en"))
+    val frFallback = QuranWordByWordRepository.resolveWords(
+      filesRoot = filesRoot,
+      surahNumber = 1,
+      ayahNumber = 1,
+      allowNetwork = false,
+      isOnline = false,
+      networkFetch = { _, _ -> throw AssertionError("Must read legacy en cache") },
+      languageCode = "fr",
+    ) as WordByWordLoadResult.Success
+    assertTrue(frFallback.fromCache)
+    assertEquals("en", frFallback.effectiveLanguage)
+    assertTrue(frFallback.fellBackToEnglish)
+    assertEquals("In (the) name", frFallback.words.single().translationEn)
+  }
 }

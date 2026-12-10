@@ -296,6 +296,14 @@ fun AboutAndPrivacyBottomSheet(
               "You can permanently delete your linked account and all cloud backup data anytime in-app via Profile → Cloud Backup & Sync → Delete Account & Cloud Data, or via our web deletion page."
             },
           )
+          PrivacyBullet(
+            title = if (isAr) "6. مصادر البيانات الشبكية (بدون تتبع)" else "6. Runtime Network Sources (No Tracking)",
+            body = if (isAr) {
+              "عند طلبك للتفسير أو معاني الكلمات أو الأحاديث أو حزم أصوات المؤذنين أو فحص التحديثات، يتصل طه أذان مباشرة بهذه المصادر العامة فقط دون إرسال بيانات شخصية:\n• AlQuran.cloud (api.alquran.cloud — التفسير الميسر وتفسير الجلالين)\n• spa5k/tafsir_api عبر jsDelivr (تفسير الإنجليزية والأردية والفرنسية والتركية والإندونيسية والبنغالية)\n• Quran.com API (api.quran.com — معاني كلمات القرآن كلمة بكلمة)\n• AhmedBaset/hadith-json عبر jsDelivr (مجموعة أحاديث رياض الصالحين)\n• GitHub Releases (github.com/tahamostafa305/Azan — فهرس حزم أصوات المؤذنين وفحص التحديثات داخل التطبيق)"
+            } else {
+              "When you request Tafsir, Word-by-Word meanings, Hadith, muezzin sound packs, or update checks, Taha Azan connects only to these public sources without sending personal data:\n• AlQuran.cloud (api.alquran.cloud — Tafsir Al-Muyassar & Al-Jalalayn)\n• spa5k/tafsir_api via jsDelivr (English, Urdu, French, Turkish, Indonesian & Bengali Tafsir)\n• Quran.com API (api.quran.com — Word-by-Word Quran meanings)\n• AhmedBaset/hadith-json via jsDelivr (Riyad as-Salihin hadith dataset)\n• GitHub Releases (github.com/tahamostafa305/Azan — Downloadable muezzin sound packs manifest & in-app update checks)"
+            },
+          )
         }
       }
 
@@ -329,9 +337,9 @@ fun AboutAndPrivacyBottomSheet(
 
       Text(
         text = if (isAr) {
-          "مصادر التفسير والكلمات: التفسير الميسر وتفسير الجلالين (AlQuran.cloud)، تفسير ابن كثير (EN/UR) والمختصر في التفسير (FR/TR/ID/BN) (spa5k/tafsir_api)، وترجمة كلمة بكلمة (Quran.com API)."
+          "مصادر البيانات والإسناد: التفسير الميسر وتفسير الجلالين عبر AlQuran.cloud (api.alquran.cloud)، تفسير الإنجليزية والأردية والفرنسية والتركية والإندونيسية والبنغالية عبر spa5k/tafsir_api من jsDelivr، معاني كلمات القرآن كلمة بكلمة عبر Quran.com API (api.quran.com)، مجموعة أحاديث رياض الصالحين عبر AhmedBaset/hadith-json من jsDelivr، وفهرس حزم أصوات المؤذنين وفحص التحديثات عبر GitHub Releases (github.com/tahamostafa305/Azan)."
         } else {
-          "Tafsir & Word-by-Word sources: Tafsir Al-Muyassar & Al-Jalalayn (AlQuran.cloud), Tafsir Ibn Kathir (EN/UR) & Al-Mukhtasar (FR/TR/ID/BN) (spa5k/tafsir_api), and Word-by-Word translations (Quran.com API)."
+          "Data sources & attribution: Tafsir Al-Muyassar & Al-Jalalayn via AlQuran.cloud (api.alquran.cloud), English, Urdu, French, Turkish, Indonesian & Bengali Tafsir via spa5k/tafsir_api on jsDelivr, Word-by-Word Quran meanings via Quran.com API (api.quran.com), Riyad as-Salihin hadith dataset via AhmedBaset/hadith-json on jsDelivr, and downloadable muezzin sound packs manifest & in-app update checks via GitHub Releases (github.com/tahamostafa305/Azan)."
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

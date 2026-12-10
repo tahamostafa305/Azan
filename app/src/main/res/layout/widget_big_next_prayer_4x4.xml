@@ -44,6 +44,7 @@
 
     <!-- Large Hero Header: Next Prayer Name, Time & Big Live Countdown -->
     <LinearLayout
+        android:id="@+id/big4x4_hero_pill"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"

@@ -18,15 +18,21 @@ data class WordByWordEntry(
 )
 
 sealed interface WordByWordLoadResult {
-  data class Success(val words: List<WordByWordEntry>, val fromCache: Boolean) : WordByWordLoadResult
+  data class Success(
+    val words: List<WordByWordEntry>,
+    val fromCache: Boolean,
+    val effectiveLanguage: String = "en",
+    val fellBackToEnglish: Boolean = false,
+  ) : WordByWordLoadResult
   data object OfflineUnavailable : WordByWordLoadResult
   data class Error(val message: String) : WordByWordLoadResult
 }
 
 /**
- * Fetches verbatim Quran Word-by-Word entries (Uthmani Arabic + English translation)
+ * Fetches verbatim Quran Word-by-Word entries (Uthmani Arabic + localized translation)
  * from the public Quran.com API v4 and caches verified responses verbatim on disk under
- * `filesDir/wbw_cache_v1/{surah}_{ayah}.json` for offline reuse.
+ * `filesDir/wbw_cache_v1/{lang}/{surah}_{ayah}.json` for offline reuse (also reading
+ * legacy v3.6.0 `wbw_cache_v1/{surah}_{ayah}.json` files for English).
  *
  * Never invents or substitutes word translations when offline or uncached.
  */
@@ -34,6 +40,7 @@ object QuranWordByWordRepository {
 
   const val CACHE_DIR_NAME = "wbw_cache_v1"
   const val SOURCE_ATTRIBUTION = "Quran.com API"
+  val SUPPORTED_LANGUAGES: Set<String> = setOf("en", "ur", "tr", "id", "bn")
 
   private val client: OkHttpClient by lazy {
     OkHttpClient.Builder()
@@ -42,13 +49,35 @@ object QuranWordByWordRepository {
       .build()
   }
 
-  fun cacheFileFor(filesRoot: File, surahNumber: Int, ayahNumber: Int): File {
+  /**
+   * Resolves a requested app language code to a live-verified Quran.com WBW language.
+   * Returns `(effectiveLang, fellBackToEnglish)`.
+   */
+  fun resolveEffectiveLanguage(requestedCode: String): Pair<String, Boolean> {
+    val normalized = requestedCode.trim().lowercase()
+    val effectiveLang = if (normalized in SUPPORTED_LANGUAGES) normalized else "en"
+    val fellBackToEnglish = (effectiveLang == "en" && !normalized.equals("en", ignoreCase = true))
+    return effectiveLang to fellBackToEnglish
+  }
+
+  fun cacheFileFor(
+    filesRoot: File,
+    surahNumber: Int,
+    ayahNumber: Int,
+    languageCode: String = "en",
+  ): File {
+    val (effectiveLang, _) = resolveEffectiveLanguage(languageCode)
+    val dir = File(File(filesRoot, CACHE_DIR_NAME), effectiveLang)
+    return File(dir, "${surahNumber}_${ayahNumber}.json")
+  }
+
+  private fun legacyCacheFileFor(filesRoot: File, surahNumber: Int, ayahNumber: Int): File {
     val dir = File(filesRoot, CACHE_DIR_NAME)
     return File(dir, "${surahNumber}_${ayahNumber}.json")
   }
 
   /**
-   * Pure JSON parser for Quran.com API v4 `/verses/by_key/{surah}:{ayah}?words=true&word_fields=text_uthmani,translation`.
+   * Pure JSON parser for Quran.com API v4 `/verses/by_key/{surah}:{ayah}?words=true&language={lang}&word_fields=text_uthmani,translation`.
    * Skips verse-end markers (`char_type_name == "end"`) and keeps only entries with non-blank
    * `text_uthmani` and `translation.text`.
    */
@@ -81,15 +110,33 @@ object QuranWordByWordRepository {
     return entries.sortedBy { it.position }
   }
 
-  fun isCachedOffline(context: Context, surahNumber: Int, ayahNumber: Int): Boolean =
-    isCachedOffline(context.applicationContext.filesDir, surahNumber, ayahNumber)
+  fun isCachedOffline(
+    context: Context,
+    surahNumber: Int,
+    ayahNumber: Int,
+    languageCode: String = "en",
+  ): Boolean =
+    isCachedOffline(context.applicationContext.filesDir, surahNumber, ayahNumber, languageCode)
 
-  fun isCachedOffline(filesRoot: File, surahNumber: Int, ayahNumber: Int): Boolean {
+  fun isCachedOffline(
+    filesRoot: File,
+    surahNumber: Int,
+    ayahNumber: Int,
+    languageCode: String = "en",
+  ): Boolean {
     if (!BundledTafsirStore.isValidSurahAyah(surahNumber, ayahNumber)) return false
-    val file = cacheFileFor(filesRoot, surahNumber, ayahNumber)
-    if (!file.exists() || !file.isFile || file.length() <= 0L) return false
-    val raw = runCatching { file.readText(Charsets.UTF_8) }.getOrNull() ?: return false
-    return parseWordsJson(raw).isNotEmpty()
+    val (effectiveLang, _) = resolveEffectiveLanguage(languageCode)
+    val candidates = buildList {
+      add(cacheFileFor(filesRoot, surahNumber, ayahNumber, effectiveLang))
+      if (effectiveLang == "en") {
+        add(legacyCacheFileFor(filesRoot, surahNumber, ayahNumber))
+      }
+    }
+    return candidates.any { file ->
+      if (!file.exists() || !file.isFile || file.length() <= 0L) return@any false
+      val raw = runCatching { file.readText(Charsets.UTF_8) }.getOrNull() ?: return@any false
+      parseWordsJson(raw).isNotEmpty()
+    }
   }
 
   suspend fun resolveWords(
@@ -97,22 +144,26 @@ object QuranWordByWordRepository {
     surahNumber: Int,
     ayahNumber: Int,
     allowNetwork: Boolean = true,
+    languageCode: String = "en",
   ): WordByWordLoadResult = withContext(Dispatchers.IO) {
     val appCtx = context.applicationContext
+    val (effectiveLang, _) = resolveEffectiveLanguage(languageCode)
     resolveWords(
       filesRoot = appCtx.filesDir,
       surahNumber = surahNumber,
       ayahNumber = ayahNumber,
       allowNetwork = allowNetwork,
       isOnline = isNetworkConnected(appCtx),
-      networkFetch = { s, a -> fetchFromQuranComRaw(s, a) },
+      networkFetch = { s, a -> fetchFromQuranComRaw(s, a, effectiveLang) },
+      languageCode = languageCode,
     )
   }
 
   /**
    * Pure-JVM testable resolution pipeline:
    * 1. Validate Surah/Ayah coordinates.
-   * 2. Check offline disk cache (`wbw_cache_v1/{surah}_{ayah}.json`).
+   * 2. Check offline disk cache (`wbw_cache_v1/{lang}/{surah}_{ayah}.json`, plus legacy
+   *    `wbw_cache_v1/{surah}_{ayah}.json` for English).
    * 3. If offline or network disallowed -> return [WordByWordLoadResult.OfflineUnavailable].
    * 4. Fetch from Quran.com API v4, parse & validate, cache verbatim JSON, and return.
    */
@@ -123,19 +174,34 @@ object QuranWordByWordRepository {
     allowNetwork: Boolean,
     isOnline: Boolean,
     networkFetch: suspend (Int, Int) -> String,
+    languageCode: String = "en",
   ): WordByWordLoadResult {
     if (!BundledTafsirStore.isValidSurahAyah(surahNumber, ayahNumber)) {
       return WordByWordLoadResult.Error("Invalid Surah/Ayah coordinates: $surahNumber:$ayahNumber")
     }
 
-    val cacheFile = cacheFileFor(filesRoot, surahNumber, ayahNumber)
-    if (cacheFile.exists() && cacheFile.isFile && cacheFile.length() > 0L) {
-      val cachedRaw = runCatching { cacheFile.readText(Charsets.UTF_8) }.getOrNull()
-      val cachedWords = if (!cachedRaw.isNullOrBlank()) parseWordsJson(cachedRaw) else emptyList()
-      if (cachedWords.isNotEmpty()) {
-        return WordByWordLoadResult.Success(words = cachedWords, fromCache = true)
-      } else {
-        runCatching { cacheFile.delete() }
+    val (effectiveLang, fellBackToEnglish) = resolveEffectiveLanguage(languageCode)
+    val cacheFile = cacheFileFor(filesRoot, surahNumber, ayahNumber, effectiveLang)
+    val cacheCandidates = buildList {
+      add(cacheFile)
+      if (effectiveLang == "en") {
+        add(legacyCacheFileFor(filesRoot, surahNumber, ayahNumber))
+      }
+    }
+    for (candidate in cacheCandidates) {
+      if (candidate.exists() && candidate.isFile && candidate.length() > 0L) {
+        val cachedRaw = runCatching { candidate.readText(Charsets.UTF_8) }.getOrNull()
+        val cachedWords = if (!cachedRaw.isNullOrBlank()) parseWordsJson(cachedRaw) else emptyList()
+        if (cachedWords.isNotEmpty()) {
+          return WordByWordLoadResult.Success(
+            words = cachedWords,
+            fromCache = true,
+            effectiveLanguage = effectiveLang,
+            fellBackToEnglish = fellBackToEnglish,
+          )
+        } else {
+          runCatching { candidate.delete() }
+        }
       }
     }
 
@@ -159,7 +225,12 @@ object QuranWordByWordRepository {
       cacheFile.writeText(rawJson, Charsets.UTF_8)
     }
 
-    return WordByWordLoadResult.Success(words = parsedWords, fromCache = false)
+    return WordByWordLoadResult.Success(
+      words = parsedWords,
+      fromCache = false,
+      effectiveLanguage = effectiveLang,
+      fellBackToEnglish = fellBackToEnglish,
+    )
   }
 
   private fun isNetworkConnected(context: Context): Boolean {
@@ -172,13 +243,17 @@ object QuranWordByWordRepository {
     }.getOrDefault(false)
   }
 
-  private fun fetchFromQuranComRaw(surahNumber: Int, ayahNumber: Int): String {
+  private fun fetchFromQuranComRaw(
+    surahNumber: Int,
+    ayahNumber: Int,
+    effectiveLanguage: String = "en",
+  ): String {
     val url =
-      "https://api.quran.com/api/v4/verses/by_key/$surahNumber:$ayahNumber?words=true&word_fields=text_uthmani,translation"
+      "https://api.quran.com/api/v4/verses/by_key/$surahNumber:$ayahNumber?words=true&language=$effectiveLanguage&word_fields=text_uthmani,translation"
     val req = Request.Builder()
       .url(url)
       .header("Accept", "application/json")
-      .header("User-Agent", "TahaAndroid/3.6")
+      .header("User-Agent", "TahaAndroid/3.6.1")
       .build()
     client.newCall(req).execute().use { resp ->
       if (!resp.isSuccessful) {

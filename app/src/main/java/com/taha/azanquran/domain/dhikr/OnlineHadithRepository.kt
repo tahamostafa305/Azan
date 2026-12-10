@@ -3,13 +3,15 @@ package com.taha.azanquran.domain.dhikr
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 
 enum class HadithCollection(
   val id: String,
@@ -78,13 +80,25 @@ object OnlineHadithRepository {
 
   private val ARABIC_DIACRITICS_REGEX = Regex("[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]")
   private val memoryCache = ConcurrentHashMap<String, List<HadithLibraryEntry>>()
+  private const val DOWNLOAD_BUFFER_SIZE = 8192
+  private const val PROGRESS_THROTTLE_BYTES = 32_768L
 
-  private val httpClient: OkHttpClient by lazy {
-    OkHttpClient.Builder()
-      .connectTimeout(20, TimeUnit.SECONDS)
-      .readTimeout(30, TimeUnit.SECONDS)
-      .callTimeout(45, TimeUnit.SECONDS)
-      .build()
+  /**
+   * Formats download progress as `"45% (1.0 / 2.2 MB)"` when [totalBytes] is known,
+   * or `"1.1 MB"` when [totalBytes] is unknown (`<= 0`).
+   */
+  fun formatByteProgress(downloadedBytes: Long, totalBytes: Long): String {
+    val safeDownloaded = downloadedBytes.coerceAtLeast(0L)
+    val downloadedMb = safeDownloaded / (1024.0 * 1024.0)
+    return if (totalBytes > 0L) {
+      val totalMb = totalBytes / (1024.0 * 1024.0)
+      val percent = ((safeDownloaded.toDouble() / totalBytes.toDouble()) * 100.0)
+        .toInt()
+        .coerceIn(0, 100)
+      String.format(Locale.US, "%d%% (%.1f / %.1f MB)", percent, downloadedMb, totalMb)
+    } else {
+      String.format(Locale.US, "%.1f MB", downloadedMb)
+    }
   }
 
   /**
@@ -177,7 +191,8 @@ object OnlineHadithRepository {
     filesRoot: File,
     collection: HadithCollection,
     allowNetwork: Boolean = true,
-    networkFetcher: (String) -> String = ::fetchUrlText,
+    networkFetcher: ((String) -> String)? = null,
+    onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
   ): HadithLoadResult {
     if (collection == HadithCollection.FORTY_NAWAWI) {
       val bundled = HadithLibraryCatalog.fortyNawawi.map { h ->
@@ -220,7 +235,14 @@ object OnlineHadithRepository {
     }
 
     return try {
-      val rawJson = networkFetcher(url)
+      val rawJson = if (networkFetcher != null) {
+        val fetched = networkFetcher(url)
+        val total = fetched.toByteArray(Charsets.UTF_8).size.toLong()
+        onProgress(total, total)
+        fetched
+      } else {
+        fetchRaw(url, onProgress)
+      }
       val parsed = parseAhmedBasetBookJson(rawJson, collection)
       if (parsed.isEmpty()) {
         HadithLoadResult.LoadError("Received empty or invalid hadith dataset.")
@@ -244,11 +266,13 @@ object OnlineHadithRepository {
     context: Context,
     collection: HadithCollection,
     allowNetwork: Boolean = true,
+    onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
   ): HadithLoadResult = withContext(Dispatchers.IO) {
     loadCollectionFromFilesRoot(
       filesRoot = context.filesDir,
       collection = collection,
       allowNetwork = allowNetwork,
+      onProgress = onProgress,
     )
   }
 
@@ -291,20 +315,60 @@ object OnlineHadithRepository {
     }
   }
 
-  private fun fetchUrlText(url: String): String {
-    val request = Request.Builder()
-      .url(url)
-      .header("Accept", "application/json")
-      .build()
-    httpClient.newCall(request).execute().use { response ->
-      if (!response.isSuccessful) {
-        throw IOException("HTTP ${response.code} fetching $url")
+  internal fun readStreamWithProgress(
+    input: InputStream,
+    totalBytes: Long,
+    onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
+  ): ByteArray {
+    val initialCapacity = if (totalBytes in 1..Int.MAX_VALUE) totalBytes.toInt() else 16_384
+    val output = ByteArrayOutputStream(initialCapacity)
+    val buffer = ByteArray(DOWNLOAD_BUFFER_SIZE)
+    var downloaded = 0L
+    var lastReported = 0L
+    onProgress(0L, totalBytes)
+    while (true) {
+      val read = input.read(buffer)
+      if (read == -1) break
+      output.write(buffer, 0, read)
+      downloaded += read
+      if (downloaded - lastReported >= PROGRESS_THROTTLE_BYTES) {
+        onProgress(downloaded, totalBytes)
+        lastReported = downloaded
       }
-      val body = response.body?.string()
-      if (body.isNullOrBlank()) {
+    }
+    if (downloaded != lastReported || downloaded == 0L) {
+      onProgress(downloaded, totalBytes)
+    }
+    return output.toByteArray()
+  }
+
+  private fun fetchRaw(
+    url: String,
+    onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
+  ): String {
+    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+      requestMethod = "GET"
+      connectTimeout = 20_000
+      readTimeout = 30_000
+      setRequestProperty("Accept", "application/json")
+      setRequestProperty("Accept-Encoding", "identity")
+    }
+    try {
+      val code = connection.responseCode
+      if (code !in 200..299) {
+        throw IOException("HTTP $code fetching $url")
+      }
+      val totalBytes = connection.contentLengthLong
+      val bytes = connection.inputStream.use { input ->
+        readStreamWithProgress(input, totalBytes, onProgress)
+      }
+      val body = bytes.toString(Charsets.UTF_8)
+      if (body.isBlank()) {
         throw IOException("Empty response body from $url")
       }
       return body
+    } finally {
+      connection.disconnect()
     }
   }
 }

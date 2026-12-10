@@ -396,6 +396,19 @@ fun FullScreenMushafScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
               val isCurrentSurahOfflineReady = primarySurahNum != null && downloadedSurahs[primarySurahNum]?.isComplete == true
               IconButton(
+                onClick = { wbwModeEnabled = !wbwModeEnabled },
+                modifier = Modifier
+                  .size(36.dp)
+                  .testTag("mushaf_wbw_mode_toggle"),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Translate,
+                  contentDescription = if (language == AppLanguage.AR || language == AppLanguage.UR) "كلمة بكلمة" else "Word by Word",
+                  tint = if (wbwModeEnabled) goldAccent else emeraldAccent,
+                  modifier = Modifier.size(20.dp),
+                )
+              }
+              IconButton(
                 onClick = {
                   showVoiceCoach = !showVoiceCoach
                   if (!showVoiceCoach) {
@@ -403,13 +416,14 @@ fun FullScreenMushafScreen(
                   }
                 },
                 modifier = Modifier
-                  .minimumInteractiveComponentSize()
+                  .size(36.dp)
                   .testTag("mushaf_fs_voice_coach_button"),
               ) {
                 Icon(
                   imageVector = Icons.Default.Mic,
                   contentDescription = if (language == AppLanguage.AR || language == AppLanguage.UR) "مدقق التلاوة الصوتي" else "Voice Recitation Coach",
                   tint = if (showVoiceCoach) goldAccent else emeraldAccent,
+                  modifier = Modifier.size(20.dp),
                 )
               }
               IconButton(
@@ -418,25 +432,27 @@ fun FullScreenMushafScreen(
                   showIndexSheet = true
                 },
                 modifier = Modifier
-                  .minimumInteractiveComponentSize()
+                  .size(36.dp)
                   .testTag("mushaf_fs_search_button"),
               ) {
                 Icon(
                   imageVector = Icons.Default.Search,
                   contentDescription = plusCopy.searchIconDesc,
                   tint = emeraldAccent,
+                  modifier = Modifier.size(20.dp),
                 )
               }
               IconButton(
                 onClick = { showAudioSheet = true },
                 modifier = Modifier
-                  .minimumInteractiveComponentSize()
+                  .size(36.dp)
                   .testTag("mushaf_fs_audio_manager_button"),
               ) {
                 Icon(
                   imageVector = if (isCurrentSurahOfflineReady) Icons.Default.OfflinePin else Icons.Default.DownloadForOffline,
                   contentDescription = enhancementCopy.offlineAudioTitle,
                   tint = if (isCurrentSurahOfflineReady) emeraldAccent else goldAccent,
+                  modifier = Modifier.size(20.dp),
                 )
               }
               IconButton(
@@ -445,38 +461,41 @@ fun FullScreenMushafScreen(
                   showIndexSheet = true
                 },
                 modifier = Modifier
-                  .minimumInteractiveComponentSize()
+                  .size(36.dp)
                   .testTag("mushaf_fs_index_button"),
               ) {
                 Icon(
                   imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
                   contentDescription = strings.mushafIndexTitle,
                   tint = emeraldAccent,
+                  modifier = Modifier.size(20.dp),
                 )
               }
               IconButton(
                 onClick = { onToggleBookmarkForPage(activePageNumber) },
                 modifier = Modifier
-                  .minimumInteractiveComponentSize()
+                  .size(36.dp)
                   .testTag("mushaf_fs_bookmark_button"),
               ) {
                 Icon(
                   imageVector = if (isPageBookmarked) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
                   contentDescription = if (isPageBookmarked) strings.removeBookmarkLabel else strings.addBookmarkLabel,
                   tint = if (isPageBookmarked) goldAccent else inkColor,
+                  modifier = Modifier.size(20.dp),
                 )
               }
               Box {
                 IconButton(
                   onClick = { showThemeMenu = true },
                   modifier = Modifier
-                    .minimumInteractiveComponentSize()
+                    .size(36.dp)
                     .testTag("mushaf_fs_theme_toggle"),
                 ) {
                   Icon(
                     imageVector = Icons.Default.Contrast,
                     contentDescription = enhancementCopy.readingThemeTitle,
                     tint = goldAccent,
+                    modifier = Modifier.size(20.dp),
                   )
                 }
                 DropdownMenu(
@@ -580,35 +599,6 @@ fun FullScreenMushafScreen(
                       showThemeMenu = false
                     },
                     modifier = Modifier.testTag("mushaf_hifz_mode_toggle"),
-                  )
-                  DropdownMenuItem(
-                    text = {
-                      Text(
-                        text = if (language == AppLanguage.AR || language == AppLanguage.UR) "كلمة بكلمة" else "Word by Word",
-                        fontWeight = if (wbwModeEnabled) FontWeight.Bold else FontWeight.Normal,
-                      )
-                    },
-                    leadingIcon = {
-                      Icon(
-                        imageVector = Icons.Default.Translate,
-                        contentDescription = null,
-                        tint = if (wbwModeEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    },
-                    trailingIcon = if (wbwModeEnabled) {
-                      {
-                        Icon(
-                          imageVector = Icons.Default.Check,
-                          contentDescription = null,
-                          tint = MaterialTheme.colorScheme.primary,
-                        )
-                      }
-                    } else null,
-                    onClick = {
-                      wbwModeEnabled = !wbwModeEnabled
-                      showThemeMenu = false
-                    },
-                    modifier = Modifier.testTag("mushaf_wbw_mode_toggle"),
                   )
                 }
               }
@@ -1362,18 +1352,18 @@ private fun MushafWordByWordPanel(
   val activeSurah = activePair?.first
   val activeAyah = activePair?.second
 
-  var retryTrigger by remember(activeSurah?.number, activeAyah?.numberInSurah) { mutableIntStateOf(0) }
-  var isLoading by remember(activeSurah?.number, activeAyah?.numberInSurah) { mutableStateOf(true) }
-  var loadResult by remember(activeSurah?.number, activeAyah?.numberInSurah) {
+  var retryTrigger by remember(activeSurah?.number, activeAyah?.numberInSurah, language.code) { mutableIntStateOf(0) }
+  var isLoading by remember(activeSurah?.number, activeAyah?.numberInSurah, language.code) { mutableStateOf(true) }
+  var loadResult by remember(activeSurah?.number, activeAyah?.numberInSurah, language.code) {
     mutableStateOf<WordByWordLoadResult?>(null)
   }
-  var selectedWord by remember(activeSurah?.number, activeAyah?.numberInSurah) {
+  var selectedWord by remember(activeSurah?.number, activeAyah?.numberInSurah, language.code) {
     mutableStateOf<WordByWordEntry?>(null)
   }
 
-  LaunchedEffect(activeSurah?.number, activeAyah?.numberInSurah, retryTrigger) {
+  LaunchedEffect(activeSurah?.number, activeAyah?.numberInSurah, language.code, retryTrigger) {
     if (activeSurah == null || activeAyah == null) {
-      isLoading = false
+      isLoading = true
       loadResult = null
       return@LaunchedEffect
     }
@@ -1383,6 +1373,7 @@ private fun MushafWordByWordPanel(
       context = context,
       surahNumber = activeSurah.number,
       ayahNumber = activeAyah.numberInSurah,
+      languageCode = language.code,
     )
     isLoading = false
   }
@@ -1483,9 +1474,12 @@ private fun MushafWordByWordPanel(
       }
 
       when {
-        isLoading -> {
+        isLoading || loadResult == null -> {
           Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(vertical = 8.dp)
+              .testTag("mushaf_wbw_loading"),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
           ) {
@@ -1495,7 +1489,7 @@ private fun MushafWordByWordPanel(
               color = emeraldAccent,
             )
             Text(
-              text = if (isAr) "جارٍ تحميل معاني الكلمات من Quran.com..." else "Loading word-by-word meanings from Quran.com...",
+              text = if (isAr) "جارٍ تحميل معاني الكلمات..." else "Loading word meanings...",
               style = MaterialTheme.typography.bodySmall,
               color = inkColor.copy(alpha = 0.8f),
             )
@@ -1536,12 +1530,18 @@ private fun MushafWordByWordPanel(
           }
 
           val activeWord = selectedWord
+          val fallbackNoteText = if (isAr) {
+            "المعاني بالإنجليزية لعدم توفر هذه اللغة في المصدر"
+          } else {
+            "Shown in English (this language is not available from the source)"
+          }
           if (activeWord != null) {
             val isOfflineCached = activeSurah != null && activeAyah != null && (
               success.fromCache || QuranWordByWordRepository.isCachedOffline(
                 context = context,
                 surahNumber = activeSurah.number,
                 ayahNumber = activeAyah.numberInSurah,
+                languageCode = language.code,
               )
             )
             Surface(
@@ -1570,6 +1570,14 @@ private fun MushafWordByWordPanel(
                   style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                   color = emeraldAccent,
                 )
+                if (success.fellBackToEnglish) {
+                  Text(
+                    text = fallbackNoteText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = inkColor.copy(alpha = 0.68f),
+                    modifier = Modifier.testTag("mushaf_wbw_fallback_note"),
+                  )
+                }
                 Row(
                   modifier = Modifier.fillMaxWidth(),
                   horizontalArrangement = Arrangement.SpaceBetween,
@@ -1603,6 +1611,14 @@ private fun MushafWordByWordPanel(
               style = MaterialTheme.typography.labelSmall,
               color = inkColor.copy(alpha = 0.7f),
             )
+            if (success.fellBackToEnglish) {
+              Text(
+                text = fallbackNoteText,
+                style = MaterialTheme.typography.labelSmall,
+                color = inkColor.copy(alpha = 0.68f),
+                modifier = Modifier.testTag("mushaf_wbw_fallback_note"),
+              )
+            }
           }
         }
 

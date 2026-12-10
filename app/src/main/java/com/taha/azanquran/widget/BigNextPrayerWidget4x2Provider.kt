@@ -182,8 +182,37 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
       )
 
+      val useLightFollowPalette = theme == CountdownWidgetTheme.FOLLOW_SETTINGS &&
+        WidgetStyleHelper.getSavedWidgetColor(context)?.let { CountdownWidgetThemeStore.isLightColor(it) } == true
+      val primaryTextColor = if (useLightFollowPalette) {
+        CountdownWidgetTheme.WARM_PARCHMENT.primaryTextColor
+      } else {
+        theme.primaryTextColor
+      }
+      val accentTextColor = if (useLightFollowPalette) {
+        CountdownWidgetTheme.WARM_PARCHMENT.accentTextColor
+      } else {
+        theme.accentTextColor
+      }
+      val secondaryTextColor = if (useLightFollowPalette) {
+        CountdownWidgetTheme.WARM_PARCHMENT.secondaryTextColor
+      } else {
+        theme.secondaryTextColor
+      }
+      val pillBackgroundResId = if (useLightFollowPalette) {
+        R.drawable.widget_countdown_pill_light
+      } else {
+        theme.pillBackgroundResId
+      }
+
       val views = RemoteViews(context.packageName, R.layout.widget_big_next_prayer_4x2).apply {
-        setInt(R.id.widget_container, "setBackgroundResource", theme.backgroundResId)
+        if (theme == CountdownWidgetTheme.FOLLOW_SETTINGS) {
+          WidgetStyleHelper.applyWidgetBackground(context, this)
+        } else {
+          setInt(R.id.widget_container, "setBackgroundResource", theme.backgroundResId)
+        }
+        setInt(R.id.big4x2_brand, "setBackgroundResource", pillBackgroundResId)
+        setInt(R.id.big4x2_countdown_pill, "setBackgroundResource", pillBackgroundResId)
         setOnClickPendingIntent(R.id.widget_container, launchPending)
 
         setTextViewText(R.id.big4x2_brand, strings.appName)
@@ -193,13 +222,13 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
         setTextViewText(R.id.big4x2_next_prayer_time, nextEntry.formattedTime)
         setTextViewText(R.id.big4x2_starts_in, strings.startsIn)
 
-        setTextColor(R.id.big4x2_brand, theme.accentTextColor)
-        setTextColor(R.id.big4x2_city, theme.primaryTextColor)
-        setTextColor(R.id.big4x2_next_prayer_label, theme.secondaryTextColor)
-        setTextColor(R.id.big4x2_next_prayer_name, theme.primaryTextColor)
-        setTextColor(R.id.big4x2_next_prayer_time, theme.accentTextColor)
-        setTextColor(R.id.big4x2_starts_in, theme.secondaryTextColor)
-        setTextColor(R.id.big4x2_countdown, theme.accentTextColor)
+        setTextColor(R.id.big4x2_brand, accentTextColor)
+        setTextColor(R.id.big4x2_city, primaryTextColor)
+        setTextColor(R.id.big4x2_next_prayer_label, secondaryTextColor)
+        setTextColor(R.id.big4x2_next_prayer_name, primaryTextColor)
+        setTextColor(R.id.big4x2_next_prayer_time, accentTextColor)
+        setTextColor(R.id.big4x2_starts_in, secondaryTextColor)
+        setTextColor(R.id.big4x2_countdown, accentTextColor)
 
         setChronometer(R.id.big4x2_countdown, snapshot.chronometerBaseElapsedRealtime, null, true)
         setChronometerCountDown(R.id.big4x2_countdown, true)

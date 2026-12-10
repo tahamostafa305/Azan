@@ -1,5 +1,12 @@
 # Changelog — Taha Azan & Quran
 
+## [3.6.1] — Widget Contrast & Dynamic Theme, Visible Word-by-Word Toolbar, Hadith Download Progress & Privacy Transparency
+
+- **Big Countdown Widget Contrast & Dynamic Theme**: Improved text contrast and legibility on the Warm Parchment widget theme, added a **Match App Settings** (`حسب لون الإعدادات`) theme option, and aligned the widget configuration screen with the in-app language setting.
+- **Visible Word-by-Word Mushaf Toolbar Button**: Promoted the Word-by-Word (`كلمة بكلمة`) toggle directly onto the visible Mushaf toolbar with an inline loading indicator and automatic app-language support when available from the source.
+- **Riyad as-Salihin Download Progress & In-Screen Retry**: Added real streaming download progress (`%` and MB) with a determinate progress bar when downloading Riyad as-Salihin, plus an in-screen Retry button on failure without leaving the active tab.
+- **Privacy Policy Source Disclosures**: Updated the in-app privacy summary and hosted privacy policy to clearly disclose all Tafsir, Hadith, and downloadable Muezzin audio sources used by the app.
+
 ## [3.6.0] — Automatic Missed-Azan Recovery, Multilingual Tafsir & Word-by-Word, Riyad as-Salihin & Per-Widget Themes
 
 - **Automatic Missed-Azan Catch-Up**: Runs missed-Azan recovery automatically in the background and on app launch with a single daily summary notification that respects configured quiet hours and sleep DND windows.

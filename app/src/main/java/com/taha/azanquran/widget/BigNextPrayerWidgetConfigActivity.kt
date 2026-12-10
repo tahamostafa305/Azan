@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,7 +51,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import java.util.Locale
+import com.taha.azanquran.data.local.SettingsRepository
+import com.taha.azanquran.data.local.UserAppSettings
+import com.taha.azanquran.domain.model.AppLanguage
 
 class BigNextPrayerWidgetConfigActivity : ComponentActivity() {
 
@@ -69,10 +72,15 @@ class BigNextPrayerWidgetConfigActivity : ComponentActivity() {
     }
 
     val initialTheme = CountdownWidgetThemeStore.getThemeForWidget(this, appWidgetId)
-    val isArabic = Locale.getDefault().language.equals("ar", ignoreCase = true)
 
     enableEdgeToEdge()
     setContent {
+      val appSettings by remember {
+        SettingsRepository(this@BigNextPrayerWidgetConfigActivity).settingsFlow
+      }.collectAsState(initial = UserAppSettings())
+      val isRtl = appSettings.language.isRtl
+      val isArabic = appSettings.language == AppLanguage.AR
+
       val colorScheme = darkColorScheme(
         primary = Color(0xFFF5D77F),
         onPrimary = Color(0xFF0D1F1A),
@@ -84,7 +92,7 @@ class BigNextPrayerWidgetConfigActivity : ComponentActivity() {
 
       MaterialTheme(colorScheme = colorScheme) {
         CompositionLocalProvider(
-          LocalLayoutDirection provides if (isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
+          LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
         ) {
           WidgetThemeConfigScreen(
             isArabic = isArabic,
@@ -156,6 +164,16 @@ private fun WidgetThemeConfigScreen(
             onClick = { selectedTheme = theme },
           )
         }
+
+        Text(
+          text = if (isArabic) {
+            "خيار «حسب لون الإعدادات» يطبّق لون خلفية الودجت المختار في إعدادات التطبيق."
+          } else {
+            "\"Match App Settings Color\" applies the global widget background color chosen in Settings."
+          },
+          style = MaterialTheme.typography.bodySmall,
+          color = Color(0xFF9FB5AD),
+        )
       }
 
       Spacer(modifier = Modifier.height(16.dp))

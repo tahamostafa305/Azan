@@ -9,7 +9,9 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -204,5 +206,88 @@ class OnlineHadithRepositoryTest {
 
     // Blank query returns all entries
     assertEquals(entries.size, OnlineHadithRepository.searchEntries(entries, "   ").size)
+  }
+
+  @Test
+  fun formatByteProgress_formatsDeterminateAndUnknownTotalCleanly() {
+    val oneMb = 1_048_576L
+    val twoPointTwoMb = 2_306_867L
+    assertEquals(
+      "45% (1.0 / 2.2 MB)",
+      OnlineHadithRepository.formatByteProgress(oneMb, twoPointTwoMb),
+    )
+    assertEquals(
+      "100% (2.2 / 2.2 MB)",
+      OnlineHadithRepository.formatByteProgress(twoPointTwoMb, twoPointTwoMb),
+    )
+
+    val onePointOneMb = 1_153_434L
+    assertEquals(
+      "1.1 MB",
+      OnlineHadithRepository.formatByteProgress(onePointOneMb, -1L),
+    )
+    assertEquals(
+      "0.0 MB",
+      OnlineHadithRepository.formatByteProgress(0L, 0L),
+    )
+  }
+
+  @Test
+  fun loadCollection_reportsProgressAndSucceedsOnRetryAfterNetworkFailure() {
+    val filesRoot = tempFolder.newFolder("retry_hadith_files")
+    var attempts = 0
+    val progressUpdates = mutableListOf<Pair<Long, Long>>()
+
+    val firstAttempt = OnlineHadithRepository.loadCollectionFromFilesRoot(
+      filesRoot = filesRoot,
+      collection = HadithCollection.RIYAD_AS_SALIHIN,
+      allowNetwork = true,
+      networkFetcher = {
+        attempts++
+        throw IOException("Simulated network timeout")
+      },
+      onProgress = { downloaded, total ->
+        progressUpdates.add(downloaded to total)
+      },
+    )
+    assertTrue(firstAttempt is HadithLoadResult.LoadError)
+    assertEquals(1, attempts)
+    assertFalse(OnlineHadithRepository.isCachedOffline(filesRoot, HadithCollection.RIYAD_AS_SALIHIN))
+
+    val retryAttempt = OnlineHadithRepository.loadCollectionFromFilesRoot(
+      filesRoot = filesRoot,
+      collection = HadithCollection.RIYAD_AS_SALIHIN,
+      allowNetwork = true,
+      networkFetcher = {
+        attempts++
+        sampleRiyadJson
+      },
+      onProgress = { downloaded, total ->
+        progressUpdates.add(downloaded to total)
+      },
+    )
+    assertTrue(retryAttempt is HadithLoadResult.Success)
+    val success = retryAttempt as HadithLoadResult.Success
+    assertFalse(success.fromCache)
+    assertEquals(2, success.items.size)
+    assertEquals(2, attempts)
+    assertTrue(progressUpdates.isNotEmpty())
+    val (finalDownloaded, finalTotal) = progressUpdates.last()
+    assertTrue(finalTotal > 0L)
+    assertEquals(finalTotal, finalDownloaded)
+    assertTrue(OnlineHadithRepository.isCachedOffline(filesRoot, HadithCollection.RIYAD_AS_SALIHIN))
+
+    // Also verify chunked streaming emits throttled intermediate + final progress updates.
+    val payload = ByteArray(100_000) { 'a'.code.toByte() }
+    val streamProgress = mutableListOf<Pair<Long, Long>>()
+    val readBytes = OnlineHadithRepository.readStreamWithProgress(
+      input = ByteArrayInputStream(payload),
+      totalBytes = payload.size.toLong(),
+      onProgress = { downloaded, total -> streamProgress.add(downloaded to total) },
+    )
+    assertEquals(payload.size, readBytes.size)
+    assertEquals(0L to payload.size.toLong(), streamProgress.first())
+    assertEquals(payload.size.toLong() to payload.size.toLong(), streamProgress.last())
+    assertTrue(streamProgress.size >= 3)
   }
 }
