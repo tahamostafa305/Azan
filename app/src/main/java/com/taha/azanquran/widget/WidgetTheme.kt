@@ -87,7 +87,7 @@ data class ResolvedWidgetPalette(
 object CountdownWidgetThemeStore {
   private const val PREFS_NAME = "widget_prefs"
   private const val DEFAULT_EMERALD_LIGHTEST_STOP = 0xFF291606.toInt()
-  private const val DARK_PILL_OVERLAY_ARGB = 0x99110E0B.toInt()
+  private const val DARK_PILL_OVERLAY_ARGB = 0xCC14110E.toInt()
   private const val LIGHT_PILL_FILL_ARGB = 0xFFE6D9BD.toInt()
   private const val MIN_CONTRAST_RATIO = 4.5
 

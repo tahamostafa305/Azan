@@ -10,6 +10,7 @@ import android.widget.RemoteViews
 import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
 import com.taha.azanquran.data.local.SettingsRepository
+import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.localization.stringsFor
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -96,38 +97,8 @@ class DailyAyahWidgetProvider : AppWidgetProvider() {
       val (gen, builtViews) = updateMutex.withLock {
         val currentGen = updateGeneration.incrementAndGet()
         val settings = SettingsRepository(context).settingsFlow.first()
-        val strings = stringsFor(settings.language)
-        val isArabic = settings.language.code == "ar" || settings.language.code == "ur"
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val dayOffset = ((System.currentTimeMillis() / 86_400_000L).toInt() + prefs.getInt(KEY_INDEX, 0))
-        val ayah = curatedAyahs[(dayOffset.mod(curatedAyahs.size))]
-
-        val openQuranPending = PendingIntent.getActivity(
-          context,
-          7301,
-          Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("extra_nav_destination", "quran")
-          },
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val cyclePending = PendingIntent.getBroadcast(
-          context,
-          7302,
-          Intent(context, WidgetActionReceiver::class.java).apply { action = ACTION_CYCLE_AYAH },
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-        val pairs = appWidgetIds.map { widgetId ->
-          val views = RemoteViews(context.packageName, R.layout.widget_daily_ayah)
-          WidgetStyleHelper.applyWidgetBackground(context, views)
-          views.setTextViewText(R.id.ayah_widget_header, if (isArabic) "${strings.appName} • آية اليوم" else "${strings.appName} • Daily Ayah")
-          views.setTextViewText(R.id.ayah_widget_arabic, ayah.first)
-          views.setTextViewText(R.id.ayah_widget_ref, if (isArabic) ayah.third else ayah.second)
-          views.setOnClickPendingIntent(R.id.widget_container, openQuranPending)
-          views.setOnClickPendingIntent(R.id.ayah_widget_refresh, cyclePending)
-          widgetId to views
-        }
+        val sharedViews = buildRemoteViews(context, settings, System.currentTimeMillis())
+        val pairs = appWidgetIds.map { widgetId -> widgetId to sharedViews }
         currentGen to pairs
       }
 
@@ -137,6 +108,54 @@ class DailyAyahWidgetProvider : AppWidgetProvider() {
             appWidgetManager.updateAppWidget(widgetId, views)
           }
         }
+      }
+    }
+
+    internal fun buildRemoteViews(
+      context: Context,
+      settings: UserAppSettings,
+      nowMillis: Long,
+    ): RemoteViews {
+      val strings = stringsFor(settings.language)
+      val isArabic = settings.language.code == "ar" || settings.language.code == "ur"
+      val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      val dayOffset = ((nowMillis / 86_400_000L).toInt() + prefs.getInt(KEY_INDEX, 0))
+      val ayah = curatedAyahs[(dayOffset.mod(curatedAyahs.size))]
+      val palette = CountdownWidgetThemeStore.resolveFollowSettingsPalette(
+        WidgetStyleHelper.getSavedWidgetColor(context)
+      )
+
+      val openQuranPending = PendingIntent.getActivity(
+        context,
+        7301,
+        Intent(context, MainActivity::class.java).apply {
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+          putExtra("extra_nav_destination", "quran")
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+      val cyclePending = PendingIntent.getBroadcast(
+        context,
+        7302,
+        Intent(context, WidgetActionReceiver::class.java).apply { action = ACTION_CYCLE_AYAH },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+
+      return RemoteViews(context.packageName, R.layout.widget_daily_ayah).apply {
+        WidgetStyleHelper.applyWidgetBackground(context, this)
+        setTextViewText(
+          R.id.ayah_widget_header,
+          if (isArabic) "${strings.appName} • آية اليوم" else "${strings.appName} • Daily Ayah",
+        )
+        setTextViewText(R.id.ayah_widget_arabic, ayah.first)
+        setTextViewText(R.id.ayah_widget_ref, if (isArabic) ayah.third else ayah.second)
+
+        setTextColor(R.id.ayah_widget_header, palette.accentTextColor)
+        setTextColor(R.id.ayah_widget_arabic, palette.primaryTextColor)
+        setTextColor(R.id.ayah_widget_ref, palette.secondaryTextColor)
+
+        setOnClickPendingIntent(R.id.widget_container, openQuranPending)
+        setOnClickPendingIntent(R.id.ayah_widget_refresh, cyclePending)
       }
     }
   }

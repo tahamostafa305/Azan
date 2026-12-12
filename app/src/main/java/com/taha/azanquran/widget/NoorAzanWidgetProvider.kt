@@ -11,11 +11,11 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import android.widget.RemoteViews
-import androidx.core.graphics.toColorInt
 import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
 import com.taha.azanquran.audio.QuranRadioPlayer
 import com.taha.azanquran.data.local.SettingsRepository
+import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.localization.stringsFor
 import java.util.concurrent.atomic.AtomicLong
@@ -107,8 +107,6 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
     )
     private val updateMutex = Mutex()
     private val updateGeneration = AtomicLong(0L)
-    private val COLOR_GOLD = "#F5D77F".toColorInt()
-    private val COLOR_NORMAL = "#E2F0EC".toColorInt()
 
     fun requestMainWidgetUpdate(context: Context) {
       val manager = AppWidgetManager.getInstance(context)
@@ -146,88 +144,11 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
       val (gen, builtViews, nextRefreshDelayMillis) = updateMutex.withLock {
         val currentGen = updateGeneration.incrementAndGet()
         val settings = SettingsRepository(context).settingsFlow.first()
-        val strings = stringsFor(settings.language)
         val now = System.currentTimeMillis()
         val elapsed = SystemClock.elapsedRealtime()
-        val snapshot = WidgetPrayerCalculator.computeState(settings, now, elapsed)
-        val schedule = snapshot.todaySchedule
-        val nextEntry = snapshot.nextPrayer
-        val byPrayer = schedule.entries.associateBy { it.prayer }
-
-        val launchIntent = PendingIntent.getActivity(
-          context,
-          0,
-          Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-          },
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-        val refreshIntent = PendingIntent.getBroadcast(
-          context,
-          1,
-          Intent(context, WidgetActionReceiver::class.java).apply {
-            action = ACTION_MANUAL_REFRESH
-          },
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-        val pairs = appWidgetIds.map { widgetId ->
-          val views = RemoteViews(context.packageName, R.layout.widget_noor_azan).apply {
-            WidgetStyleHelper.applyWidgetBackground(context, this)
-            setOnClickPendingIntent(R.id.widget_container, launchIntent)
-            setOnClickPendingIntent(R.id.widget_refresh_button, refreshIntent)
-
-            setTextViewText(R.id.widget_title, strings.appName)
-            setTextViewText(R.id.widget_city, "${schedule.cityName} • ${schedule.qiblaBearingDegrees.toInt()}°")
-            setTextViewText(R.id.widget_hijri, schedule.hijriDate)
-            setTextViewText(
-              R.id.widget_next_prayer_label,
-              "${strings.nextPrayer} • ${strings.prayerLabel(nextEntry.prayer)}"
-            )
-            setTextViewText(R.id.widget_next_prayer_time, nextEntry.formattedTime)
-            setTextViewText(R.id.widget_starts_in_label, strings.startsIn)
-
-            // Live second-by-second countdown Chronometer synced to next prayer timestamp
-            setChronometer(R.id.widget_countdown, snapshot.chronometerBaseElapsedRealtime, null, true)
-            setChronometerCountDown(R.id.widget_countdown, true)
-            setProgressBar(R.id.widget_prayer_progress, 100, snapshot.progressPercent, false)
-            setTextViewText(R.id.widget_progress_percent, "${snapshot.progressPercent}%")
-
-            bindPrayerColumn(this, R.id.widget_fajr, strings.prayerFajr, byPrayer[PrayerName.FAJR]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.FAJR)
-            bindPrayerColumn(this, R.id.widget_sunrise, strings.prayerSunrise, byPrayer[PrayerName.SUNRISE]?.formattedTime.orEmpty(), false)
-            bindPrayerColumn(this, R.id.widget_dhuhr, strings.prayerDhuhr, byPrayer[PrayerName.DHUHR]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.DHUHR)
-            bindPrayerColumn(this, R.id.widget_asr, strings.prayerAsr, byPrayer[PrayerName.ASR]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.ASR)
-            bindPrayerColumn(this, R.id.widget_maghrib, strings.prayerMaghrib, byPrayer[PrayerName.MAGHRIB]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.MAGHRIB)
-            bindPrayerColumn(this, R.id.widget_isha, strings.prayerIsha, byPrayer[PrayerName.ISHA]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.ISHA)
-
-            // Live Quran Radio quick control strip
-            val isArabic = settings.language.code == "ar" || settings.language.code == "ur"
-            val radioState = QuranRadioPlayer.state.value
-            val station = radioState.currentStation ?: QuranRadioPlayer.getPersistedStation(context)
-            val stationLabel = if (isArabic) station.nameAr else station.nameEn
-            val livePrefix = when {
-              radioState.isBuffering -> if (isArabic) "جاري الاتصال • " else "Connecting • "
-              radioState.isPlaying -> if (isArabic) "● مباشر • " else "● LIVE • "
-              else -> ""
-            }
-            setTextViewText(R.id.widget_radio_station, "$livePrefix$stationLabel")
-            setImageViewResource(
-              R.id.widget_radio_play_btn,
-              if (radioState.isPlaying || radioState.isBuffering) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
-            )
-            setOnClickPendingIntent(
-              R.id.widget_radio_play_btn,
-              QuranRadioWidgetProvider.togglePlayPendingIntent(context, requestCode = 7411),
-            )
-            setOnClickPendingIntent(
-              R.id.widget_radio_next_btn,
-              QuranRadioWidgetProvider.nextStationPendingIntent(context, requestCode = 7412),
-            )
-          }
-          widgetId to views
-        }
-        Triple(currentGen, pairs, snapshot.nextRefreshDelayMillis)
+        val (sharedViews, nextRefreshDelayMillis) = buildRemoteViews(context, settings, now, elapsed)
+        val pairs = appWidgetIds.map { widgetId -> widgetId to sharedViews }
+        Triple(currentGen, pairs, nextRefreshDelayMillis)
       }
 
       withContext(Dispatchers.Main.immediate) {
@@ -241,15 +162,123 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
       scheduleNextRefresh(context, nextRefreshDelayMillis)
     }
 
+    internal fun buildRemoteViews(
+      context: Context,
+      settings: UserAppSettings,
+      nowMillis: Long,
+      elapsedRealtimeMillis: Long,
+    ): Pair<RemoteViews, Long> {
+      val strings = stringsFor(settings.language)
+      val snapshot = WidgetPrayerCalculator.computeState(settings, nowMillis, elapsedRealtimeMillis)
+      val schedule = snapshot.todaySchedule
+      val nextEntry = snapshot.nextPrayer
+      val byPrayer = schedule.entries.associateBy { it.prayer }
+
+      val launchIntent = PendingIntent.getActivity(
+        context,
+        0,
+        Intent(context, MainActivity::class.java).apply {
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+
+      val refreshIntent = PendingIntent.getBroadcast(
+        context,
+        1,
+        Intent(context, WidgetActionReceiver::class.java).apply {
+          action = ACTION_MANUAL_REFRESH
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+
+      val savedColor = WidgetStyleHelper.getSavedWidgetColor(context)
+      val palette = CountdownWidgetThemeStore.resolveFollowSettingsPalette(savedColor)
+      val isLightBg = CountdownWidgetThemeStore.isLightColor(palette.effectiveCardBackgroundArgb)
+      val radioStripBgRes = if (isLightBg) {
+        R.drawable.widget_countdown_pill_light
+      } else {
+        R.drawable.widget_radio_strip_bg
+      }
+
+      val views = RemoteViews(context.packageName, R.layout.widget_noor_azan).apply {
+        WidgetStyleHelper.applyWidgetBackground(context, this)
+        setInt(R.id.widget_title, "setBackgroundResource", palette.pillBackgroundResId)
+        setInt(R.id.widget_countdown_pill, "setBackgroundResource", palette.pillBackgroundResId)
+        setInt(R.id.widget_radio_strip, "setBackgroundResource", radioStripBgRes)
+        setOnClickPendingIntent(R.id.widget_container, launchIntent)
+        setOnClickPendingIntent(R.id.widget_refresh_button, refreshIntent)
+
+        setTextViewText(R.id.widget_title, strings.appName)
+        setTextViewText(R.id.widget_city, "${schedule.cityName} • ${schedule.qiblaBearingDegrees.toInt()}°")
+        setTextViewText(R.id.widget_hijri, schedule.hijriDate)
+        setTextViewText(
+          R.id.widget_next_prayer_label,
+          "${strings.nextPrayer} • ${strings.prayerLabel(nextEntry.prayer)}"
+        )
+        setTextViewText(R.id.widget_next_prayer_time, nextEntry.formattedTime)
+        setTextViewText(R.id.widget_starts_in_label, strings.startsIn)
+
+        setTextColor(R.id.widget_title, palette.accentTextColor)
+        setTextColor(R.id.widget_city, palette.primaryTextColor)
+        setTextColor(R.id.widget_hijri, palette.secondaryTextColor)
+        setTextColor(R.id.widget_next_prayer_label, palette.secondaryTextColor)
+        setTextColor(R.id.widget_next_prayer_time, palette.accentTextColor)
+        setTextColor(R.id.widget_starts_in_label, palette.secondaryTextColor)
+        setTextColor(R.id.widget_countdown, palette.accentTextColor)
+        setTextColor(R.id.widget_progress_percent, palette.accentTextColor)
+
+        // Live second-by-second countdown Chronometer synced to next prayer timestamp
+        setChronometer(R.id.widget_countdown, snapshot.chronometerBaseElapsedRealtime, null, true)
+        setChronometerCountDown(R.id.widget_countdown, true)
+        setProgressBar(R.id.widget_prayer_progress, 100, snapshot.progressPercent, false)
+        setTextViewText(R.id.widget_progress_percent, "${snapshot.progressPercent}%")
+
+        bindPrayerColumn(this, R.id.widget_fajr, strings.prayerFajr, byPrayer[PrayerName.FAJR]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.FAJR, palette)
+        bindPrayerColumn(this, R.id.widget_sunrise, strings.prayerSunrise, byPrayer[PrayerName.SUNRISE]?.formattedTime.orEmpty(), false, palette)
+        bindPrayerColumn(this, R.id.widget_dhuhr, strings.prayerDhuhr, byPrayer[PrayerName.DHUHR]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.DHUHR, palette)
+        bindPrayerColumn(this, R.id.widget_asr, strings.prayerAsr, byPrayer[PrayerName.ASR]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.ASR, palette)
+        bindPrayerColumn(this, R.id.widget_maghrib, strings.prayerMaghrib, byPrayer[PrayerName.MAGHRIB]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.MAGHRIB, palette)
+        bindPrayerColumn(this, R.id.widget_isha, strings.prayerIsha, byPrayer[PrayerName.ISHA]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.ISHA, palette)
+
+        // Live Quran Radio quick control strip
+        val isArabic = settings.language.code == "ar" || settings.language.code == "ur"
+        val radioState = QuranRadioPlayer.state.value
+        val station = radioState.currentStation ?: QuranRadioPlayer.getPersistedStation(context)
+        val stationLabel = if (isArabic) station.nameAr else station.nameEn
+        val livePrefix = when {
+          radioState.isBuffering -> if (isArabic) "جاري الاتصال • " else "Connecting • "
+          radioState.isPlaying -> if (isArabic) "● مباشر • " else "● LIVE • "
+          else -> ""
+        }
+        setTextViewText(R.id.widget_radio_station, "$livePrefix$stationLabel")
+        setTextColor(R.id.widget_radio_station, palette.primaryTextColor)
+        setImageViewResource(
+          R.id.widget_radio_play_btn,
+          if (radioState.isPlaying || radioState.isBuffering) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
+        )
+        setOnClickPendingIntent(
+          R.id.widget_radio_play_btn,
+          QuranRadioWidgetProvider.togglePlayPendingIntent(context, requestCode = 7411),
+        )
+        setOnClickPendingIntent(
+          R.id.widget_radio_next_btn,
+          QuranRadioWidgetProvider.nextStationPendingIntent(context, requestCode = 7412),
+        )
+      }
+      return views to snapshot.nextRefreshDelayMillis
+    }
+
     private fun bindPrayerColumn(
       views: RemoteViews,
       viewId: Int,
       label: String,
       time: String,
       isNext: Boolean,
+      palette: ResolvedWidgetPalette,
     ) {
       views.setTextViewText(viewId, "$label\n$time")
-      views.setTextColor(viewId, if (isNext) COLOR_GOLD else COLOR_NORMAL)
+      views.setTextColor(viewId, if (isNext) palette.accentTextColor else palette.primaryTextColor)
     }
 
     internal fun scheduleNextRefresh(context: Context, delayMillis: Long) {

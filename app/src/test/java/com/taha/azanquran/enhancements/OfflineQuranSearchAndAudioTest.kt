@@ -228,6 +228,7 @@ class OfflineQuranSearchAndAudioTest {
       }
     }
 
+    composeRule.onNodeWithTag("mushaf_fs_overflow_button").performClick()
     composeRule.onNodeWithTag("mushaf_fs_index_button").performClick()
     composeRule.onNodeWithTag("mushaf_index_sheet").assertIsDisplayed()
     composeRule.onNodeWithTag("mushaf_index_search").performTextInput("الكرسي")
@@ -296,6 +297,7 @@ class OfflineQuranSearchAndAudioTest {
       }
     }
 
+    composeRule.onNodeWithTag("mushaf_fs_overflow_button").performClick()
     composeRule.onNodeWithTag("mushaf_fs_audio_manager_button").performClick()
     composeRule.onNodeWithTag("mushaf_audio_sheet").assertIsDisplayed()
     composeRule.onNodeWithTag("mushaf_audio_download_current").performClick()

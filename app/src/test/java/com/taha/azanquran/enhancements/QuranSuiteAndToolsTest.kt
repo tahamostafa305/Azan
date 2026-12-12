@@ -362,6 +362,7 @@ class QuranSuiteAndToolsTest {
       }
     }
 
+    composeRule.onNodeWithTag("mushaf_fs_overflow_button").performClick()
     composeRule.onNodeWithTag("mushaf_fs_search_button").performClick()
     composeRule.onNodeWithTag("mushaf_index_sheet").assertIsDisplayed()
     composeRule.onNodeWithTag("mushaf_search_surah_filter").assertIsDisplayed()

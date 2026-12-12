@@ -141,12 +141,12 @@ class AdvancedEnhancementsTest {
       }
     }
 
-    composeRule.onNodeWithTag("mushaf_fs_theme_toggle").performClick()
-    composeRule.onNodeWithTag("mushaf_theme_menu").assertIsDisplayed()
+    composeRule.onNodeWithTag("mushaf_fs_overflow_button").performClick()
+    composeRule.onNodeWithTag("mushaf_fs_overflow_menu").assertIsDisplayed()
     composeRule.onNodeWithTag("mushaf_theme_warm_sepia").performClick()
     assertEquals(MushafReadingTheme.WARM_SEPIA, activeTheme)
 
-    composeRule.onNodeWithTag("mushaf_fs_theme_toggle").performClick()
+    composeRule.onNodeWithTag("mushaf_fs_overflow_button").performClick()
     composeRule.onNodeWithTag("mushaf_theme_dark_night").performClick()
     assertEquals(MushafReadingTheme.DARK_NIGHT, activeTheme)
   }

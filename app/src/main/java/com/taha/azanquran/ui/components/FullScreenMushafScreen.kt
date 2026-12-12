@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -244,7 +245,7 @@ fun FullScreenMushafScreen(
   var showIndexSheet by remember { mutableStateOf(false) }
   var indexSheetInitialTab by remember { mutableStateOf(0) }
   var showAudioSheet by remember { mutableStateOf(false) }
-  var showThemeMenu by remember { mutableStateOf(false) }
+  var showOverflowMenu by remember { mutableStateOf(false) }
   var showDuaaKhatmSheet by remember { mutableStateOf(false) }
   var selectedTafsirTarget by remember { mutableStateOf<Pair<QuranSurahMeta, QuranAyah>?>(null) }
   var localHighlightedAyah by remember(highlightedSearchAyah) { mutableStateOf(highlightedSearchAyah) }
@@ -354,7 +355,7 @@ fun FullScreenMushafScreen(
             modifier = Modifier
               .fillMaxWidth()
               .statusBarsPadding()
-              .padding(horizontal = 8.dp, vertical = 6.dp),
+              .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
@@ -362,7 +363,7 @@ fun FullScreenMushafScreen(
               IconButton(
                 onClick = onClose,
                 modifier = Modifier
-                  .minimumInteractiveComponentSize()
+                  .size(48.dp)
                   .testTag("mushaf_fs_close_button"),
               ) {
                 Icon(
@@ -371,7 +372,12 @@ fun FullScreenMushafScreen(
                   tint = inkColor,
                 )
               }
-              Column(modifier = Modifier.weight(1f)) {
+              Column(
+                modifier = Modifier
+                  .weight(1f)
+                  .padding(horizontal = 4.dp)
+                  .testTag("mushaf_fs_title_column"),
+              ) {
                 Text(
                   text = activePageData?.primarySurah?.arabicName ?: "المصحف الشريف",
                   fontFamily = AmiriFontFamily,
@@ -380,6 +386,9 @@ fun FullScreenMushafScreen(
                   color = inkColor,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("mushaf_fs_surah_title"),
                 )
                 val juzNum = activePageData?.juzNumber ?: 1
                 val hizbNum = (((activePageData?.hizbQuarter ?: 1) - 1) / 4) + 1
@@ -395,114 +404,132 @@ fun FullScreenMushafScreen(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
               val isCurrentSurahOfflineReady = primarySurahNum != null && downloadedSurahs[primarySurahNum]?.isComplete == true
+              val isRtlLang = language == AppLanguage.AR || language == AppLanguage.UR
               IconButton(
                 onClick = { wbwModeEnabled = !wbwModeEnabled },
                 modifier = Modifier
-                  .size(36.dp)
+                  .size(48.dp)
                   .testTag("mushaf_wbw_mode_toggle"),
               ) {
                 Icon(
                   imageVector = Icons.Default.Translate,
-                  contentDescription = if (language == AppLanguage.AR || language == AppLanguage.UR) "كلمة بكلمة" else "Word by Word",
+                  contentDescription = if (isRtlLang) "كلمة بكلمة" else "Word by Word",
                   tint = if (wbwModeEnabled) goldAccent else emeraldAccent,
-                  modifier = Modifier.size(20.dp),
-                )
-              }
-              IconButton(
-                onClick = {
-                  showVoiceCoach = !showVoiceCoach
-                  if (!showVoiceCoach) {
-                    voiceMatchedAyahKeys = emptySet()
-                  }
-                },
-                modifier = Modifier
-                  .size(36.dp)
-                  .testTag("mushaf_fs_voice_coach_button"),
-              ) {
-                Icon(
-                  imageVector = Icons.Default.Mic,
-                  contentDescription = if (language == AppLanguage.AR || language == AppLanguage.UR) "مدقق التلاوة الصوتي" else "Voice Recitation Coach",
-                  tint = if (showVoiceCoach) goldAccent else emeraldAccent,
-                  modifier = Modifier.size(20.dp),
-                )
-              }
-              IconButton(
-                onClick = {
-                  indexSheetInitialTab = 0
-                  showIndexSheet = true
-                },
-                modifier = Modifier
-                  .size(36.dp)
-                  .testTag("mushaf_fs_search_button"),
-              ) {
-                Icon(
-                  imageVector = Icons.Default.Search,
-                  contentDescription = plusCopy.searchIconDesc,
-                  tint = emeraldAccent,
-                  modifier = Modifier.size(20.dp),
-                )
-              }
-              IconButton(
-                onClick = { showAudioSheet = true },
-                modifier = Modifier
-                  .size(36.dp)
-                  .testTag("mushaf_fs_audio_manager_button"),
-              ) {
-                Icon(
-                  imageVector = if (isCurrentSurahOfflineReady) Icons.Default.OfflinePin else Icons.Default.DownloadForOffline,
-                  contentDescription = enhancementCopy.offlineAudioTitle,
-                  tint = if (isCurrentSurahOfflineReady) emeraldAccent else goldAccent,
-                  modifier = Modifier.size(20.dp),
-                )
-              }
-              IconButton(
-                onClick = {
-                  indexSheetInitialTab = 0
-                  showIndexSheet = true
-                },
-                modifier = Modifier
-                  .size(36.dp)
-                  .testTag("mushaf_fs_index_button"),
-              ) {
-                Icon(
-                  imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
-                  contentDescription = strings.mushafIndexTitle,
-                  tint = emeraldAccent,
-                  modifier = Modifier.size(20.dp),
+                  modifier = Modifier.size(22.dp),
                 )
               }
               IconButton(
                 onClick = { onToggleBookmarkForPage(activePageNumber) },
                 modifier = Modifier
-                  .size(36.dp)
+                  .size(48.dp)
                   .testTag("mushaf_fs_bookmark_button"),
               ) {
                 Icon(
                   imageVector = if (isPageBookmarked) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
                   contentDescription = if (isPageBookmarked) strings.removeBookmarkLabel else strings.addBookmarkLabel,
                   tint = if (isPageBookmarked) goldAccent else inkColor,
-                  modifier = Modifier.size(20.dp),
+                  modifier = Modifier.size(22.dp),
                 )
               }
               Box {
                 IconButton(
-                  onClick = { showThemeMenu = true },
+                  onClick = { showOverflowMenu = true },
                   modifier = Modifier
-                    .size(36.dp)
-                    .testTag("mushaf_fs_theme_toggle"),
+                    .size(48.dp)
+                    .testTag("mushaf_fs_overflow_button"),
                 ) {
                   Icon(
-                    imageVector = Icons.Default.Contrast,
-                    contentDescription = enhancementCopy.readingThemeTitle,
-                    tint = goldAccent,
-                    modifier = Modifier.size(20.dp),
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = if (isRtlLang) "المزيد من الخيارات" else "More options",
+                    tint = inkColor,
+                    modifier = Modifier.size(22.dp),
                   )
                 }
                 DropdownMenu(
-                  expanded = showThemeMenu,
-                  onDismissRequest = { showThemeMenu = false },
-                  modifier = Modifier.testTag("mushaf_theme_menu"),
+                  expanded = showOverflowMenu,
+                  onDismissRequest = { showOverflowMenu = false },
+                  modifier = Modifier.testTag("mushaf_fs_overflow_menu"),
                 ) {
+                  DropdownMenuItem(
+                    text = { Text(text = strings.mushafIndexTitle) },
+                    leadingIcon = {
+                      Icon(
+                        imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
+                        contentDescription = null,
+                        tint = emeraldAccent,
+                      )
+                    },
+                    onClick = {
+                      indexSheetInitialTab = 0
+                      showIndexSheet = true
+                      showOverflowMenu = false
+                    },
+                    modifier = Modifier.testTag("mushaf_fs_index_button"),
+                  )
+                  DropdownMenuItem(
+                    text = { Text(text = plusCopy.searchIconDesc) },
+                    leadingIcon = {
+                      Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = emeraldAccent,
+                      )
+                    },
+                    onClick = {
+                      indexSheetInitialTab = 0
+                      showIndexSheet = true
+                      showOverflowMenu = false
+                    },
+                    modifier = Modifier.testTag("mushaf_fs_search_button"),
+                  )
+                  DropdownMenuItem(
+                    text = { Text(text = enhancementCopy.offlineAudioTitle) },
+                    leadingIcon = {
+                      Icon(
+                        imageVector = if (isCurrentSurahOfflineReady) Icons.Default.OfflinePin else Icons.Default.DownloadForOffline,
+                        contentDescription = null,
+                        tint = if (isCurrentSurahOfflineReady) emeraldAccent else goldAccent,
+                      )
+                    },
+                    onClick = {
+                      showAudioSheet = true
+                      showOverflowMenu = false
+                    },
+                    modifier = Modifier.testTag("mushaf_fs_audio_manager_button"),
+                  )
+                  DropdownMenuItem(
+                    text = {
+                      Text(
+                        text = if (isRtlLang) "مدقق التلاوة الصوتي" else "Voice Recitation Coach",
+                        fontWeight = if (showVoiceCoach) FontWeight.Bold else FontWeight.Normal,
+                      )
+                    },
+                    leadingIcon = {
+                      Icon(
+                        imageVector = Icons.Default.Mic,
+                        contentDescription = null,
+                        tint = if (showVoiceCoach) goldAccent else emeraldAccent,
+                      )
+                    },
+                    trailingIcon = if (showVoiceCoach) {
+                      {
+                        Icon(
+                          imageVector = Icons.Default.Check,
+                          contentDescription = null,
+                          tint = MaterialTheme.colorScheme.primary,
+                        )
+                      }
+                    } else null,
+                    onClick = {
+                      showVoiceCoach = !showVoiceCoach
+                      if (!showVoiceCoach) {
+                        voiceMatchedAyahKeys = emptySet()
+                      }
+                      showOverflowMenu = false
+                    },
+                    modifier = Modifier.testTag("mushaf_fs_voice_coach_button"),
+                  )
+                  HorizontalDivider()
                   MushafReadingTheme.entries.forEach { option ->
                     val optionPalette = paletteFor(option)
                     val optionTag = when (option) {
@@ -539,7 +566,7 @@ fun FullScreenMushafScreen(
                       } else null,
                       onClick = {
                         onSelectReadingTheme(option)
-                        showThemeMenu = false
+                        showOverflowMenu = false
                       },
                       modifier = Modifier.testTag(optionTag),
                     )
@@ -548,7 +575,7 @@ fun FullScreenMushafScreen(
                   DropdownMenuItem(
                     text = {
                       Text(
-                        text = if (language == AppLanguage.AR || language == AppLanguage.UR) "أحكام التجويد بالألوان" else "Tajweed Colors",
+                        text = if (isRtlLang) "أحكام التجويد بالألوان" else "Tajweed Colors",
                         fontWeight = if (tajweedHighlightEnabled) FontWeight.Bold else FontWeight.Normal,
                       )
                     },
@@ -563,14 +590,14 @@ fun FullScreenMushafScreen(
                     } else null,
                     onClick = {
                       onToggleTajweed()
-                      showThemeMenu = false
+                      showOverflowMenu = false
                     },
                     modifier = Modifier.testTag("mushaf_tajweed_toggle"),
                   )
                   DropdownMenuItem(
                     text = {
                       Text(
-                        text = if (language == AppLanguage.AR || language == AppLanguage.UR) "وضع اختبار الحفظ (إخفاء الآيات)" else "Hifz Test Mode (Hide Ayahs)",
+                        text = if (isRtlLang) "وضع اختبار الحفظ (إخفاء الآيات)" else "Hifz Test Mode (Hide Ayahs)",
                         fontWeight = if (hifzHideMode) FontWeight.Bold else FontWeight.Normal,
                       )
                     },
@@ -596,7 +623,7 @@ fun FullScreenMushafScreen(
                         revealedHifzAyahKeys = emptySet()
                         revealedWordCountsByAyahKey = emptyMap()
                       }
-                      showThemeMenu = false
+                      showOverflowMenu = false
                     },
                     modifier = Modifier.testTag("mushaf_hifz_mode_toggle"),
                   )

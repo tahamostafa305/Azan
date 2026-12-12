@@ -72,6 +72,7 @@ class BigNextPrayerWidgetConfigActivity : ComponentActivity() {
     }
 
     val initialTheme = CountdownWidgetThemeStore.getThemeForWidget(this, appWidgetId)
+    val savedWidgetColor = WidgetStyleHelper.getSavedWidgetColor(this)
 
     enableEdgeToEdge()
     setContent {
@@ -97,6 +98,7 @@ class BigNextPrayerWidgetConfigActivity : ComponentActivity() {
           WidgetThemeConfigScreen(
             isArabic = isArabic,
             initialTheme = initialTheme,
+            savedWidgetColorArgb = savedWidgetColor,
             onSave = { selectedTheme ->
               CountdownWidgetThemeStore.setThemeForWidget(this, appWidgetId, selectedTheme)
               BigNextPrayerWidget4x2Provider.updateAllWidgets(this)
@@ -118,6 +120,7 @@ class BigNextPrayerWidgetConfigActivity : ComponentActivity() {
 private fun WidgetThemeConfigScreen(
   isArabic: Boolean,
   initialTheme: CountdownWidgetTheme,
+  savedWidgetColorArgb: Int?,
   onSave: (CountdownWidgetTheme) -> Unit,
 ) {
   var selectedTheme by remember { mutableStateOf(initialTheme) }
@@ -159,6 +162,7 @@ private fun WidgetThemeConfigScreen(
         CountdownWidgetTheme.entries.forEach { theme ->
           ThemeOptionCard(
             theme = theme,
+            savedWidgetColorArgb = savedWidgetColorArgb,
             isSelected = theme == selectedTheme,
             isArabic = isArabic,
             onClick = { selectedTheme = theme },
@@ -199,17 +203,74 @@ private fun WidgetThemeConfigScreen(
   }
 }
 
+internal data class WidgetPreviewColors(
+  val cardSurfaceArgb: Int,
+  val cardBorderArgb: Int,
+  val pillBackgroundArgb: Int,
+  val primaryTextArgb: Int,
+  val accentTextArgb: Int,
+  val secondaryTextArgb: Int,
+  val swatchAccentArgb: Int,
+)
+
+internal fun resolveWidgetPreviewColors(
+  theme: CountdownWidgetTheme,
+  savedWidgetColorArgb: Int?,
+): WidgetPreviewColors {
+  if (theme == CountdownWidgetTheme.FOLLOW_SETTINGS) {
+    val palette = CountdownWidgetThemeStore.resolveFollowSettingsPalette(savedWidgetColorArgb)
+    val isLight = CountdownWidgetThemeStore.isLightColor(palette.effectiveCardBackgroundArgb)
+    val cardSurface = savedWidgetColorArgb ?: 0xFF14110E.toInt()
+    val border = if (isLight) 0x990F4C3A.toInt() else 0x80F59E0B.toInt()
+    return WidgetPreviewColors(
+      cardSurfaceArgb = cardSurface,
+      cardBorderArgb = border,
+      pillBackgroundArgb = palette.effectivePillBackgroundArgb,
+      primaryTextArgb = palette.primaryTextColor,
+      accentTextArgb = palette.accentTextColor,
+      secondaryTextArgb = palette.secondaryTextColor,
+      swatchAccentArgb = palette.accentTextColor,
+    )
+  }
+
+  val pillBg = when (theme) {
+    CountdownWidgetTheme.WARM_PARCHMENT -> 0xFFE6D9BD.toInt()
+    else -> 0xCC14110E.toInt()
+  }
+  val border = when (theme) {
+    CountdownWidgetTheme.WARM_PARCHMENT -> 0x990F4C3A.toInt()
+    CountdownWidgetTheme.MIDNIGHT_SAPPHIRE -> 0x80F5D77F.toInt()
+    else -> 0x80F59E0B.toInt()
+  }
+  return WidgetPreviewColors(
+    cardSurfaceArgb = theme.previewSurfaceHex.toInt(),
+    cardBorderArgb = border,
+    pillBackgroundArgb = pillBg,
+    primaryTextArgb = theme.primaryTextColor,
+    accentTextArgb = theme.accentTextColor,
+    secondaryTextArgb = theme.secondaryTextColor,
+    swatchAccentArgb = theme.previewAccentHex.toInt(),
+  )
+}
+
 @Composable
 private fun ThemeOptionCard(
   theme: CountdownWidgetTheme,
+  savedWidgetColorArgb: Int?,
   isSelected: Boolean,
   isArabic: Boolean,
   onClick: () -> Unit,
 ) {
-  val surfaceColor = Color(theme.previewSurfaceHex)
-  val accentColor = Color(theme.previewAccentHex)
-  val primaryTextColor = Color(theme.primaryTextColor)
-  val secondaryTextColor = Color(theme.secondaryTextColor)
+  val preview = remember(theme, savedWidgetColorArgb) {
+    resolveWidgetPreviewColors(theme, savedWidgetColorArgb)
+  }
+  val surfaceColor = Color(preview.cardSurfaceArgb)
+  val cardBorderColor = Color(preview.cardBorderArgb)
+  val pillBackgroundColor = Color(preview.pillBackgroundArgb)
+  val accentColor = Color(preview.swatchAccentArgb)
+  val accentTextColor = Color(preview.accentTextArgb)
+  val primaryTextColor = Color(preview.primaryTextArgb)
+  val secondaryTextColor = Color(preview.secondaryTextArgb)
   val borderColor = if (isSelected) Color(0xFFF5D77F) else Color(0x33E2F0EC)
 
   Surface(
@@ -233,7 +294,7 @@ private fun ThemeOptionCard(
           .fillMaxWidth()
           .clip(RoundedCornerShape(16.dp))
           .background(surfaceColor)
-          .border(1.2.dp, accentColor.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
+          .border(1.2.dp, cardBorderColor, RoundedCornerShape(16.dp))
           .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -252,18 +313,25 @@ private fun ThemeOptionCard(
           )
         }
 
-        Column(horizontalAlignment = Alignment.End) {
+        Column(
+          modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(pillBackgroundColor)
+            .border(1.dp, cardBorderColor, RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+          horizontalAlignment = Alignment.End,
+        ) {
           Text(
             text = "06:14",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = Color(theme.accentTextColor),
+            color = accentTextColor,
           )
           Text(
             text = "01:24:15",
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = Color(theme.accentTextColor),
+            color = accentTextColor,
           )
         }
       }

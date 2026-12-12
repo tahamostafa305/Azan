@@ -13,6 +13,7 @@ import android.widget.RemoteViews
 import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
 import com.taha.azanquran.data.local.SettingsRepository
+import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.localization.stringsFor
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -101,32 +102,11 @@ class CompactPrayerWidgetProvider : AppWidgetProvider() {
       val (gen, builtViews, nextRefreshDelayMillis) = updateMutex.withLock {
         val currentGen = updateGeneration.incrementAndGet()
         val settings = SettingsRepository(context).settingsFlow.first()
-        val strings = stringsFor(settings.language)
         val now = System.currentTimeMillis()
         val elapsed = SystemClock.elapsedRealtime()
-        val state = WidgetPrayerCalculator.computeState(settings, now, elapsed)
-
-        val launchPending = PendingIntent.getActivity(
-          context,
-          7201,
-          Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-          },
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-        val pairs = appWidgetIds.map { widgetId ->
-          val views = RemoteViews(context.packageName, R.layout.widget_compact_prayer)
-          WidgetStyleHelper.applyWidgetBackground(context, views)
-          views.setTextViewText(R.id.compact_brand_city, "${strings.appName} • ${state.todaySchedule.cityName}")
-          views.setTextViewText(R.id.compact_next_prayer, strings.prayerLabel(state.nextPrayer.prayer))
-          views.setTextViewText(R.id.compact_next_time, state.nextPrayer.formattedTime)
-          views.setChronometer(R.id.compact_countdown, state.chronometerBaseElapsedRealtime, null, true)
-          views.setChronometerCountDown(R.id.compact_countdown, true)
-          views.setOnClickPendingIntent(R.id.widget_container, launchPending)
-          widgetId to views
-        }
-        Triple(currentGen, pairs, state.nextRefreshDelayMillis)
+        val (sharedViews, nextRefreshDelayMillis) = buildRemoteViews(context, settings, now, elapsed)
+        val pairs = appWidgetIds.map { widgetId -> widgetId to sharedViews }
+        Triple(currentGen, pairs, nextRefreshDelayMillis)
       }
 
       withContext(Dispatchers.Main.immediate) {
@@ -138,6 +118,48 @@ class CompactPrayerWidgetProvider : AppWidgetProvider() {
       }
 
       scheduleNextRefresh(context, nextRefreshDelayMillis)
+    }
+
+    internal fun buildRemoteViews(
+      context: Context,
+      settings: UserAppSettings,
+      nowMillis: Long,
+      elapsedRealtimeMillis: Long,
+    ): Pair<RemoteViews, Long> {
+      val strings = stringsFor(settings.language)
+      val state = WidgetPrayerCalculator.computeState(settings, nowMillis, elapsedRealtimeMillis)
+      val palette = CountdownWidgetThemeStore.resolveFollowSettingsPalette(
+        WidgetStyleHelper.getSavedWidgetColor(context)
+      )
+
+      val launchPending = PendingIntent.getActivity(
+        context,
+        7201,
+        Intent(context, MainActivity::class.java).apply {
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+
+      val views = RemoteViews(context.packageName, R.layout.widget_compact_prayer).apply {
+        WidgetStyleHelper.applyWidgetBackground(context, this)
+        setInt(R.id.compact_countdown_pill, "setBackgroundResource", palette.pillBackgroundResId)
+        setTextViewText(R.id.compact_brand_city, "${strings.appName} • ${state.todaySchedule.cityName}")
+        setTextViewText(R.id.compact_next_prayer, strings.prayerLabel(state.nextPrayer.prayer))
+        setTextViewText(R.id.compact_next_time, state.nextPrayer.formattedTime)
+        setTextViewText(R.id.compact_starts_in_label, strings.startsIn)
+
+        setTextColor(R.id.compact_brand_city, palette.secondaryTextColor)
+        setTextColor(R.id.compact_next_prayer, palette.primaryTextColor)
+        setTextColor(R.id.compact_next_time, palette.accentTextColor)
+        setTextColor(R.id.compact_starts_in_label, palette.secondaryTextColor)
+        setTextColor(R.id.compact_countdown, palette.accentTextColor)
+
+        setChronometer(R.id.compact_countdown, state.chronometerBaseElapsedRealtime, null, true)
+        setChronometerCountDown(R.id.compact_countdown, true)
+        setOnClickPendingIntent(R.id.widget_container, launchPending)
+      }
+      return views to state.nextRefreshDelayMillis
     }
 
     internal fun scheduleNextRefresh(context: Context, delayMillis: Long) {

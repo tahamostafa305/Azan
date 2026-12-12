@@ -48,6 +48,7 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/compact_countdown_pill"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="@drawable/widget_countdown_pill"
@@ -59,6 +60,7 @@
         android:paddingBottom="6dp">
 
         <TextView
+            android:id="@+id/compact_starts_in_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/widget_placeholder_starts_in"

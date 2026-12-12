@@ -1,5 +1,12 @@
 # Changelog — Taha Azan & Quran
 
+## [3.6.3] — Complete Privacy Disclosure, All-Widget Contrast & Rounded Shape, Accurate Config Preview & 48dp Mushaf Toolbar
+
+- **Complete Runtime Privacy Disclosure**: Audited all 21 runtime network hosts across the Android and Wear apps and added the two remaining hosts (`*.basemaps.cartocdn.com` Carto Voyager tile failover and `github.com` for update APKs and muezzin sound pack manifest) to both the in-app Privacy sheet and hosted `public/privacy.html`.
+- **All-Widget Accessible Contrast & Rounded Shape**: Extended `FOLLOW_SETTINGS` WCAG `>= 4.5:1` dynamic text contrast to `NoorAzanWidgetProvider`, `CompactPrayerWidgetProvider`, `DailyAyahWidgetProvider`, and `QuranRadioWidgetProvider`, preserved the 24dp rounded corners and border in `FOLLOW_SETTINGS` mode across all 6 widgets, and verified contrast against the real rendered pill drawables.
+- **Accurate Widget Config Preview**: Rendered the `FOLLOW_SETTINGS` preview card in `BigNextPrayerWidgetConfigActivity` from the exact same resolved palette and saved background color as the home-screen widget.
+- **Accessible Mushaf Toolbar (48dp Touch Targets)**: Restored 48dp minimum touch targets for all visible Mushaf toolbar buttons and full-width readable Surah title on 360dp phones, keeping Word-by-Word directly visible and moving less-frequent actions into a clean overflow menu.
+
 ## [3.6.2] — Widget Contrast Fix & Complete Privacy Source Disclosure
 
 - **Accessible Contrast on All `FOLLOW_SETTINGS` Widget Colors**: Replaced the binary light/dark switch with actual WCAG >= 4.5:1 foreground color resolution against the saved background color and pill overlay, fixing the 3.85:1 secondary label contrast on Deep Emerald (`#064E3B`) while keeping the three fixed themes unchanged.

@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.widget.RemoteViews
@@ -207,6 +208,9 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           WidgetStyleHelper.applyWidgetBackground(context, this)
         } else {
           setInt(R.id.widget_container, "setBackgroundResource", theme.backgroundResId)
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            setColorStateList(R.id.widget_container, "setBackgroundTintList", null)
+          }
         }
         setInt(R.id.big4x4_brand, "setBackgroundResource", pillBackgroundResId)
         setInt(R.id.big4x4_hero_pill, "setBackgroundResource", pillBackgroundResId)

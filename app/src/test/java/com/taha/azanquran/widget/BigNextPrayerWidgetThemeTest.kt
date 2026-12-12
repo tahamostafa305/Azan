@@ -4,7 +4,11 @@ import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.widget.Chronometer
 import android.widget.FrameLayout
@@ -24,9 +28,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BigNextPrayerWidgetThemeTest {
 
   private lateinit var app: Application
@@ -206,8 +212,12 @@ class BigNextPrayerWidgetThemeTest {
       CountdownWidgetTheme.WARM_PARCHMENT to 0xFFE6D9BD.toInt(),
     )
 
-    builtInThemes.forEach { (theme, pillBgArgb) ->
+    builtInThemes.forEach { (theme, _) ->
       val cardBgArgb = theme.previewSurfaceHex.toInt()
+      val renderedPillBgArgb = sampleShippedPillPixel(
+        cardDrawable = app.getDrawable(theme.backgroundResId)!!,
+        pillDrawable = app.getDrawable(theme.pillBackgroundResId)!!,
+      )
       val textColors = mapOf(
         "primary" to theme.primaryTextColor,
         "accent" to theme.accentTextColor,
@@ -216,13 +226,13 @@ class BigNextPrayerWidgetThemeTest {
 
       textColors.forEach { (role, fgArgb) ->
         val cardRatio = CountdownWidgetThemeStore.contrastRatio(fgArgb, cardBgArgb)
-        val pillRatio = CountdownWidgetThemeStore.contrastRatio(fgArgb, pillBgArgb)
+        val pillRatio = CountdownWidgetThemeStore.contrastRatio(fgArgb, renderedPillBgArgb)
         assertTrue(
           "${theme.name} $role text contrast on card was $cardRatio (< 4.5)",
           cardRatio >= 4.5,
         )
         assertTrue(
-          "${theme.name} $role text contrast on pill was $pillRatio (< 4.5)",
+          "${theme.name} $role text contrast on real shipped pill was $pillRatio (< 4.5)",
           pillRatio >= 4.5,
         )
       }
@@ -282,8 +292,7 @@ class BigNextPrayerWidgetThemeTest {
     assertTrue(delay4x2Dark > 0L)
     val inflated4x2Dark = rv4x2Dark.apply(app, FrameLayout(app))
     val container4x2Dark = inflated4x2Dark.findViewById<View>(R.id.widget_container)
-    assertTrue(container4x2Dark.background is ColorDrawable)
-    assertEquals(darkColor, (container4x2Dark.background as ColorDrawable).color)
+    assertRoundedGradientBackground(container4x2Dark, expectedTintArgb = darkColor)
     assertNotNull(inflated4x2Dark.findViewById<View>(R.id.big4x2_countdown_pill).background)
     assertEquals(
       CountdownWidgetTheme.FOLLOW_SETTINGS.primaryTextColor,
@@ -304,8 +313,7 @@ class BigNextPrayerWidgetThemeTest {
     assertTrue(delay4x4Dark > 0L)
     val inflated4x4Dark = rv4x4Dark.apply(app, FrameLayout(app))
     val container4x4Dark = inflated4x4Dark.findViewById<View>(R.id.widget_container)
-    assertTrue(container4x4Dark.background is ColorDrawable)
-    assertEquals(darkColor, (container4x4Dark.background as ColorDrawable).color)
+    assertRoundedGradientBackground(container4x4Dark, expectedTintArgb = darkColor)
     assertNotNull(inflated4x4Dark.findViewById<View>(R.id.big4x4_hero_pill).background)
     assertEquals(
       CountdownWidgetTheme.FOLLOW_SETTINGS.primaryTextColor,
@@ -330,8 +338,7 @@ class BigNextPrayerWidgetThemeTest {
     assertTrue(delay4x2Light > 0L)
     val inflated4x2Light = rv4x2Light.apply(app, FrameLayout(app))
     val container4x2Light = inflated4x2Light.findViewById<View>(R.id.widget_container)
-    assertTrue(container4x2Light.background is ColorDrawable)
-    assertEquals(lightColor, (container4x2Light.background as ColorDrawable).color)
+    assertRoundedGradientBackground(container4x2Light, expectedTintArgb = lightColor)
     assertNotNull(inflated4x2Light.findViewById<View>(R.id.big4x2_countdown_pill).background)
     assertEquals(
       CountdownWidgetTheme.WARM_PARCHMENT.primaryTextColor,
@@ -356,8 +363,7 @@ class BigNextPrayerWidgetThemeTest {
     assertTrue(delay4x4Light > 0L)
     val inflated4x4Light = rv4x4Light.apply(app, FrameLayout(app))
     val container4x4Light = inflated4x4Light.findViewById<View>(R.id.widget_container)
-    assertTrue(container4x4Light.background is ColorDrawable)
-    assertEquals(lightColor, (container4x4Light.background as ColorDrawable).color)
+    assertRoundedGradientBackground(container4x4Light, expectedTintArgb = lightColor)
     assertNotNull(inflated4x4Light.findViewById<View>(R.id.big4x4_hero_pill).background)
     assertEquals(
       CountdownWidgetTheme.WARM_PARCHMENT.primaryTextColor,
@@ -392,6 +398,9 @@ class BigNextPrayerWidgetThemeTest {
     sixSettingsBackgrounds.forEach { (label, savedArgb) ->
       WidgetStyleHelper.setWidgetColor(app, savedArgb)
       val palette = CountdownWidgetThemeStore.resolveFollowSettingsPalette(savedArgb)
+      val cardDrawable = app.getDrawable(WidgetStyleHelper.resolveBackgroundDrawableRes(savedArgb))!!
+      val pillDrawable = app.getDrawable(palette.pillBackgroundResId)!!
+      val renderedPillArgb = sampleShippedPillPixel(cardDrawable, pillDrawable)
 
       val textRoles = listOf(
         "primary" to palette.primaryTextColor,
@@ -400,18 +409,18 @@ class BigNextPrayerWidgetThemeTest {
       )
       textRoles.forEach { (role, fg) ->
         val cardContrast = CountdownWidgetThemeStore.contrastRatio(fg, palette.effectiveCardBackgroundArgb)
-        val pillContrast = CountdownWidgetThemeStore.contrastRatio(fg, palette.effectivePillBackgroundArgb)
+        val pillContrast = CountdownWidgetThemeStore.contrastRatio(fg, renderedPillArgb)
         assertTrue(
           "$label $role on card contrast %.2f < 4.5".format(cardContrast),
           cardContrast >= 4.5,
         )
         assertTrue(
-          "$label $role on pill contrast %.2f < 4.5".format(pillContrast),
+          "$label $role on real shipped pill contrast %.2f < 4.5".format(pillContrast),
           pillContrast >= 4.5,
         )
       }
 
-      // Also verify the inflated 4x2 and 4x4 widgets actually apply the accessible secondary color
+      // Also verify the inflated 4x2 and 4x4 widgets keep rounded 24dp shape and apply the accessible colors
       val (rv4x2, _) = BigNextPrayerWidget4x2Provider.buildRemoteViews(
         context = app,
         settings = settings,
@@ -420,11 +429,12 @@ class BigNextPrayerWidgetThemeTest {
         theme = CountdownWidgetTheme.FOLLOW_SETTINGS,
       )
       val inflated4x2 = rv4x2.apply(app, FrameLayout(app))
+      assertRoundedGradientBackground(inflated4x2.findViewById(R.id.widget_container), expectedTintArgb = null)
       val startsIn4x2 = inflated4x2.findViewById<TextView>(R.id.big4x2_starts_in).currentTextColor
       assertEquals("$label 4x2 starts_in color", palette.secondaryTextColor, startsIn4x2)
       assertTrue(
-        "$label 4x2 starts_in on card must be >= 4.5:1",
-        CountdownWidgetThemeStore.contrastRatio(startsIn4x2, palette.effectiveCardBackgroundArgb) >= 4.5,
+        "$label 4x2 starts_in on real shipped pill must be >= 4.5:1",
+        CountdownWidgetThemeStore.contrastRatio(startsIn4x2, renderedPillArgb) >= 4.5,
       )
 
       val (rv4x4, _) = BigNextPrayerWidget4x4Provider.buildRemoteViews(
@@ -435,14 +445,78 @@ class BigNextPrayerWidgetThemeTest {
         theme = CountdownWidgetTheme.FOLLOW_SETTINGS,
       )
       val inflated4x4 = rv4x4.apply(app, FrameLayout(app))
+      assertRoundedGradientBackground(inflated4x4.findViewById(R.id.widget_container), expectedTintArgb = null)
       val startsIn4x4 = inflated4x4.findViewById<TextView>(R.id.big4x4_starts_in).currentTextColor
       assertEquals("$label 4x4 starts_in color", palette.secondaryTextColor, startsIn4x4)
       assertTrue(
-        "$label 4x4 starts_in on pill must be >= 4.5:1",
-        CountdownWidgetThemeStore.contrastRatio(startsIn4x4, palette.effectivePillBackgroundArgb) >= 4.5,
+        "$label 4x4 starts_in on real shipped pill must be >= 4.5:1",
+        CountdownWidgetThemeStore.contrastRatio(startsIn4x4, renderedPillArgb) >= 4.5,
       )
     }
 
     WidgetStyleHelper.setWidgetColor(app, null)
+  }
+
+  @Test
+  fun configPreview_followSettingsMatchesResolvedWidgetPalette() {
+    val backgrounds: List<Int?> = listOf(
+      null,
+      WidgetStyleHelper.COLOR_OLED_BLACK,
+      WidgetStyleHelper.COLOR_ROYAL_NAVY,
+      WidgetStyleHelper.COLOR_DEEP_EMERALD,
+      WidgetStyleHelper.COLOR_HERITAGE_UMBER,
+      WidgetStyleHelper.COLOR_TWILIGHT_PLUM,
+      0xFFF5ECD7.toInt(),
+    )
+
+    backgrounds.forEach { savedColor ->
+      val expectedPalette = CountdownWidgetThemeStore.resolveFollowSettingsPalette(savedColor)
+      val preview = resolveWidgetPreviewColors(CountdownWidgetTheme.FOLLOW_SETTINGS, savedColor)
+      assertEquals(expectedPalette.primaryTextColor, preview.primaryTextArgb)
+      assertEquals(expectedPalette.accentTextColor, preview.accentTextArgb)
+      assertEquals(expectedPalette.secondaryTextColor, preview.secondaryTextArgb)
+      assertEquals(expectedPalette.effectivePillBackgroundArgb, preview.pillBackgroundArgb)
+      if (savedColor != null) {
+        assertEquals(savedColor, preview.cardSurfaceArgb)
+      }
+    }
+
+    // Fixed themes remain unchanged regardless of saved global color
+    val emeraldPreview = resolveWidgetPreviewColors(CountdownWidgetTheme.EMERALD_GOLD, 0xFFF5ECD7.toInt())
+    assertEquals(CountdownWidgetTheme.EMERALD_GOLD.previewSurfaceHex.toInt(), emeraldPreview.cardSurfaceArgb)
+    assertEquals(CountdownWidgetTheme.EMERALD_GOLD.primaryTextColor, emeraldPreview.primaryTextArgb)
+    assertEquals(CountdownWidgetTheme.EMERALD_GOLD.accentTextColor, emeraldPreview.accentTextArgb)
+    assertEquals(CountdownWidgetTheme.EMERALD_GOLD.secondaryTextColor, emeraldPreview.secondaryTextArgb)
+  }
+
+  private fun assertRoundedGradientBackground(container: View, expectedTintArgb: Int?) {
+    val bg = container.background
+    assertFalse("Widget container must not use flat ColorDrawable", bg is ColorDrawable)
+    assertTrue("Widget container must use rounded GradientDrawable", bg is GradientDrawable)
+    val expectedRadiusPx = 24f * app.resources.displayMetrics.density
+    assertEquals(expectedRadiusPx, (bg as GradientDrawable).cornerRadius, 0.5f)
+    if (expectedTintArgb != null) {
+      assertEquals(expectedTintArgb, container.backgroundTintList?.defaultColor)
+    } else {
+      assertEquals(null, container.backgroundTintList)
+    }
+  }
+
+  private fun sampleShippedPillPixel(cardDrawable: Drawable, pillDrawable: Drawable): Int {
+    val size = 64
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    cardDrawable.mutate().apply {
+      setBounds(0, 0, size, size)
+      draw(canvas)
+    }
+    pillDrawable.mutate().apply {
+      setBounds(0, 0, size, size)
+      draw(canvas)
+    }
+    val pixel = bitmap.getPixel(size / 2, size / 2)
+    bitmap.recycle()
+    assertEquals("Rendered pill pixel must be opaque", 0xFF, pixel ushr 24)
+    return pixel
   }
 }

@@ -12,6 +12,7 @@ import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
 import com.taha.azanquran.audio.QuranRadioPlayer
 import com.taha.azanquran.data.local.SettingsRepository
+import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.localization.stringsFor
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -110,59 +111,8 @@ class QuranRadioWidgetProvider : AppWidgetProvider() {
       val (gen, builtViews) = updateMutex.withLock {
         val currentGen = updateGeneration.incrementAndGet()
         val settings = SettingsRepository(context).settingsFlow.first()
-        val strings = stringsFor(settings.language)
-        val isArabic = settings.language.code == "ar" || settings.language.code == "ur"
-        val radioState = QuranRadioPlayer.state.value
-        val station = radioState.currentStation ?: QuranRadioPlayer.getPersistedStation(context)
-
-        val openAppPending = PendingIntent.getActivity(
-          context,
-          7400,
-          Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("extra_nav_destination", "quran")
-          },
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-        val statusLabel = when {
-          radioState.isBuffering -> if (isArabic) "جاري الاتصال..." else "Connecting..."
-          radioState.isPlaying -> if (isArabic) "● بث مباشر" else "● LIVE"
-          radioState.isOfflineError -> if (isArabic) "غير متصل" else "Offline"
-          radioState.errorMessage != null -> if (isArabic) "أعد المحاولة" else "Retry"
-          else -> if (isArabic) "جاهز" else "Ready"
-        }
-
-        val brandLabel = if (isArabic) "${strings.appName} • إذاعة القرآن" else "${strings.appName} • Quran Radio"
-        val stationTitle = if (isArabic) station.nameAr else station.nameEn
-        val stationSubtitle = when {
-          radioState.isOfflineError -> if (isArabic) "تحقق من اتصال الإنترنت" else "Check internet connection"
-          else -> if (isArabic) station.subtitleAr else station.subtitleEn
-        }
-        val playIconRes = if (radioState.isPlaying || radioState.isBuffering) {
-          R.drawable.ic_widget_pause
-        } else {
-          R.drawable.ic_widget_play
-        }
-
-        val pairs = appWidgetIds.map { widgetId ->
-          val views = RemoteViews(context.packageName, R.layout.widget_quran_radio).apply {
-            WidgetStyleHelper.applyWidgetBackground(context, this)
-            setTextViewText(R.id.radio_widget_brand, brandLabel)
-            setTextViewText(R.id.radio_widget_status, statusLabel)
-            setTextViewText(R.id.radio_widget_station_name, stationTitle)
-            setTextViewText(R.id.radio_widget_station_subtitle, stationSubtitle)
-            setImageViewResource(R.id.radio_widget_play_btn, playIconRes)
-
-            setOnClickPendingIntent(R.id.widget_container, openAppPending)
-            setOnClickPendingIntent(R.id.radio_widget_info_container, openAppPending)
-            setOnClickPendingIntent(R.id.radio_widget_play_btn, togglePlayPendingIntent(context))
-            setOnClickPendingIntent(R.id.radio_widget_prev_btn, prevStationPendingIntent(context))
-            setOnClickPendingIntent(R.id.radio_widget_next_btn, nextStationPendingIntent(context))
-            setOnClickPendingIntent(R.id.radio_widget_stop_btn, stopRadioPendingIntent(context))
-          }
-          widgetId to views
-        }
+        val sharedViews = buildRemoteViews(context, settings)
+        val pairs = appWidgetIds.map { widgetId -> widgetId to sharedViews }
         currentGen to pairs
       }
 
@@ -172,6 +122,71 @@ class QuranRadioWidgetProvider : AppWidgetProvider() {
             appWidgetManager.updateAppWidget(widgetId, views)
           }
         }
+      }
+    }
+
+    internal fun buildRemoteViews(
+      context: Context,
+      settings: UserAppSettings,
+    ): RemoteViews {
+      val strings = stringsFor(settings.language)
+      val isArabic = settings.language.code == "ar" || settings.language.code == "ur"
+      val radioState = QuranRadioPlayer.state.value
+      val station = radioState.currentStation ?: QuranRadioPlayer.getPersistedStation(context)
+      val palette = CountdownWidgetThemeStore.resolveFollowSettingsPalette(
+        WidgetStyleHelper.getSavedWidgetColor(context)
+      )
+
+      val openAppPending = PendingIntent.getActivity(
+        context,
+        7400,
+        Intent(context, MainActivity::class.java).apply {
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+          putExtra("extra_nav_destination", "quran")
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+
+      val statusLabel = when {
+        radioState.isBuffering -> if (isArabic) "جاري الاتصال..." else "Connecting..."
+        radioState.isPlaying -> if (isArabic) "● بث مباشر" else "● LIVE"
+        radioState.isOfflineError -> if (isArabic) "غير متصل" else "Offline"
+        radioState.errorMessage != null -> if (isArabic) "أعد المحاولة" else "Retry"
+        else -> if (isArabic) "جاهز" else "Ready"
+      }
+
+      val brandLabel = if (isArabic) "${strings.appName} • إذاعة القرآن" else "${strings.appName} • Quran Radio"
+      val stationTitle = if (isArabic) station.nameAr else station.nameEn
+      val stationSubtitle = when {
+        radioState.isOfflineError -> if (isArabic) "تحقق من اتصال الإنترنت" else "Check internet connection"
+        else -> if (isArabic) station.subtitleAr else station.subtitleEn
+      }
+      val playIconRes = if (radioState.isPlaying || radioState.isBuffering) {
+        R.drawable.ic_widget_pause
+      } else {
+        R.drawable.ic_widget_play
+      }
+
+      return RemoteViews(context.packageName, R.layout.widget_quran_radio).apply {
+        WidgetStyleHelper.applyWidgetBackground(context, this)
+        setInt(R.id.radio_widget_status, "setBackgroundResource", palette.pillBackgroundResId)
+        setTextViewText(R.id.radio_widget_brand, brandLabel)
+        setTextViewText(R.id.radio_widget_status, statusLabel)
+        setTextViewText(R.id.radio_widget_station_name, stationTitle)
+        setTextViewText(R.id.radio_widget_station_subtitle, stationSubtitle)
+        setImageViewResource(R.id.radio_widget_play_btn, playIconRes)
+
+        setTextColor(R.id.radio_widget_brand, palette.accentTextColor)
+        setTextColor(R.id.radio_widget_status, palette.accentTextColor)
+        setTextColor(R.id.radio_widget_station_name, palette.primaryTextColor)
+        setTextColor(R.id.radio_widget_station_subtitle, palette.secondaryTextColor)
+
+        setOnClickPendingIntent(R.id.widget_container, openAppPending)
+        setOnClickPendingIntent(R.id.radio_widget_info_container, openAppPending)
+        setOnClickPendingIntent(R.id.radio_widget_play_btn, togglePlayPendingIntent(context))
+        setOnClickPendingIntent(R.id.radio_widget_prev_btn, prevStationPendingIntent(context))
+        setOnClickPendingIntent(R.id.radio_widget_next_btn, nextStationPendingIntent(context))
+        setOnClickPendingIntent(R.id.radio_widget_stop_btn, stopRadioPendingIntent(context))
       }
     }
   }

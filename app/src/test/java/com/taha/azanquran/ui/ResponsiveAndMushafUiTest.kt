@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -13,6 +14,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 
 import com.taha.azanquran.audio.QuranPlaybackState
@@ -524,8 +528,10 @@ class ResponsiveAndMushafUiTest {
     composeRule.onNodeWithTag("mushaf_fs_bookmark_button").performClick()
     assertEquals(1, bookmarkedPage)
 
-    // Open Index Sheet, search for Surah 114 (An-Naas), and select it
-    composeRule.onNodeWithTag("mushaf_fs_index_button").performClick()
+    // Open Index Sheet via Overflow menu, search for Surah 114 (An-Naas), and select it
+    composeRule.onNodeWithTag("mushaf_fs_overflow_button").assertIsDisplayed().performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithTag("mushaf_fs_index_button").assertIsDisplayed().performClick()
     composeRule.waitForIdle()
     composeRule.onNodeWithTag("mushaf_index_sheet").assertIsDisplayed()
     composeRule.onNodeWithTag("mushaf_index_search").performTextInput("114")
@@ -533,10 +539,14 @@ class ResponsiveAndMushafUiTest {
     composeRule.onNodeWithTag("mushaf_index_surah_114").assertIsDisplayed().performClick()
     assertEquals(114, jumpedSurah)
 
-    // Open and close Voice Recitation Coach from toolbar
+    // Open and close Voice Recitation Coach from overflow menu
+    composeRule.onNodeWithTag("mushaf_fs_overflow_button").assertIsDisplayed().performClick()
+    composeRule.waitForIdle()
     composeRule.onNodeWithTag("mushaf_fs_voice_coach_button").assertIsDisplayed().performClick()
     composeRule.waitForIdle()
     composeRule.onNodeWithTag("mushaf_voice_coach_bar").assertIsDisplayed()
+    composeRule.onNodeWithTag("mushaf_fs_overflow_button").performClick()
+    composeRule.waitForIdle()
     composeRule.onNodeWithTag("mushaf_fs_voice_coach_button").performClick()
     composeRule.waitForIdle()
     composeRule.onNodeWithTag("mushaf_voice_coach_bar").assertDoesNotExist()
@@ -595,5 +605,74 @@ class ResponsiveAndMushafUiTest {
     composeRule.waitForIdle()
     composeRule.onNodeWithTag("mushaf_tafsir_long_press_hint").assertDoesNotExist()
     assertTrue(prefs.getBoolean("tafsir_long_press_hint_seen", false))
+  }
+
+  @Test
+  @Config(qualifiers = "w360dp-h800dp-xhdpi")
+  fun fullScreenMushafToolbar_at360dpPhoneWidth_meets48dpTargetsAndReadableTitle() {
+    composeRule.setContent {
+      NoorAzanTheme {
+        FullScreenMushafScreen(
+          currentPage = 1,
+          surahs = QuranCatalog.allSurahsMeta,
+          bookmarks = emptyList(),
+          arabicFontSizeSp = 28f,
+          isParchmentPaper = true,
+          selectedReciter = com.taha.azanquran.domain.model.QuranReciter.ALAFASY,
+          playbackState = QuranPlaybackState(),
+          onPageChanged = {},
+          onSelectSurahForPage = {},
+          onSelectJuzForPage = {},
+          onToggleBookmarkForPage = {},
+          onTogglePaperTheme = {},
+          onAdjustFontSize = {},
+          onPlayPage = {},
+          onTogglePlayPause = {},
+          onClose = {},
+        )
+      }
+    }
+
+    composeRule.waitForIdle()
+
+    // All visible toolbar buttons must be >= 48dp x 48dp
+    val visibleButtons = listOf(
+      "mushaf_fs_close_button",
+      "mushaf_wbw_mode_toggle",
+      "mushaf_fs_bookmark_button",
+      "mushaf_fs_overflow_button",
+    )
+    visibleButtons.forEach { tag ->
+      val node = composeRule.onNodeWithTag(tag).assertIsDisplayed()
+      val bounds = node.getUnclippedBoundsInRoot()
+      assertTrue(
+        "Expected $tag width >= 48.dp but was ${bounds.width}",
+        bounds.width >= 48.dp,
+      )
+      assertTrue(
+        "Expected $tag height >= 48.dp but was ${bounds.height}",
+        bounds.height >= 48.dp,
+      )
+    }
+
+    // Surah title must have comfortable width (>= 120dp) on a 360dp phone
+    val titleBounds = composeRule.onNodeWithTag("mushaf_fs_surah_title")
+      .assertIsDisplayed()
+      .getUnclippedBoundsInRoot()
+    assertTrue(
+      "Expected surah title width >= 120.dp on 360dp phone, but was ${titleBounds.width}",
+      titleBounds.width >= 120.dp,
+    )
+
+    // Moved actions are not cluttering the bar directly; tapping overflow reveals them
+    composeRule.onNodeWithTag("mushaf_fs_overflow_menu").assertDoesNotExist()
+    composeRule.onNodeWithTag("mushaf_fs_overflow_button").performClick()
+    composeRule.waitForIdle()
+    composeRule.onNodeWithTag("mushaf_fs_overflow_menu").assertIsDisplayed()
+    composeRule.onNodeWithTag("mushaf_fs_index_button").assertIsDisplayed()
+    composeRule.onNodeWithTag("mushaf_fs_search_button").assertIsDisplayed()
+    composeRule.onNodeWithTag("mushaf_fs_audio_manager_button").assertIsDisplayed()
+    composeRule.onNodeWithTag("mushaf_fs_voice_coach_button").assertIsDisplayed()
+    composeRule.onNodeWithTag("mushaf_theme_classic_cream").assertIsDisplayed()
   }
 }
