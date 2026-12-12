@@ -190,28 +190,17 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         schedule.cityName
       }
 
-      val useLightFollowPalette = theme == CountdownWidgetTheme.FOLLOW_SETTINGS &&
-        WidgetStyleHelper.getSavedWidgetColor(context)?.let { CountdownWidgetThemeStore.isLightColor(it) } == true
-      val primaryTextColor = if (useLightFollowPalette) {
-        CountdownWidgetTheme.WARM_PARCHMENT.primaryTextColor
+      val resolvedFollow = if (theme == CountdownWidgetTheme.FOLLOW_SETTINGS) {
+        CountdownWidgetThemeStore.resolveFollowSettingsPalette(
+          WidgetStyleHelper.getSavedWidgetColor(context)
+        )
       } else {
-        theme.primaryTextColor
+        null
       }
-      val accentTextColor = if (useLightFollowPalette) {
-        CountdownWidgetTheme.WARM_PARCHMENT.accentTextColor
-      } else {
-        theme.accentTextColor
-      }
-      val secondaryTextColor = if (useLightFollowPalette) {
-        CountdownWidgetTheme.WARM_PARCHMENT.secondaryTextColor
-      } else {
-        theme.secondaryTextColor
-      }
-      val pillBackgroundResId = if (useLightFollowPalette) {
-        R.drawable.widget_countdown_pill_light
-      } else {
-        theme.pillBackgroundResId
-      }
+      val primaryTextColor = resolvedFollow?.primaryTextColor ?: theme.primaryTextColor
+      val accentTextColor = resolvedFollow?.accentTextColor ?: theme.accentTextColor
+      val secondaryTextColor = resolvedFollow?.secondaryTextColor ?: theme.secondaryTextColor
+      val pillBackgroundResId = resolvedFollow?.pillBackgroundResId ?: theme.pillBackgroundResId
 
       val views = RemoteViews(context.packageName, R.layout.widget_big_next_prayer_4x4).apply {
         if (theme == CountdownWidgetTheme.FOLLOW_SETTINGS) {

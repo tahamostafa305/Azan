@@ -44,7 +44,7 @@
     </div>
     <div class="content">
         <div id="content-ar" class="section active" dir="rtl" lang="ar">
-            <span class="meta-date">آخر تحديث: نوفمبر 2026</span>
+            <span class="meta-date">آخر تحديث: ديسمبر 2026</span>
             <p>نحن في تطبيق <strong>طه أذان وقرآن (Taha Azan &amp; Quran)</strong> نلتزم بحماية خصوصيتك. التطبيق <strong>خالٍ تماماً من الإعلانات</strong> ولا يبيع بياناتك لأي طرف ثالث. توضح هذه السياسة المعلومات التي يعالجها التطبيق وكيفية حمايتها.</p>
             <h2>1. المعلومات التي نجمعها وكيفية استخدامها</h2>
             <ul>
@@ -61,11 +61,17 @@
                 <li><strong>الميكروفون (<code>RECORD_AUDIO</code> — مدرب التلاوة والتسميع، اختياري):</strong> يُستخدم إذن الميكروفون محلياً على جهازك فقط عند استخدام ميزة مدرب التلاوة/التسميع، ولا يتم تسجيل أو حفظ أو رفع أي مقاطع صوتية إلى أي خادم خارجي.</li>
                 <li><strong>الصوتيات والتخزين المحلي:</strong> يقوم التطبيق بحفظ صفحات المصحف والتلاوات المحمّلة وجداول المواقيت وسجلاتك المحلية على ذاكرة جهازك لتمكينك من استخدام التطبيق بالكامل دون اتصال بالإنترنت.</li>
             </ul>
-            <h2>2. خدمات الطرف الثالث</h2>
+            <h2>2. خدمات الطرف الثالث ومصادر البيانات الشبكية</h2>
             <ul>
                 <li><strong>خدمات Google Play و Firebase (Authentication و Cloud Firestore و App Check / Play Integrity و Crashlytics الاختياري و Analytics الاختياري):</strong> تُستخدم لتسجيل الدخول الاختياري، والنسخ الاحتياطي السحابي الشخصي، وغرف الختمة الجماعية الاختيارية، وحماية سلامة التطبيق، ومع الموافقة المسبقة فقط لتقارير الأعطال التقنية أو تحليلات الاستخدام المجهولة (كلاهما معطّل افتراضياً).</li>
-                <li><strong>OpenStreetMap / Overpass API:</strong> تُستخدم عبر HTTPS فقط عند البحث الاختياري عن المساجد القريبة لعرض مواقع المساجد دون إرسال أي بيانات تعريفية.</li>
-                <li><strong>خوادم التلاوات الصوتية والإذاعة والتفسير:</strong> تُستخدم عبر اتصالات HTTPS المشفرة فقط عند قيامك بتشغيل أو تحميل التلاوات أو البث المباشر لإذاعة القرآن أو التفسير عبر الإنترنت.</li>
+                <li><strong>تلاوات القرآن الكريم الصوتية (<code>cdn.islamic.network</code>):</strong> يُستخدم لتشغيل أو تحميل تلاوات القرآن الكريم عند الطلب.</li>
+                <li><strong>صور صفحات مصحف المدينة المنورة (<code>android.quran.com</code>):</strong> يُستخدم لتحميل صور صفحات المصحف وحفظها محلياً للقراءة دون اتصال.</li>
+                <li><strong>البث المباشر لإذاعات القرآن الكريم (<code>backup.qurango.net</code> و <code>*.radiojar.com</code> و <code>radio.garden</code>):</strong> تُستخدم لتشغيل البث الصوتي المباشر لإذاعات القرآن الكريم عند اختيارك تشغيل الإذاعة.</li>
+                <li><strong>خرائط المساجد القريبة (<code>server.arcgisonline.com</code> و <code>tile.openstreetmap.org</code>):</strong> تُستخدم لجلب مربعات الخريطة عند فتح شاشة المساجد القريبة.</li>
+                <li><strong>البحث عن المساجد القريبة (<code>overpass-api.de</code> و <code>overpass.private.coffee</code> و <code>maps.mail.ru</code>):</strong> تُستخدم عبر HTTPS فقط عند البحث الاختياري عن المساجد القريبة باستخدام إحداثيات موقعك أثناء الاستخدام دون أي بيانات شخصية.</li>
+                <li><strong>الترميز الجغرافي وتحديد اسم المدينة (<code>nominatim.openstreetmap.org</code> و <code>photon.komoot.io</code> و <code>geocode.arcgis.com</code>):</strong> تُستخدم لتحويل إحداثيات GPS إلى اسم المدينة والبلد عند طلب تحديد الموقع.</li>
+                <li><strong>تحديثات التطبيق وحزم أصوات المؤذنين (<code>api.github.com</code> ومضيفات ملفات <code>githubusercontent.com</code>):</strong> تُستخدم للتحقق من وجود إصدارات جديدة من التطبيق وقراءة فهرس حزم أصوات المؤذنين وتحميل ملفاتها الصوتية.</li>
+                <li><strong>التفسير والحديث ومعاني الكلمات (<code>cdn.jsdelivr.net</code> لـ <code>AhmedBaset/hadith-json</code> رياض الصالحين و <code>spa5k/tafsir_api</code>، و <code>api.alquran.cloud</code> للميسر والجلالين، و <code>api.quran.com</code> لمعاني الكلمات كلمة بكلمة):</strong> تُستخدم عبر HTTPS عند طلب التفسير أو معاني الكلمات أو كتاب رياض الصالحين وتُحفظ محلياً للقراءة أوفلاين دون إرسال أي بيانات تعريفية.</li>
             </ul>
             <h2>3. أمان البيانات والاحتفاظ بها</h2>
             <ul>
@@ -86,7 +92,7 @@
             </div>
         </div>
         <div id="content-en" class="section" dir="ltr" lang="en">
-            <span class="meta-date">Last Updated: November 2026</span>
+            <span class="meta-date">Last Updated: December 2026</span>
             <p><strong>Taha Azan &amp; Quran</strong> ("we," "our," or "us") is committed to protecting your privacy. The App is <strong>completely ad-free</strong> and never sells user data. This Privacy Policy explains how information is processed and safeguarded when you use <strong>Taha Azan &amp; Quran</strong> (the "App").</p>
             <h2>1. Information We Collect and How We Use It</h2>
             <ul>
@@ -103,11 +109,17 @@
                 <li><strong>Microphone (<code>RECORD_AUDIO</code> — Recitation Coach, Optional):</strong> Microphone access is used strictly on-device when you actively use the recitation coach feature. Audio is processed locally on your device and is never recorded, stored, or uploaded to any external server.</li>
                 <li><strong>Audio &amp; Local Storage:</strong> The App stores bundled offline Mushaf pages, downloaded Quran recitations, offline prayer schedules, and local database records directly on your device for offline functionality.</li>
             </ul>
-            <h2>2. Third-Party Services</h2>
+            <h2>2. Third-Party Services &amp; Runtime Network Sources</h2>
             <ul>
                 <li><strong>Google Play Services &amp; Firebase (Authentication, Cloud Firestore, App Check / Play Integrity, Optional Crashlytics &amp; Optional Analytics):</strong> Used for optional Google Sign-In, owner-only cloud backup, optional Group Khatmah rooms, backend integrity attestation, and — strictly when explicitly opted in by the user — anonymous crash diagnostics or usage analytics (both disabled by default).</li>
-                <li><strong>OpenStreetMap / Overpass API:</strong> Queried over HTTPS only when you actively search for nearby mosques, using foreground coordinates without personal account identifiers.</li>
-                <li><strong>Quran Audio, Radio &amp; Tafsir Content APIs:</strong> Used over encrypted HTTPS connections only when you actively stream or download Quran recitations, live Quran radio, or online Tafsir.</li>
+                <li><strong>Quran Recitation Audio (<code>cdn.islamic.network</code>):</strong> Used to stream or download Quran recitation audio on demand.</li>
+                <li><strong>Madina Mushaf Page Images (<code>android.quran.com</code>):</strong> Used to download Madina Mushaf page images for offline reading.</li>
+                <li><strong>Live Quran Radio Streams (<code>backup.qurango.net</code>, <code>*.radiojar.com</code>, and <code>radio.garden</code>):</strong> Used to stream live Quran radio stations when you play radio.</li>
+                <li><strong>Map Tiles (<code>server.arcgisonline.com</code> and <code>tile.openstreetmap.org</code>):</strong> Used to render map tiles when you open the Nearby Mosques map.</li>
+                <li><strong>Nearby Mosques Lookup (<code>overpass-api.de</code>, <code>overpass.private.coffee</code>, and <code>maps.mail.ru</code>):</strong> Queried over HTTPS only when you search for nearby mosques using foreground coordinates without personal account identifiers.</li>
+                <li><strong>Geocoding / City Name Lookup (<code>nominatim.openstreetmap.org</code>, <code>photon.komoot.io</code>, and <code>geocode.arcgis.com</code>):</strong> Used to resolve GPS coordinates into a city and country name when you request location detection.</li>
+                <li><strong>App Update Checks &amp; Muezzin Sound Packs (<code>api.github.com</code> and <code>githubusercontent.com</code> asset hosts):</strong> Used to check for new app releases and fetch the downloadable muezzin sound packs manifest and audio files.</li>
+                <li><strong>Tafsir, Hadith &amp; Word-by-Word Meanings (<code>cdn.jsdelivr.net</code> for <code>AhmedBaset/hadith-json</code> Riyad as-Salihin and <code>spa5k/tafsir_api</code>, <code>api.alquran.cloud</code> for Tafsir Al-Muyassar &amp; Al-Jalalayn, and <code>api.quran.com</code> for Word-by-Word Quran meanings):</strong> Queried over HTTPS on demand and cached locally for offline reading without transmitting personal identifiers.</li>
             </ul>
             <h2>3. Data Security and Retention</h2>
             <ul>

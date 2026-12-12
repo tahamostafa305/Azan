@@ -75,10 +75,89 @@ enum class CountdownWidgetTheme(
   }
 }
 
+data class ResolvedWidgetPalette(
+  @param:ColorInt val primaryTextColor: Int,
+  @param:ColorInt val accentTextColor: Int,
+  @param:ColorInt val secondaryTextColor: Int,
+  @param:DrawableRes val pillBackgroundResId: Int,
+  @param:ColorInt val effectiveCardBackgroundArgb: Int,
+  @param:ColorInt val effectivePillBackgroundArgb: Int,
+)
+
 object CountdownWidgetThemeStore {
   private const val PREFS_NAME = "widget_prefs"
+  private const val DEFAULT_EMERALD_LIGHTEST_STOP = 0xFF291606.toInt()
+  private const val DARK_PILL_OVERLAY_ARGB = 0x99110E0B.toInt()
+  private const val LIGHT_PILL_FILL_ARGB = 0xFFE6D9BD.toInt()
+  private const val MIN_CONTRAST_RATIO = 4.5
 
   private fun prefKey(appWidgetId: Int): String = "countdown_widget_theme_${appWidgetId}"
+
+  /**
+   * Computes high-contrast foreground and pill colors for [CountdownWidgetTheme.FOLLOW_SETTINGS]
+   * against the actual [savedBackgroundArgb] (or the default emerald gradient when `null`),
+   * guaranteeing at least 4.5:1 WCAG contrast for every text role on both the card and pill.
+   */
+  fun resolveFollowSettingsPalette(@ColorInt savedBackgroundArgb: Int?): ResolvedWidgetPalette {
+    val cardBg = savedBackgroundArgb ?: DEFAULT_EMERALD_LIGHTEST_STOP
+    val lightBg = isLightColor(cardBg)
+    val pillResId = if (lightBg) R.drawable.widget_countdown_pill_light else R.drawable.widget_countdown_pill
+    val pillBg = if (lightBg) LIGHT_PILL_FILL_ARGB else blendOver(DARK_PILL_OVERLAY_ARGB, cardBg)
+
+    val primaryCandidates = if (lightBg) {
+      listOf(0xFF162B24.toInt(), 0xFF0F172A.toInt(), 0xFF000000.toInt())
+    } else {
+      listOf(0xFFE2F0EC.toInt(), 0xFFF8FAFC.toInt(), 0xFFFFFFFF.toInt())
+    }
+    val accentCandidates = if (lightBg) {
+      listOf(0xFF6E4700.toInt(), 0xFF5C3D00.toInt(), 0xFF0F172A.toInt(), 0xFF000000.toInt())
+    } else {
+      listOf(0xFFF5D77F.toInt(), 0xFFFDE68A.toInt(), 0xFFFFFFFF.toInt())
+    }
+    val secondaryCandidates = if (lightBg) {
+      listOf(0xFF3D4F49.toInt(), 0xFF1F2937.toInt(), 0xFF000000.toInt())
+    } else {
+      listOf(0xFFA8A29E.toInt(), 0xFFD6D3D1.toInt(), 0xFFE2E8F0.toInt(), 0xFFFFFFFF.toInt())
+    }
+
+    return ResolvedWidgetPalette(
+      primaryTextColor = pickAccessibleColor(primaryCandidates, cardBg, pillBg),
+      accentTextColor = pickAccessibleColor(accentCandidates, cardBg, pillBg),
+      secondaryTextColor = pickAccessibleColor(secondaryCandidates, cardBg, pillBg),
+      pillBackgroundResId = pillResId,
+      effectiveCardBackgroundArgb = cardBg,
+      effectivePillBackgroundArgb = pillBg,
+    )
+  }
+
+  private fun pickAccessibleColor(
+    candidates: List<Int>,
+    cardBg: Int,
+    pillBg: Int,
+  ): Int {
+    for (candidate in candidates) {
+      if (
+        contrastRatio(candidate, cardBg) >= MIN_CONTRAST_RATIO &&
+        contrastRatio(candidate, pillBg) >= MIN_CONTRAST_RATIO
+      ) {
+        return candidate
+      }
+    }
+    val white = 0xFFFFFFFF.toInt()
+    val black = 0xFF000000.toInt()
+    val whiteMin = min(contrastRatio(white, cardBg), contrastRatio(white, pillBg))
+    val blackMin = min(contrastRatio(black, cardBg), contrastRatio(black, pillBg))
+    return if (whiteMin >= blackMin) white else black
+  }
+
+  private fun blendOver(fgArgb: Int, bgArgb: Int): Int {
+    val alpha = ((fgArgb ushr 24) and 0xFF) / 255.0
+    val inv = 1.0 - alpha
+    val r = (((fgArgb shr 16) and 0xFF) * alpha + ((bgArgb shr 16) and 0xFF) * inv).toInt().coerceIn(0, 255)
+    val g = (((fgArgb shr 8) and 0xFF) * alpha + ((bgArgb shr 8) and 0xFF) * inv).toInt().coerceIn(0, 255)
+    val b = ((fgArgb and 0xFF) * alpha + (bgArgb and 0xFF) * inv).toInt().coerceIn(0, 255)
+    return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+  }
 
   fun getThemeForWidget(context: Context, appWidgetId: Int): CountdownWidgetTheme {
     val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

@@ -1,5 +1,10 @@
 # Changelog — Taha Azan & Quran
 
+## [3.6.2] — Widget Contrast Fix & Complete Privacy Source Disclosure
+
+- **Accessible Contrast on All `FOLLOW_SETTINGS` Widget Colors**: Replaced the binary light/dark switch with actual WCAG >= 4.5:1 foreground color resolution against the saved background color and pill overlay, fixing the 3.85:1 secondary label contrast on Deep Emerald (`#064E3B`) while keeping the three fixed themes unchanged.
+- **Complete Privacy Disclosure (In-App & Hosted Page)**: Updated both the in-app Privacy sheet and `public/privacy.html` to accurately list all runtime network sources (Quran audio, Mushaf pages, Quran radio, map tiles, nearby mosques, geocoding, GitHub updates/sound packs, Hadith, Tafsir, and Word-by-Word APIs) with plain explanations.
+
 ## [3.6.1] — Widget Contrast & Dynamic Theme, Visible Word-by-Word Toolbar, Hadith Download Progress & Privacy Transparency
 
 - **Big Countdown Widget Contrast & Dynamic Theme**: Improved text contrast and legibility on the Warm Parchment widget theme, added a **Match App Settings** (`حسب لون الإعدادات`) theme option, and aligned the widget configuration screen with the in-app language setting.

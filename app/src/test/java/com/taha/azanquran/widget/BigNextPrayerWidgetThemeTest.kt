@@ -372,4 +372,77 @@ class BigNextPrayerWidgetThemeTest {
       inflated4x4Light.findViewById<TextView>(R.id.big4x4_starts_in).currentTextColor,
     )
   }
+
+  @Test
+  fun followSettings_meetsWcagContrastForAllSixSettingsBackgrounds() {
+    val cairo = OfflineCities.findById("cairo")
+    val settings = UserAppSettings(activeCity = cairo, language = AppLanguage.AR)
+    val now = System.currentTimeMillis()
+    val elapsed = 100_000L
+
+    val sixSettingsBackgrounds: List<Pair<String, Int?>> = listOf(
+      "Default (emerald gradient)" to null,
+      "OLED Black (#000000)" to 0xFF000000.toInt(),
+      "Royal Navy (#0F172A)" to 0xFF0F172A.toInt(),
+      "Deep Emerald (#064E3B)" to 0xFF064E3B.toInt(),
+      "Heritage Umber (#292018)" to 0xFF292018.toInt(),
+      "Twilight Plum (#2E1065)" to 0xFF2E1065.toInt(),
+    )
+
+    sixSettingsBackgrounds.forEach { (label, savedArgb) ->
+      WidgetStyleHelper.setWidgetColor(app, savedArgb)
+      val palette = CountdownWidgetThemeStore.resolveFollowSettingsPalette(savedArgb)
+
+      val textRoles = listOf(
+        "primary" to palette.primaryTextColor,
+        "accent" to palette.accentTextColor,
+        "secondary" to palette.secondaryTextColor,
+      )
+      textRoles.forEach { (role, fg) ->
+        val cardContrast = CountdownWidgetThemeStore.contrastRatio(fg, palette.effectiveCardBackgroundArgb)
+        val pillContrast = CountdownWidgetThemeStore.contrastRatio(fg, palette.effectivePillBackgroundArgb)
+        assertTrue(
+          "$label $role on card contrast %.2f < 4.5".format(cardContrast),
+          cardContrast >= 4.5,
+        )
+        assertTrue(
+          "$label $role on pill contrast %.2f < 4.5".format(pillContrast),
+          pillContrast >= 4.5,
+        )
+      }
+
+      // Also verify the inflated 4x2 and 4x4 widgets actually apply the accessible secondary color
+      val (rv4x2, _) = BigNextPrayerWidget4x2Provider.buildRemoteViews(
+        context = app,
+        settings = settings,
+        nowMillis = now,
+        elapsedRealtimeMillis = elapsed,
+        theme = CountdownWidgetTheme.FOLLOW_SETTINGS,
+      )
+      val inflated4x2 = rv4x2.apply(app, FrameLayout(app))
+      val startsIn4x2 = inflated4x2.findViewById<TextView>(R.id.big4x2_starts_in).currentTextColor
+      assertEquals("$label 4x2 starts_in color", palette.secondaryTextColor, startsIn4x2)
+      assertTrue(
+        "$label 4x2 starts_in on card must be >= 4.5:1",
+        CountdownWidgetThemeStore.contrastRatio(startsIn4x2, palette.effectiveCardBackgroundArgb) >= 4.5,
+      )
+
+      val (rv4x4, _) = BigNextPrayerWidget4x4Provider.buildRemoteViews(
+        context = app,
+        settings = settings,
+        nowMillis = now,
+        elapsedRealtimeMillis = elapsed,
+        theme = CountdownWidgetTheme.FOLLOW_SETTINGS,
+      )
+      val inflated4x4 = rv4x4.apply(app, FrameLayout(app))
+      val startsIn4x4 = inflated4x4.findViewById<TextView>(R.id.big4x4_starts_in).currentTextColor
+      assertEquals("$label 4x4 starts_in color", palette.secondaryTextColor, startsIn4x4)
+      assertTrue(
+        "$label 4x4 starts_in on pill must be >= 4.5:1",
+        CountdownWidgetThemeStore.contrastRatio(startsIn4x4, palette.effectivePillBackgroundArgb) >= 4.5,
+      )
+    }
+
+    WidgetStyleHelper.setWidgetColor(app, null)
+  }
 }
