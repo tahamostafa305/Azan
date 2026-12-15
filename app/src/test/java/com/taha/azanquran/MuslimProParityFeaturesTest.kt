@@ -54,8 +54,8 @@ class MuslimProParityFeaturesTest {
 
   @Test
   fun tenVerifiedQuranRecitersHaveUniqueEditionIds() {
-    assertEquals(10, QuranReciter.entries.size)
-    assertEquals(10, QuranReciter.entries.map { it.editionId }.toSet().size)
+    assertEquals(18, QuranReciter.entries.size)
+    assertEquals(18, QuranReciter.entries.map { it.editionId }.toSet().size)
     QuranReciter.entries.forEach { reciter ->
       assertTrue("Expected ar.* editionId for ${reciter.name}", reciter.editionId.startsWith("ar."))
     }

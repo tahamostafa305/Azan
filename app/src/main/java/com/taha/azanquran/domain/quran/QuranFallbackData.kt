@@ -33,15 +33,11 @@ object QuranFallbackData {
     get() = QuranCatalog.allSurahsMeta
 
   fun audioUrlFor(globalAyah: Int, reciter: QuranReciter): String {
-    val bitrate = if (reciter == QuranReciter.ABDUL_BASIT) 192 else 128
-    return "https://cdn.islamic.network/quran/audio/$bitrate/${reciter.editionId}/$globalAyah.mp3"
+    return "https://cdn.islamic.network/quran/audio/${reciter.primaryBitrate}/${reciter.editionId}/$globalAyah.mp3"
   }
 
   fun candidateAudioUrlsFor(globalAyah: Int, reciter: QuranReciter, primaryUrl: String? = null): List<String> {
-    val bitrates = when (reciter) {
-      QuranReciter.ABDUL_BASIT -> listOf(192, 64, 128)
-      else -> listOf(128, 64, 192)
-    }
+    val bitrates = (listOf(reciter.primaryBitrate) + reciter.fallbackBitrates).distinct()
     val candidates = linkedSetOf<String>()
     primaryUrl?.trim()?.takeIf { it.startsWith("http://") || it.startsWith("https://") }?.let {
       candidates.add(it)

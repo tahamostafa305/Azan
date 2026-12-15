@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taha.azanquran.data.local.SavedMosqueEntity
 import com.taha.azanquran.domain.model.AdhanSound
 import com.taha.azanquran.domain.model.AppLanguage
+import com.taha.azanquran.domain.model.HomeCardId
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.PrayerReminderConfig
 import com.taha.azanquran.domain.prayer.SunnahFastType
@@ -137,6 +138,15 @@ fun PrayersDashboardScreen(
       )
     }
   }
+  val homeLayout = remember(uiState.settings.homeLayoutConfig) {
+    uiState.settings.homeLayoutConfig.normalized()
+  }
+  val visibleOptionalCards = remember(homeLayout) {
+    homeLayout.visibleOrderedCards()
+  }
+  val primaryMosque = remember(uiState.savedMosques) {
+    uiState.savedMosques.firstOrNull { it.isPrimary } ?: uiState.savedMosques.firstOrNull()
+  }
   var batteryDiagnostics by remember {
     mutableStateOf(DeviceCompatibilityHelper.inspectBatteryDiagnostics(context))
   }
@@ -181,29 +191,6 @@ fun PrayersDashboardScreen(
             uiState.nextPrayer?.prayer?.let { editingPrayer = it }
           },
         )
-        if (ramadanStatus?.isRamadanActive == true) {
-          RamadanDashboardHeaderCard(
-            ramadanStatus = ramadanStatus,
-            schedule = schedule,
-            settings = uiState.settings,
-            onToggleCheckin = onToggleRamadanCheckin,
-            onOpenImsakiyah = { showRamadanImsakiyah = true },
-          )
-        }
-        MosqueQuietModeQuickCard(
-          isActive = uiState.mosqueQuietActive,
-          remainingMinutes = uiState.mosqueQuietRemainingMinutes,
-          language = uiState.settings.language,
-          onToggle = onToggleMosqueQuietMode,
-        )
-        TodayHijriCard(
-          uiState = uiState,
-          strings = strings,
-          onOpenHijriConverter = { showHijriConverter = true },
-        )
-        DailyInspirationCard(
-          language = uiState.settings.language,
-        )
         val notificationsBlocked = !hasNotificationPermission || !batteryDiagnostics.areNotificationsEnabled
         if (notificationsBlocked) {
           NotificationsDisabledBannerCard(
@@ -234,30 +221,72 @@ fun PrayersDashboardScreen(
             onOpenOptimizationGuide = onOpenOptimizationGuide,
           )
         }
-        uiState.nightMilestones?.let { milestones ->
-          NightMilestonesCard(
-            milestones = milestones,
-            language = uiState.settings.language,
-          )
+        visibleOptionalCards.forEach { cardId ->
+          when (cardId) {
+            HomeCardId.RAMADAN_HEADER -> {
+              if (ramadanStatus?.isRamadanActive == true) {
+                RamadanDashboardHeaderCard(
+                  ramadanStatus = ramadanStatus,
+                  schedule = schedule,
+                  settings = uiState.settings,
+                  onToggleCheckin = onToggleRamadanCheckin,
+                  onOpenImsakiyah = { showRamadanImsakiyah = true },
+                )
+              }
+            }
+            HomeCardId.MOSQUE_QUIET_MODE -> {
+              MosqueQuietModeQuickCard(
+                isActive = uiState.mosqueQuietActive,
+                remainingMinutes = uiState.mosqueQuietRemainingMinutes,
+                language = uiState.settings.language,
+                onToggle = onToggleMosqueQuietMode,
+              )
+            }
+            HomeCardId.TODAY_HIJRI -> {
+              TodayHijriCard(
+                uiState = uiState,
+                strings = strings,
+                onOpenHijriConverter = { showHijriConverter = true },
+              )
+            }
+            HomeCardId.DAILY_INSPIRATION -> {
+              DailyInspirationCard(
+                language = uiState.settings.language,
+              )
+            }
+            HomeCardId.NIGHT_MILESTONES -> {
+              uiState.nightMilestones?.let { milestones ->
+                NightMilestonesCard(
+                  milestones = milestones,
+                  language = uiState.settings.language,
+                )
+              }
+            }
+            HomeCardId.PRIMARY_MOSQUE_IQAMAH -> {
+              if (primaryMosque != null) {
+                PrimaryMosqueIqamahCard(
+                  mosque = primaryMosque,
+                  language = uiState.settings.language,
+                  onManage = { showMosqueDirectory = true },
+                )
+              }
+            }
+            HomeCardId.FASTING_TRACKER -> {
+              FastingTrackerCard(
+                uiState = uiState,
+                onToggleTodayFasting = onToggleTodayFasting,
+                onToggleFastingDay = onToggleFastingDay,
+              )
+            }
+            HomeCardId.ISLAMIC_EVENTS -> {
+              IslamicEventsCard(
+                uiState = uiState,
+                onOpenAddEvent = { showAddCustomEvent = true },
+                onDeleteCustomEvent = onDeleteCustomEvent,
+              )
+            }
+          }
         }
-        val primaryMosque = uiState.savedMosques.firstOrNull { it.isPrimary } ?: uiState.savedMosques.firstOrNull()
-        if (primaryMosque != null) {
-          PrimaryMosqueIqamahCard(
-            mosque = primaryMosque,
-            language = uiState.settings.language,
-            onManage = { showMosqueDirectory = true },
-          )
-        }
-        FastingTrackerCard(
-          uiState = uiState,
-          onToggleTodayFasting = onToggleTodayFasting,
-          onToggleFastingDay = onToggleFastingDay,
-        )
-        IslamicEventsCard(
-          uiState = uiState,
-          onOpenAddEvent = { showAddCustomEvent = true },
-          onDeleteCustomEvent = onDeleteCustomEvent,
-        )
         Spacer(Modifier.height(12.dp))
       }
     },
@@ -331,27 +360,6 @@ fun PrayersDashboardScreen(
           )
         }
 
-        if (ramadanStatus?.isRamadanActive == true) {
-          item(key = "ramadan_header_card", contentType = "ramadan_card") {
-            RamadanDashboardHeaderCard(
-              ramadanStatus = ramadanStatus,
-              schedule = schedule,
-              settings = uiState.settings,
-              onToggleCheckin = onToggleRamadanCheckin,
-              onOpenImsakiyah = { showRamadanImsakiyah = true },
-            )
-          }
-        }
-
-        item(key = "mosque_quiet_mode", contentType = "mosque_quiet_card") {
-          MosqueQuietModeQuickCard(
-            isActive = uiState.mosqueQuietActive,
-            remainingMinutes = uiState.mosqueQuietRemainingMinutes,
-            language = uiState.settings.language,
-            onToggle = onToggleMosqueQuietMode,
-          )
-        }
-
         if (schedule != null) {
           if (schedule.isPolarApproximation) {
             item(key = "polar_approx_notice_single", contentType = "polar_notice") {
@@ -377,20 +385,6 @@ fun PrayersDashboardScreen(
               onOpenMonthlyCalendar = onOpenMonthlyCalendar,
             )
           }
-        }
-
-        item(key = "today_hijri", contentType = "hijri_card") {
-          TodayHijriCard(
-            uiState = uiState,
-            strings = strings,
-            onOpenHijriConverter = { showHijriConverter = true },
-          )
-        }
-
-        item(key = "daily_inspiration", contentType = "inspiration") {
-          DailyInspirationCard(
-            language = uiState.settings.language,
-          )
         }
 
         val notificationsBlockedSingle = !hasNotificationPermission || !batteryDiagnostics.areNotificationsEnabled
@@ -435,40 +429,87 @@ fun PrayersDashboardScreen(
           }
         }
 
-        uiState.nightMilestones?.let { milestones ->
-          item(key = "night_milestones", contentType = "milestones") {
-            NightMilestonesCard(
-              milestones = milestones,
-              language = uiState.settings.language,
-            )
+        visibleOptionalCards.forEach { cardId ->
+          when (cardId) {
+            HomeCardId.RAMADAN_HEADER -> {
+              if (ramadanStatus?.isRamadanActive == true) {
+                item(key = "ramadan_header_card", contentType = "ramadan_card") {
+                  RamadanDashboardHeaderCard(
+                    ramadanStatus = ramadanStatus,
+                    schedule = schedule,
+                    settings = uiState.settings,
+                    onToggleCheckin = onToggleRamadanCheckin,
+                    onOpenImsakiyah = { showRamadanImsakiyah = true },
+                  )
+                }
+              }
+            }
+            HomeCardId.MOSQUE_QUIET_MODE -> {
+              item(key = "mosque_quiet_mode", contentType = "mosque_quiet_card") {
+                MosqueQuietModeQuickCard(
+                  isActive = uiState.mosqueQuietActive,
+                  remainingMinutes = uiState.mosqueQuietRemainingMinutes,
+                  language = uiState.settings.language,
+                  onToggle = onToggleMosqueQuietMode,
+                )
+              }
+            }
+            HomeCardId.TODAY_HIJRI -> {
+              item(key = "today_hijri", contentType = "hijri_card") {
+                TodayHijriCard(
+                  uiState = uiState,
+                  strings = strings,
+                  onOpenHijriConverter = { showHijriConverter = true },
+                )
+              }
+            }
+            HomeCardId.DAILY_INSPIRATION -> {
+              item(key = "daily_inspiration", contentType = "inspiration") {
+                DailyInspirationCard(
+                  language = uiState.settings.language,
+                )
+              }
+            }
+            HomeCardId.NIGHT_MILESTONES -> {
+              uiState.nightMilestones?.let { milestones ->
+                item(key = "night_milestones", contentType = "milestones") {
+                  NightMilestonesCard(
+                    milestones = milestones,
+                    language = uiState.settings.language,
+                  )
+                }
+              }
+            }
+            HomeCardId.PRIMARY_MOSQUE_IQAMAH -> {
+              if (primaryMosque != null) {
+                item(key = "primary_mosque", contentType = "mosque_card") {
+                  PrimaryMosqueIqamahCard(
+                    mosque = primaryMosque,
+                    language = uiState.settings.language,
+                    onManage = { showMosqueDirectory = true },
+                  )
+                }
+              }
+            }
+            HomeCardId.FASTING_TRACKER -> {
+              item(key = "fasting_tracker", contentType = "fasting_card") {
+                FastingTrackerCard(
+                  uiState = uiState,
+                  onToggleTodayFasting = onToggleTodayFasting,
+                  onToggleFastingDay = onToggleFastingDay,
+                )
+              }
+            }
+            HomeCardId.ISLAMIC_EVENTS -> {
+              item(key = "islamic_events", contentType = "events_card") {
+                IslamicEventsCard(
+                  uiState = uiState,
+                  onOpenAddEvent = { showAddCustomEvent = true },
+                  onDeleteCustomEvent = onDeleteCustomEvent,
+                )
+              }
+            }
           }
-        }
-
-        val primaryMosque = uiState.savedMosques.firstOrNull { it.isPrimary } ?: uiState.savedMosques.firstOrNull()
-        if (primaryMosque != null) {
-          item(key = "primary_mosque", contentType = "mosque_card") {
-            PrimaryMosqueIqamahCard(
-              mosque = primaryMosque,
-              language = uiState.settings.language,
-              onManage = { showMosqueDirectory = true },
-            )
-          }
-        }
-
-        item(key = "fasting_tracker", contentType = "fasting_card") {
-          FastingTrackerCard(
-            uiState = uiState,
-            onToggleTodayFasting = onToggleTodayFasting,
-            onToggleFastingDay = onToggleFastingDay,
-          )
-        }
-
-        item(key = "islamic_events", contentType = "events_card") {
-          IslamicEventsCard(
-            uiState = uiState,
-            onOpenAddEvent = { showAddCustomEvent = true },
-            onDeleteCustomEvent = onDeleteCustomEvent,
-          )
         }
 
         item(key = "bottom_spacer", contentType = "spacer") { Spacer(Modifier.height(16.dp)) }

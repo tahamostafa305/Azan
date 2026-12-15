@@ -242,6 +242,7 @@ object PeriodicReminderCatalog {
       QuranReciter.AJAMY -> "أحمد العجمي"
       QuranReciter.JIBREEL -> "محمد جبريل"
       QuranReciter.HUSARY_MUJAWWAD -> "الحصري (مجوّد)"
+      else -> reciter.arabicName
     }
   }
 }

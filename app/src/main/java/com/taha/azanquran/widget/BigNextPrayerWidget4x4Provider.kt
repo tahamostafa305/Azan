@@ -83,8 +83,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
     val action = intent.action ?: return
     if (action == Intent.ACTION_TIME_CHANGED ||
       action == Intent.ACTION_TIMEZONE_CHANGED ||
-      action == Intent.ACTION_DATE_CHANGED ||
-      action == Intent.ACTION_BOOT_COMPLETED
+      action == Intent.ACTION_DATE_CHANGED
     ) {
       val manager = AppWidgetManager.getInstance(context)
       val ids = manager.getAppWidgetIds(ComponentName(context, BigNextPrayerWidget4x4Provider::class.java))

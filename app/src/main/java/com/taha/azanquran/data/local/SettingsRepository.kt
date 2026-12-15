@@ -21,6 +21,7 @@ import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.AsrJuristic
 import com.taha.azanquran.domain.model.CalculationMethod
 import com.taha.azanquran.domain.model.HighLatitudeRuleOption
+import com.taha.azanquran.domain.model.HomeLayoutConfig
 import com.taha.azanquran.domain.model.MushafReadingTheme
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.PrayerReminderConfig
@@ -32,6 +33,7 @@ import com.taha.azanquran.domain.model.TravelerCity
 import com.google.firebase.Firebase
 import com.google.firebase.analytics.analytics
 import com.taha.azanquran.diagnostics.AppCrashReporter
+import com.taha.azanquran.domain.prayer.IqamaPreferences
 import com.taha.azanquran.domain.prayer.OfflineCities
 import com.taha.azanquran.notifications.PrayerAlertStage
 import com.taha.azanquran.notifications.PrayerNotificationService
@@ -129,6 +131,8 @@ data class UserAppSettings(
   val lastReviewPromptMillis: Long = 0L,
   val prayerTrackerReminderEnabled: Boolean = true,
   val prayerTrackerReminderMinutes: Int = 21 * 60,
+  val homeLayoutConfig: HomeLayoutConfig = HomeLayoutConfig(),
+  val iqamaPreferences: IqamaPreferences = IqamaPreferences(),
   val activeCity: TravelerCity = OfflineCities.findById("port_said"),
   val reminderConfigs: Map<PrayerName, PrayerReminderConfig> = PrayerName.entries.associateWith {
     PrayerReminderConfig(it)
@@ -205,6 +209,8 @@ class SettingsRepository(
     val LAST_REVIEW_PROMPT_MILLIS = longPreferencesKey("last_review_prompt_millis")
     val PRAYER_TRACKER_REMINDER_ENABLED = booleanPreferencesKey("prayer_tracker_reminder_enabled")
     val PRAYER_TRACKER_REMINDER_MINUTES = intPreferencesKey("prayer_tracker_reminder_minutes")
+    val HOME_LAYOUT_CONFIG = stringPreferencesKey("home_layout_config")
+    val IQAMA_PREFERENCES = stringPreferencesKey("iqama_preferences")
 
     fun azanVolumeKey(prayer: PrayerName) = intPreferencesKey("azan_volume_${prayer.name}")
   }
@@ -353,6 +359,8 @@ class SettingsRepository(
       lastReviewPromptMillis = prefs[Keys.LAST_REVIEW_PROMPT_MILLIS] ?: 0L,
       prayerTrackerReminderEnabled = prefs[Keys.PRAYER_TRACKER_REMINDER_ENABLED] ?: true,
       prayerTrackerReminderMinutes = (prefs[Keys.PRAYER_TRACKER_REMINDER_MINUTES] ?: (21 * 60)).coerceIn(0, 1439),
+      homeLayoutConfig = HomeLayoutConfig.fromStorageString(prefs[Keys.HOME_LAYOUT_CONFIG]),
+      iqamaPreferences = IqamaPreferences.fromStorageString(prefs[Keys.IQAMA_PREFERENCES]),
       activeCity = city,
       reminderConfigs = reminders,
     )
@@ -835,6 +843,18 @@ class SettingsRepository(
     context.settingsDataStore.edit {
       it[Keys.PRAYER_TRACKER_REMINDER_ENABLED] = enabled
       it[Keys.PRAYER_TRACKER_REMINDER_MINUTES] = minutesOfDay.coerceIn(0, 1439)
+    }
+  }
+
+  suspend fun updateHomeLayoutConfig(config: HomeLayoutConfig) {
+    context.settingsDataStore.edit {
+      it[Keys.HOME_LAYOUT_CONFIG] = config.normalized().toStorageString()
+    }
+  }
+
+  suspend fun updateIqamaPreferences(prefs: IqamaPreferences) {
+    context.settingsDataStore.edit {
+      it[Keys.IQAMA_PREFERENCES] = prefs.toStorageString()
     }
   }
 

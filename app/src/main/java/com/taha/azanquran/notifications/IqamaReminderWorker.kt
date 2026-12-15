@@ -1,0 +1,237 @@
+package com.taha.azanquran.notifications
+
+import android.Manifest
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import com.taha.azanquran.MainActivity
+import com.taha.azanquran.R
+import com.taha.azanquran.data.local.SettingsRepository
+import com.taha.azanquran.domain.model.AppLanguage
+import com.taha.azanquran.domain.model.DailyPrayerSchedule
+import com.taha.azanquran.domain.model.PrayerName
+import com.taha.azanquran.domain.prayer.IqamaPreferences
+import com.taha.azanquran.domain.prayer.IqamaScheduleCalculator
+import com.taha.azanquran.localization.stringsFor
+import kotlinx.coroutines.flow.first
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
+
+/**
+ * WorkManager-only pre-Iqama light reminder worker (5 minutes before the next configured Iqama).
+ * Completely independent from Azan alarms and strictly avoids AlarmManager.
+ */
+class IqamaReminderWorker(
+  context: Context,
+  params: WorkerParameters,
+) : CoroutineWorker(context, params) {
+
+  override suspend fun doWork(): Result {
+    runCatching {
+      val appCtx = applicationContext
+      val settings = SettingsRepository(appCtx).settingsFlow.first()
+
+      val rawPrefs = readStoredPrefsRaw(appCtx) ?: inputData.getString(KEY_PREFS_RAW)
+      val iqamaPrefs = if (rawPrefs != null) {
+        IqamaPreferences.fromStorageString(rawPrefs)
+      } else {
+        settings.iqamaPreferences
+      }
+      if (!iqamaPrefs.notifyBefore5MinEnabled || !iqamaPrefs.hasAnyEnabled()) {
+        return Result.success()
+      }
+
+      // Respect Auto-Silent / Mosque Quiet Mode
+      if (AutoSilentDndManager.isAutoSilentCurrentlyActive(appCtx)) {
+        return Result.success()
+      }
+
+      // Respect Sleep DND window
+      val tz = resolveTimeZone(settings.activeCity.timeZoneId)
+      val nowMillis = inputData.getLong(KEY_NOW_MILLIS, -1L).takeIf { it > 0L }
+        ?: System.currentTimeMillis()
+      if (MissedPrayerCatchUpHelper.isInSleepDndWindow(settings, tz, nowMillis)) {
+        return Result.success()
+      }
+
+      if (!canPostNotifications(appCtx)) {
+        return Result.success()
+      }
+
+      val prayerNameKey = inputData.getString(KEY_PRAYER_NAME)
+      val prayer = IqamaPreferences.FIVE_PRAYERS.firstOrNull {
+        it.name.equals(prayerNameKey, ignoreCase = true)
+      } ?: return Result.success()
+
+      val isArabic = settings.language == AppLanguage.AR || settings.language == AppLanguage.UR
+      val strings = stringsFor(settings.language)
+      val prayerLabel = strings.prayerLabel(prayer)
+      val appName = if (isArabic) "طه أذان" else "Taha Azan"
+
+      val title = if (isArabic) {
+        "$appName • تذكير الإقامة"
+      } else {
+        "$appName • Iqama Reminder"
+      }
+      val body = if (isArabic) {
+        "متبقي 5 دقائق على إقامة صلاة $prayerLabel"
+      } else {
+        "5 minutes until $prayerLabel Iqama"
+      }
+
+      AzanNotificationHelper.ensureChannels(appCtx)
+      val nm = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        ?: return Result.success()
+
+      val openIntent = Intent(appCtx, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+      }
+      val openPendingIntent = PendingIntent.getActivity(
+        appCtx,
+        REQUEST_CODE_OPEN_APP,
+        openIntent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+
+      val notification = NotificationCompat.Builder(appCtx, AzanNotificationHelper.iqamahChannelId())
+        .setSmallIcon(R.drawable.ic_launcher_foreground)
+        .setContentTitle(title)
+        .setContentText(body)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        .setAutoCancel(true)
+        .setContentIntent(openPendingIntent)
+        .build()
+
+      nm.notify(NOTIFICATION_ID, notification)
+    }
+    return Result.success()
+  }
+
+  companion object {
+    const val UNIQUE_WORK_NAME = "taha_iqama_pre_reminder_work"
+    const val LEAD_MINUTES = 5L
+    const val NOTIFICATION_ID = 9415
+
+    const val KEY_PRAYER_NAME = "key_iqama_prayer_name"
+    const val KEY_IQAMA_TIME_MILLIS = "key_iqama_time_millis"
+    const val KEY_PREFS_RAW = "key_iqama_prefs_raw"
+    const val KEY_NOW_MILLIS = "key_iqama_now_millis"
+
+    private const val PREFS_NAME = "taha_iqama_reminder_prefs"
+    private const val KEY_STORED_PREFS_RAW = "iqama_prefs_raw"
+    private const val REQUEST_CODE_OPEN_APP = 9416
+
+    fun scheduleOrCancel(
+      context: Context,
+      schedule: DailyPrayerSchedule?,
+      prefs: IqamaPreferences,
+      nowMillis: Long = System.currentTimeMillis(),
+      timeZone: TimeZone = TimeZone.getDefault(),
+    ) {
+      val appCtx = context.applicationContext
+      val rawPrefs = prefs.toStorageString()
+      saveStoredPrefsRaw(appCtx, rawPrefs)
+
+      val workManager = runCatching { WorkManager.getInstance(appCtx) }.getOrNull() ?: return
+
+      if (!prefs.notifyBefore5MinEnabled || !prefs.hasAnyEnabled() || schedule == null) {
+        workManager.cancelUniqueWork(UNIQUE_WORK_NAME)
+        return
+      }
+
+      val leadMillis = LEAD_MINUTES * 60_000L
+      val entryByPrayer = schedule.entries.associateBy { it.prayer }
+      var nextTargetPrayer: PrayerName? = null
+      var nextIqamaMillis = Long.MAX_VALUE
+      var nextTriggerAt = Long.MAX_VALUE
+
+      for (prayer in IqamaPreferences.FIVE_PRAYERS) {
+        val entry = entryByPrayer[prayer] ?: continue
+        val config = prefs.configFor(prayer)
+        val iqamaMillis = IqamaScheduleCalculator.computeIqamaTimeMillis(entry, config, timeZone)
+          ?: continue
+        val triggerAt = iqamaMillis - leadMillis
+        if (triggerAt > nowMillis && triggerAt < nextTriggerAt) {
+          nextTargetPrayer = prayer
+          nextIqamaMillis = iqamaMillis
+          nextTriggerAt = triggerAt
+        }
+      }
+
+      if (nextTargetPrayer == null) {
+        workManager.cancelUniqueWork(UNIQUE_WORK_NAME)
+        return
+      }
+
+      val delayMillis = (nextTriggerAt - nowMillis).coerceAtLeast(1L)
+      val request = OneTimeWorkRequestBuilder<IqamaReminderWorker>()
+        .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+        .setInputData(
+          workDataOf(
+            KEY_PRAYER_NAME to nextTargetPrayer.name,
+            KEY_IQAMA_TIME_MILLIS to nextIqamaMillis,
+            KEY_PREFS_RAW to rawPrefs,
+          ),
+        )
+        .addTag(UNIQUE_WORK_NAME)
+        .build()
+
+      workManager.enqueueUniqueWork(
+        UNIQUE_WORK_NAME,
+        ExistingWorkPolicy.REPLACE,
+        request,
+      )
+    }
+
+    internal fun saveStoredPrefsRaw(context: Context, raw: String) {
+      context.applicationContext
+        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .edit {
+          putString(KEY_STORED_PREFS_RAW, raw)
+        }
+    }
+
+    internal fun readStoredPrefsRaw(context: Context): String? =
+      context.applicationContext
+        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .getString(KEY_STORED_PREFS_RAW, null)
+
+    internal fun clearStateForTests(context: Context) {
+      context.applicationContext
+        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .edit {
+          clear()
+        }
+    }
+
+    private fun canPostNotifications(context: Context): Boolean {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val granted = ContextCompat.checkSelfPermission(
+          context,
+          Manifest.permission.POST_NOTIFICATIONS,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) return false
+      }
+      return runCatching {
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
+      }.getOrDefault(true)
+    }
+
+    private fun resolveTimeZone(timeZoneId: String): TimeZone =
+      timeZoneId.takeIf { it.isNotBlank() }?.let { TimeZone.getTimeZone(it) } ?: TimeZone.getDefault()
+  }
+}

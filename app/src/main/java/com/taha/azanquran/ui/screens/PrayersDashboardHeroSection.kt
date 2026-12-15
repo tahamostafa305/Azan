@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -41,8 +42,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +60,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -67,6 +72,7 @@ import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.DailyPrayerSchedule
 import com.taha.azanquran.domain.model.PrayerReminderConfig
 import com.taha.azanquran.domain.prayer.HijriDateConverter
+import com.taha.azanquran.domain.prayer.IqamaScheduleCalculator
 import com.taha.azanquran.localization.AppStrings
 import com.taha.azanquran.localization.OptimizationGuideCopy
 import com.taha.azanquran.ui.components.TahaMihrabArchHeader
@@ -74,7 +80,9 @@ import com.taha.azanquran.ui.components.TahaSoundwaveOnPill
 import com.taha.azanquran.ui.components.todayGregorianDateFallback
 import com.taha.azanquran.ui.theme.LocalTahaPaletteColors
 import com.taha.azanquran.ui.viewmodel.PrayerDashboardUiState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import java.util.TimeZone
 
 @Composable
 internal fun HeroCountdownCard(
@@ -391,6 +399,71 @@ internal fun HeroCountdownCard(
             ),
             color = Color(0xFFFCD34D),
           )
+
+          if (uiState.settings.iqamaPreferences.hasAnyEnabled() && schedule != null) {
+            val iqamaTimeZone = remember(uiState.settings.activeCity.timeZoneId) {
+              uiState.settings.activeCity.timeZoneId.takeIf { it.isNotBlank() }?.let { TimeZone.getTimeZone(it) }
+                ?: TimeZone.getDefault()
+            }
+            var iqamaNowMillis by remember(schedule, uiState.settings.iqamaPreferences) {
+              mutableLongStateOf(System.currentTimeMillis())
+            }
+            LaunchedEffect(schedule, uiState.settings.iqamaPreferences) {
+              while (true) {
+                iqamaNowMillis = System.currentTimeMillis()
+                delay(1000L)
+              }
+            }
+            val upcomingIqama = IqamaScheduleCalculator.computeUpcomingIqama(
+              schedule = schedule,
+              prefs = uiState.settings.iqamaPreferences,
+              nowMillis = iqamaNowMillis,
+              timeZone = iqamaTimeZone,
+            )
+            if (upcomingIqama != null) {
+              val iqamaPrayerLabel = strings.prayerLabel(upcomingIqama.prayerName)
+              val iqamaCountdown = IqamaScheduleCalculator.formatCountdown(
+                remainingMillis = upcomingIqama.remainingMillis,
+                isArabic = isAr,
+              )
+              val iqamaPillText = if (isAr) {
+                "الإقامة ($iqamaPrayerLabel): $iqamaCountdown"
+              } else {
+                "Iqama ($iqamaPrayerLabel): $iqamaCountdown"
+              }
+              Spacer(Modifier.height(6.dp))
+              Surface(
+                shape = RoundedCornerShape(50),
+                color = Color(0xCC1E140A),
+                border = BorderStroke(1.dp, Color(0xFFFCD34D).copy(alpha = 0.85f)),
+                modifier = Modifier
+                  .semantics(mergeDescendants = true) {}
+                  .testTag("hero_iqama_countdown_pill"),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = null,
+                    tint = Color(0xFFFCD34D),
+                    modifier = Modifier.size(14.dp),
+                  )
+                  Text(
+                    text = iqamaPillText,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                      fontWeight = FontWeight.Bold,
+                      fontFeatureSettings = "tnum",
+                    ),
+                    color = Color(0xFFFEF3C7),
+                    maxLines = 1,
+                  )
+                }
+              }
+            }
+          }
 
           Spacer(Modifier.height(6.dp))
 

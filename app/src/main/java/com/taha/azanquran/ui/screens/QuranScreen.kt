@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.BookmarkAdded
 import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Fullscreen
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -88,6 +90,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.taha.azanquran.audio.QuranPlaybackState
 import com.taha.azanquran.domain.model.AppLanguage
+import com.taha.azanquran.domain.model.AudioDownloadProgress
 import com.taha.azanquran.domain.model.MushafReadingTheme
 import com.taha.azanquran.domain.model.QuranAyah
 import com.taha.azanquran.domain.model.QuranBookmark
@@ -184,6 +187,7 @@ fun QuranScreen(
   onDeleteHifzEntry: (entryId: String) -> Unit = {},
   onOpenHifzReviewEntry: (HifzProgressEntity) -> Unit = { onOpenSurah(it.surahNumber, it.startAyah) },
   onPlayMushafAyah: (surahMeta: QuranSurahMeta, ayahNumber: Int) -> Unit = { meta, _ -> onPlaySurahFromNumber(meta.number) },
+  onDismissAudioDownloadError: () -> Unit = onCancelAudioDownload,
 ) {
   var showDuaaKhatmSheet by remember { mutableStateOf(false) }
   var showGroupKhatmahSheet by remember { mutableStateOf(false) }
@@ -344,6 +348,7 @@ fun QuranScreen(
                   playbackState = uiState.playbackState,
                   isSurahAudioOfflineReady = uiState.downloadedSurahs[selectedSurah.meta.number]?.isComplete == true,
                   isDownloadingThisSurah = uiState.activeAudioDownload?.surahNumber == selectedSurah.meta.number && uiState.activeAudioDownload.errorMessage == null,
+                  activeAudioDownload = uiState.activeAudioDownload,
                   targetAyahNumber = uiState.targetAyahNumber,
                   isLoading = uiState.isLoadingSurah,
                   isMushafMode = uiState.isMushafMode,
@@ -363,6 +368,7 @@ fun QuranScreen(
                   onOpenFullScreenMushaf = { page -> onOpenFullScreenMushaf(page) },
                   onDownloadSurahAudio = { onDownloadSurahAudio(selectedSurah.meta.number) },
                   onCancelAudioDownload = onCancelAudioDownload,
+                  onDismissAudioDownloadError = onDismissAudioDownloadError,
                   language = language,
                   onOpenDuaaKhatm = { showDuaaKhatmSheet = true },
                   tajweedHighlightEnabled = uiState.tajweedHighlightEnabled,
@@ -541,8 +547,10 @@ private fun SurahReaderContent(
   onOpenFullScreenMushaf: (Int) -> Unit = {},
   isSurahAudioOfflineReady: Boolean = false,
   isDownloadingThisSurah: Boolean = false,
+  activeAudioDownload: AudioDownloadProgress? = null,
   onDownloadSurahAudio: () -> Unit = {},
   onCancelAudioDownload: () -> Unit = {},
+  onDismissAudioDownloadError: () -> Unit = onCancelAudioDownload,
   language: AppLanguage = AppLanguage.EN,
   onOpenDuaaKhatm: () -> Unit = {},
   tajweedHighlightEnabled: Boolean = false,
@@ -843,7 +851,7 @@ private fun SurahReaderContent(
               FilterChip(
                 selected = selectedReciter == reciter,
                 onClick = { onSelectReciter(reciter) },
-                label = { Text(reciter.displayName, maxLines = 1) },
+                label = { Text(reciter.localizedName(isArabicUi), maxLines = 1) },
               )
             }
           }
@@ -961,12 +969,68 @@ private fun SurahReaderContent(
             )
           }
 
+          if (activeAudioDownload?.surahNumber == surah.meta.number && activeAudioDownload.errorMessage != null) {
+            Spacer(Modifier.height(8.dp))
+            Surface(
+              shape = RoundedCornerShape(14.dp),
+              color = MaterialTheme.colorScheme.errorContainer,
+              modifier = Modifier
+                .fillMaxWidth()
+                .testTag("surah_audio_download_error_banner"),
+            ) {
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                Text(
+                  text = activeAudioDownload.errorMessage,
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.onErrorContainer,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
+                  modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                  onClick = onDownloadSurahAudio,
+                  modifier = Modifier.testTag("surah_audio_download_retry_button"),
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                  )
+                  Spacer(Modifier.width(4.dp))
+                  Text(
+                    text = if (isArabicUi) "إعادة المحاولة" else "Retry",
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    fontWeight = FontWeight.SemiBold,
+                  )
+                }
+                IconButton(
+                  onClick = onDismissAudioDownloadError,
+                  modifier = Modifier.testTag("surah_audio_download_error_dismiss"),
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = strings.cancel,
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.size(18.dp),
+                  )
+                }
+              }
+            }
+          }
+
           if (isLoading) {
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
               CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
               Spacer(Modifier.width(8.dp))
-              Text(selectedReciter.displayName, style = MaterialTheme.typography.labelSmall)
+              Text(selectedReciter.localizedName(isArabicUi), style = MaterialTheme.typography.labelSmall)
             }
           }
           }
@@ -1436,7 +1500,7 @@ private fun QuranAudioMiniBar(
             overflow = TextOverflow.Ellipsis,
           )
           Text(
-            text = playback.reciter.displayName,
+            text = playback.reciter.localizedName(LocalLayoutDirection.current == LayoutDirection.Rtl),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

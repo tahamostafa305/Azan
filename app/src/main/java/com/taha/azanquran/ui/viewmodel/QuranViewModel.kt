@@ -512,6 +512,10 @@ class QuranViewModel(
     offlineAudioManager?.cancelActiveDownload()
   }
 
+  fun dismissAudioDownloadError() {
+    offlineAudioManager?.dismissError()
+  }
+
   fun deleteSurahAudioOffline(surahNumber: Int) {
     val mgr = offlineAudioManager ?: return
     val reciter = uiState.value.selectedReciter

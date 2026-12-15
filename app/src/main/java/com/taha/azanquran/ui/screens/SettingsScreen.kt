@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Watch
@@ -99,10 +100,15 @@ import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.AsrJuristic
 import com.taha.azanquran.domain.model.CalculationMethod
 import com.taha.azanquran.domain.model.HighLatitudeRuleOption
+import com.taha.azanquran.domain.model.HomeCardId
+import com.taha.azanquran.domain.model.HomeDisplayMode
+import com.taha.azanquran.domain.model.HomeLayoutConfig
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.QuranReciter
 import com.taha.azanquran.domain.model.ThemeMode
 import com.taha.azanquran.domain.model.ThemePalette
+import com.taha.azanquran.domain.prayer.IqamaMode
+import com.taha.azanquran.domain.prayer.IqamaPreferences
 import com.taha.azanquran.domain.quran.MadinaMushafAssetPackHelper
 import com.taha.azanquran.domain.quran.MadinaMushafPageCache
 import com.taha.azanquran.localization.LocalAppStrings
@@ -113,6 +119,8 @@ import com.taha.azanquran.notifications.FloatingAthkarService
 import com.taha.azanquran.notifications.MonthlyScheduleShareHelper
 import com.taha.azanquran.ui.components.AppUpdatesSettingsCard
 import com.taha.azanquran.ui.components.AzanSelfCheckCard
+import com.taha.azanquran.ui.components.HomeCustomizationBottomSheet
+import com.taha.azanquran.ui.components.IqamaSettingsBottomSheet
 import com.taha.azanquran.ui.components.OfflineMadinaMushafSettingsCard
 import com.taha.azanquran.ui.components.PeriodicReminderSettingsCard
 import com.taha.azanquran.ui.components.SmartwatchBridgeSheet
@@ -181,12 +189,16 @@ fun SettingsScreen(
   onRamadanPreviewModeChange: (Boolean) -> Unit = {},
   onRamadanImsakOffsetChange: (Int) -> Unit = {},
   onOpenMuezzinSoundPacks: () -> Unit = {},
+  onUpdateHomeLayoutConfig: (HomeLayoutConfig) -> Unit = {},
+  onUpdateIqamaPreferences: (IqamaPreferences) -> Unit = {},
 ) {
   val context = LocalContext.current
   val lifecycleOwner = LocalLifecycleOwner.current
   val strings = LocalAppStrings.current
   val scope = rememberCoroutineScope()
   val isAr = settings.language == AppLanguage.AR || settings.language == AppLanguage.UR
+  var showHomeCustomizationSheet by remember { mutableStateOf(false) }
+  var showIqamaSettingsSheet by remember { mutableStateOf(false) }
 
   val checkNotificationsReady: () -> Boolean = {
     val runtimeOk = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
@@ -513,6 +525,54 @@ fun SettingsScreen(
               Text("${strings.languageLabel}: ${settings.language.nativeName}")
             }
 
+            val homeConfig = remember(settings.homeLayoutConfig) { settings.homeLayoutConfig.normalized() }
+            val homeModeSummary = remember(homeConfig, isAr) {
+              val visibleCount = homeConfig.visibleOrderedCards().size
+              val totalCount = HomeCardId.entries.size
+              if (homeConfig.mode == HomeDisplayMode.SIMPLE) {
+                if (isAr) "مبسّط • مواقيت الصلاة فقط" else "Simple • Prayer times only"
+              } else {
+                if (isAr) "كامل • $visibleCount / $totalCount بطاقات" else "Full • $visibleCount / $totalCount cards"
+              }
+            }
+            Surface(
+              onClick = { showHomeCustomizationSheet = true },
+              shape = RoundedCornerShape(14.dp),
+              color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+              border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+              modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .testTag("settings_home_customization_button"),
+            ) {
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Tune,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.size(20.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = if (isAr) "تخصيص الشاشة الرئيسية" else "Customize Home Screen",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                  )
+                  Text(
+                    text = homeModeSummary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+              }
+            }
+
             SettingsSwitchRow(
               title = if (isAr) "نظام 24 ساعة" else "24-Hour Time Format",
               checked = settings.use24Hour,
@@ -739,6 +799,55 @@ fun SettingsScreen(
               onCheckedChange = onIqamah15mChange,
               testTag = "settings_iqamah_switch",
             )
+            val configuredIqamaCount = remember(settings.iqamaPreferences) {
+              IqamaPreferences.FIVE_PRAYERS.count {
+                settings.iqamaPreferences.configFor(it).mode != IqamaMode.OFF
+              }
+            }
+            val iqamaSummaryText = remember(configuredIqamaCount, isAr) {
+              if (configuredIqamaCount == 0) {
+                if (isAr) "غير مفعّلة" else "Off"
+              } else {
+                if (isAr) "$configuredIqamaCount / 5 صلوات مفعّلة" else "$configuredIqamaCount / 5 prayers configured"
+              }
+            }
+            Surface(
+              onClick = { showIqamaSettingsSheet = true },
+              shape = RoundedCornerShape(14.dp),
+              color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+              border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+              modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .testTag("settings_iqama_times_button"),
+            ) {
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Schedule,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.size(20.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = if (isAr) "مواقيت الإقامة" else "Iqama Times",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                  )
+                  Text(
+                    text = iqamaSummaryText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+              }
+            }
             com.taha.azanquran.ui.components.ReminderVolumeControlsCard(
               language = settings.language,
               preReminderVolumePercent = settings.preReminderVolumePercent,
@@ -1316,6 +1425,24 @@ fun SettingsScreen(
           .padding(16.dp),
       )
     }
+  }
+
+  if (showHomeCustomizationSheet) {
+    HomeCustomizationBottomSheet(
+      config = settings.homeLayoutConfig,
+      isArabic = isAr,
+      onConfigChange = onUpdateHomeLayoutConfig,
+      onDismiss = { showHomeCustomizationSheet = false },
+    )
+  }
+
+  if (showIqamaSettingsSheet) {
+    IqamaSettingsBottomSheet(
+      prefs = settings.iqamaPreferences,
+      isArabic = isAr,
+      onPrefsChange = onUpdateIqamaPreferences,
+      onDismiss = { showIqamaSettingsSheet = false },
+    )
   }
 }
 

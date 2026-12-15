@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Looper
 import android.widget.Chronometer
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -14,8 +15,11 @@ import com.taha.azanquran.R
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.prayer.OfflineCities
+import com.taha.azanquran.notifications.BootCompletedReceiver
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -53,7 +57,7 @@ class BigNextPrayerWidgetTest {
   }
 
   @Test
-  fun manifest_registersBothBigWidgetProvidersForUpdateAndBootCompleted() {
+  fun manifest_registersBothBigWidgetProvidersForUpdateWithoutDuplicateBootCompleted() {
     val pm = app.packageManager
     val flags = PackageManager.ResolveInfoFlags.of(0)
     val expectedProviders = listOf(
@@ -76,11 +80,54 @@ class BigNextPrayerWidgetTest {
         "Expected $providerName to be registered for APPWIDGET_UPDATE",
         updateReceivers.contains(providerName),
       )
-      assertTrue(
-        "Expected $providerName to be registered for BOOT_COMPLETED",
+      assertFalse(
+        "Expected $providerName NOT to duplicate BOOT_COMPLETED (handled by BootCompletedReceiver)",
         bootReceivers.contains(providerName),
       )
     }
+
+    assertTrue(
+      "Expected BootCompletedReceiver to be registered for BOOT_COMPLETED",
+      bootReceivers.contains(BootCompletedReceiver::class.java.name),
+    )
+  }
+
+  @Test
+  fun requestUpdateAfterReboot_updatesBothBigWidgetsCleanly() = runBlocking {
+    val widgetManager = AppWidgetManager.getInstance(app)
+    val shadowWidgetManager = Shadows.shadowOf(widgetManager)
+    val alarmManager = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    val shadowAlarm = Shadows.shadowOf(alarmManager)
+
+    val id4x2 = shadowWidgetManager.createWidget(
+      BigNextPrayerWidget4x2Provider::class.java,
+      R.layout.widget_big_next_prayer_4x2,
+    )
+    val id4x4 = shadowWidgetManager.createWidget(
+      BigNextPrayerWidget4x4Provider::class.java,
+      R.layout.widget_big_next_prayer_4x4,
+    )
+
+    NoorAzanWidgetProvider.requestUpdate(app)
+
+    // Pump main looper while IO coroutines launched by updateAllWidgets complete and schedule refresh alarms
+    var attempts = 0
+    while (attempts < 80 && shadowAlarm.scheduledAlarms.size < 2) {
+      Shadows.shadowOf(Looper.getMainLooper()).idle()
+      delay(50L)
+      attempts++
+    }
+    Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+    assertNotNull("Expected 4x2 widget view to be updated via NoorAzanWidgetProvider.requestUpdate", shadowWidgetManager.getViewFor(id4x2))
+    assertNotNull("Expected 4x4 widget view to be updated via NoorAzanWidgetProvider.requestUpdate", shadowWidgetManager.getViewFor(id4x4))
+    assertTrue(
+      "Expected both 4x2 and 4x4 refresh alarms scheduled after reboot update (found ${shadowAlarm.scheduledAlarms.size})",
+      shadowAlarm.scheduledAlarms.size >= 2,
+    )
+
+    BigNextPrayerWidget4x2Provider().onDisabled(app)
+    BigNextPrayerWidget4x4Provider().onDisabled(app)
   }
 
   @Test

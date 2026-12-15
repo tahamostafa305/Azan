@@ -1,5 +1,12 @@
 # Changelog — Taha Azan & Quran
 
+## [3.7.0] — Home Screen Customization, 8 Verified Reciters, Iqama Countdown & Boot Cleanup
+
+- **Home Screen Customization**: Added «تخصيص الشاشة الرئيسية» in Settings supporting Simple mode (prayer times + countdown only) and Full mode with immediate show/hide toggles and drag-and-drop card reordering (keeping prayer times and countdown always visible).
+- **8 Additional Verified Reciters & Retry UI**: Live-verified availability and bitrates on `cdn.islamic.network` and added Abdurrahman As-Sudais, Saud Al-Shuraim, Muhammad Ayyub, Ayman Suwayd, Abdullah Basfar, Hani Ar-Rifai, Al-Minshawi (Mujawwad), and Abdul Basit (Mujawwad) with Arabic names, plus clear error banners and Retry buttons for failed surah/pack audio downloads.
+- **Iqama Times & Optional 5-Minute Light Reminder**: Added per-prayer Iqama settings (Off / After Azan N min / Fixed Time HH:mm), a live upcoming Iqama countdown pill in the home hero card when enabled, and an optional off-by-default 5-minute WorkManager pre-Iqama light notification independent of Azan scheduling and `AlarmManager`.
+- **Widget `BOOT_COMPLETED` Deduplication**: Removed redundant `BOOT_COMPLETED` intent filters from `BigNextPrayerWidget4x2Provider` and `BigNextPrayerWidget4x4Provider` since `BootCompletedReceiver` already updates all widgets centrally on reboot.
+
 ## [3.6.3] — Complete Privacy Disclosure, All-Widget Contrast & Rounded Shape, Accurate Config Preview & 48dp Mushaf Toolbar
 
 - **Complete Runtime Privacy Disclosure**: Audited all 21 runtime network hosts across the Android and Wear apps and added the two remaining hosts (`*.basemaps.cartocdn.com` Carto Voyager tile failover and `github.com` for update APKs and muezzin sound pack manifest) to both the in-app Privacy sheet and hosted `public/privacy.html`.

@@ -1429,6 +1429,8 @@ private fun AzanMainScaffold(
                 onOpenMuezzinSoundPacks = {
                   navController.navigate(Routes.MUEZZIN_PACKS) { launchSingleTop = true }
                 },
+                onUpdateHomeLayoutConfig = { prayerViewModel.updateHomeLayoutConfig(it) },
+                onUpdateIqamaPreferences = { prayerViewModel.updateIqamaPreferences(it) },
               )
             }
             composable(Routes.MUEZZIN_PACKS) {

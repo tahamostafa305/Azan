@@ -22,6 +22,7 @@ import com.taha.azanquran.domain.model.AsrJuristic
 import com.taha.azanquran.domain.model.CalculationMethod
 import com.taha.azanquran.domain.model.DailyPrayerSchedule
 import com.taha.azanquran.domain.model.HighLatitudeRuleOption
+import com.taha.azanquran.domain.model.HomeLayoutConfig
 import com.taha.azanquran.domain.model.NightAndSunnahMilestones
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.PrayerReminderConfig
@@ -33,6 +34,7 @@ import com.taha.azanquran.domain.prayer.FastingDayStatus
 import com.taha.azanquran.domain.prayer.GregorianDate
 import com.taha.azanquran.domain.prayer.HijriDate
 import com.taha.azanquran.domain.prayer.HijriDateConverter
+import com.taha.azanquran.domain.prayer.IqamaPreferences
 import com.taha.azanquran.domain.prayer.IslamicCalendarEvents
 import com.taha.azanquran.domain.prayer.OfflineCities
 import com.taha.azanquran.domain.prayer.PrayerTimesCalculator
@@ -48,6 +50,7 @@ import com.taha.azanquran.location.NearbyPlaceCategory
 import com.taha.azanquran.localization.FastingEventsCopy
 import com.taha.azanquran.localization.stringsFor
 import com.taha.azanquran.notifications.AutoSilentDndManager
+import com.taha.azanquran.notifications.IqamaReminderWorker
 import com.taha.azanquran.notifications.MosqueQuietStatus
 import com.taha.azanquran.notifications.MosqueQuietToggleResult
 import com.taha.azanquran.notifications.OngoingCountdownNotificationHelper
@@ -309,6 +312,16 @@ class PrayerDashboardViewModel(
       old.completedFastsCount == new.completedFastsCount &&
       old.upcomingIslamicEvents == new.upcomingIslamicEvents &&
       old.nightMilestones == new.nightMilestones
+  }.onEach { snapshot ->
+    if (snapshot.settings.iqamaPreferences.notifyBefore5MinEnabled) {
+      val tz = TimeZone.getTimeZone(snapshot.settings.activeCity.timeZoneId)
+      IqamaReminderWorker.scheduleOrCancel(
+        context = appContext,
+        schedule = snapshot.schedule,
+        prefs = snapshot.settings.iqamaPreferences,
+        timeZone = tz,
+      )
+    }
   }.flowOn(Dispatchers.Default)
 
   val uiState: StateFlow<PrayerDashboardUiState> = combine(
@@ -411,6 +424,26 @@ class PrayerDashboardViewModel(
 
   fun setThemePalette(palette: com.taha.azanquran.domain.model.ThemePalette) {
     viewModelScope.launch { settingsRepository.setThemePalette(palette) }
+  }
+
+  fun updateHomeLayoutConfig(config: HomeLayoutConfig) {
+    viewModelScope.launch {
+      settingsRepository.updateHomeLayoutConfig(config)
+    }
+  }
+
+  fun updateIqamaPreferences(prefs: IqamaPreferences) {
+    viewModelScope.launch {
+      settingsRepository.updateIqamaPreferences(prefs)
+      val curSchedule = uiState.value.schedule
+      val tz = TimeZone.getTimeZone(latestSettings().activeCity.timeZoneId)
+      IqamaReminderWorker.scheduleOrCancel(
+        context = appContext,
+        schedule = curSchedule,
+        prefs = prefs,
+        timeZone = tz,
+      )
+    }
   }
 
   fun setRamadanPreviewModeEnabled(enabled: Boolean) {

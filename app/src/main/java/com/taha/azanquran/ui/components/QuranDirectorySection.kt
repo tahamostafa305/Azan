@@ -262,6 +262,7 @@ fun SurahDirectoryContent(
 
     // Qari Voice Selector
     item(key = "reciter_selector", contentType = "chips_row") {
+      val isAr = language == AppLanguage.AR || language == AppLanguage.UR
       Column {
         Text(
           text = strings.reciterLabel,
@@ -281,7 +282,7 @@ fun SurahDirectoryContent(
               leadingIcon = {
                 Icon(Icons.Default.Headphones, contentDescription = null, modifier = Modifier.size(16.dp))
               },
-              label = { Text(reciter.displayName, maxLines = 1) },
+              label = { Text(reciter.localizedName(isAr), maxLines = 1) },
               modifier = Modifier.testTag("reciter_chip_${reciter.name.lowercase()}"),
             )
           }

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Loop
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Button
@@ -44,14 +45,17 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.taha.azanquran.audio.QuranPlaybackState
@@ -84,8 +88,11 @@ fun MushafOfflineAudioSheet(
   onSetAyahLoopRange: (Int?, Int?) -> Unit = { _, _ -> },
   onSetSleepTimer: (Int?) -> Unit = {},
   onDownloadReciterPack: (QuranReciter) -> Unit = {},
+  onDismissError: () -> Unit = onCancelDownload,
 ) {
   val strings = LocalAppStrings.current
+  val isAr = LocalLayoutDirection.current == LayoutDirection.Rtl
+  val retryLabel = if (isAr) "إعادة المحاولة" else "Retry"
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
   ModalBottomSheet(
@@ -146,14 +153,16 @@ fun MushafOfflineAudioSheet(
           FilterChip(
             selected = selectedReciter == reciter,
             onClick = { onSelectReciter(reciter) },
-            label = { Text(reciter.displayName) },
+            label = { Text(reciter.localizedName(isAr)) },
             modifier = Modifier.testTag("mushaf_audio_reciter_${reciter.name.lowercase()}"),
           )
         }
       }
 
-      // Full Reciter Offline Pack download button / progress
+      // Full Reciter Offline Pack download button / progress / error
       val packDownload = activeDownload?.takeIf { it.surahNumber == 0 && it.errorMessage == null }
+      val packError = activeDownload?.takeIf { it.surahNumber == 0 && it.errorMessage != null }
+      val surahError = activeDownload?.takeIf { it.surahNumber > 0 && it.errorMessage != null }
       val completedCount = downloadedSurahs.count { it.value.isComplete }
       if (packDownload != null) {
         Surface(
@@ -192,6 +201,66 @@ fun MushafOfflineAudioSheet(
             )
           }
         }
+      } else if (packError != null) {
+        Surface(
+          shape = RoundedCornerShape(14.dp),
+          color = MaterialTheme.colorScheme.errorContainer,
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("mushaf_audio_pack_error_card"),
+        ) {
+          Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = packError.errorMessage.orEmpty(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+              )
+              IconButton(
+                onClick = onDismissError,
+                modifier = Modifier.testTag("mushaf_audio_pack_error_dismiss"),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Close,
+                  contentDescription = strings.cancel,
+                  tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
+              }
+            }
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.End,
+            ) {
+              TextButton(
+                onClick = { onDownloadReciterPack(packError.reciter) },
+                modifier = Modifier.testTag("mushaf_audio_pack_retry"),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Refresh,
+                  contentDescription = null,
+                  modifier = Modifier.size(16.dp),
+                  tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                  text = retryLabel,
+                  color = MaterialTheme.colorScheme.onErrorContainer,
+                  fontWeight = FontWeight.SemiBold,
+                )
+              }
+            }
+          }
+        }
       } else if (completedCount < 114) {
         OutlinedButton(
           onClick = { onDownloadReciterPack(selectedReciter) },
@@ -203,10 +272,80 @@ fun MushafOfflineAudioSheet(
           Icon(Icons.Default.DownloadForOffline, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(8.dp))
           Text(
-            text = "${selectedReciter.displayName} • ${copy.downloadSurahAudio} (114)",
+            text = "${selectedReciter.localizedName(isAr)} • ${copy.downloadSurahAudio} (114)",
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
+        }
+      }
+
+      if (surahError != null) {
+        Surface(
+          shape = RoundedCornerShape(14.dp),
+          color = MaterialTheme.colorScheme.errorContainer,
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("mushaf_audio_surah_error_card"),
+        ) {
+          Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = surahError.surahName,
+                  style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                  color = MaterialTheme.colorScheme.onErrorContainer,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                  text = surahError.errorMessage.orEmpty(),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = MaterialTheme.colorScheme.onErrorContainer,
+                  maxLines = 3,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+              IconButton(
+                onClick = onDismissError,
+                modifier = Modifier.testTag("mushaf_audio_surah_error_dismiss"),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Close,
+                  contentDescription = strings.cancel,
+                  tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
+              }
+            }
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.End,
+            ) {
+              TextButton(
+                onClick = { onDownloadSurah(surahError.surahNumber) },
+                modifier = Modifier.testTag("mushaf_audio_surah_retry"),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Refresh,
+                  contentDescription = null,
+                  modifier = Modifier.size(16.dp),
+                  tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                  text = retryLabel,
+                  color = MaterialTheme.colorScheme.onErrorContainer,
+                  fontWeight = FontWeight.SemiBold,
+                )
+              }
+            }
+          }
         }
       }
 
@@ -242,7 +381,7 @@ fun MushafOfflineAudioSheet(
                   text = if (cachedInfo != null && cachedInfo.isComplete) {
                     "${copy.offlineAudioReadyLabel} • ${formatByteSize(cachedInfo.totalBytes)}"
                   } else {
-                    "${currentSurah.ayahCount} ${strings.ayahsLabel} • ${selectedReciter.displayName}"
+                    "${currentSurah.ayahCount} ${strings.ayahsLabel} • ${selectedReciter.localizedName(isAr)}"
                   },
                   style = MaterialTheme.typography.labelSmall,
                   color = if (isDownloadedComplete) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
