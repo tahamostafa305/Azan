@@ -491,7 +491,14 @@ private fun QuranTwoPaneEmptyDetail(
     ) {
       Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
       Spacer(Modifier.width(8.dp))
-      Text("${strings.continueReading}: ${uiState.lastSurahName} (${uiState.lastAyahNumber})")
+      val isRtlUi = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+      val displayLastSurah = if (isRtlUi) {
+        com.taha.azanquran.domain.quran.QuranCatalog.surahByNumber(uiState.lastSurahNumber)?.arabicName
+          ?: uiState.lastSurahName
+      } else {
+        uiState.lastSurahName
+      }
+      Text("${strings.continueReading}: $displayLastSurah (${uiState.lastAyahNumber})")
     }
     Spacer(Modifier.height(10.dp))
     OutlinedButton(

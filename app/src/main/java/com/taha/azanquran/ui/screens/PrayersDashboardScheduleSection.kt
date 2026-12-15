@@ -264,8 +264,9 @@ internal fun PrayerRowCard(
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
+          val isRtlUi = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
           Text(
-            text = entry.formattedTime,
+            text = localizePrayerTimeForDisplay(entry.formattedTime, isRtlUi),
             style = MaterialTheme.typography.titleMedium.copy(
               fontWeight = FontWeight.Bold,
             ),

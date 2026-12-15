@@ -215,7 +215,8 @@ fun WorshipAnalyticsCard(
       ) {
         Text(
           text = if (isAr) {
-            "الالتزام بالصلوات (${summary.periodDays} يوماً)"
+            val dayUnit = if (summary.periodDays in 3..10) "أيام" else "يوماً"
+            "الالتزام بالصلوات (${summary.periodDays} $dayUnit)"
           } else {
             "Prayer Consistency (${summary.periodDays} days)"
           },

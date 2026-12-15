@@ -157,8 +157,9 @@ internal fun HeroCountdownCard(
                 if (schedule != null) {
                   val summary = buildString {
                     appendLine("${strings.appName} — ${schedule.cityName} (${schedule.hijriDate})")
+                    val isArabicUi = uiState.settings.language == AppLanguage.AR || uiState.settings.language == AppLanguage.UR
                     schedule.entries.forEach { e ->
-                      appendLine("${strings.prayerLabel(e.prayer)}: ${e.formattedTime}")
+                      appendLine("${strings.prayerLabel(e.prayer)}: ${localizePrayerTimeForDisplay(e.formattedTime, isArabicUi)}")
                     }
                     appendLine("${strings.qiblaDirection}: ${schedule.qiblaBearingDegrees.toInt()}°")
                   }
@@ -467,9 +468,14 @@ internal fun HeroCountdownCard(
 
           Spacer(Modifier.height(6.dp))
 
+          val isArabicUi = uiState.settings.language == AppLanguage.AR || uiState.settings.language == AppLanguage.UR
           TahaSoundwaveOnPill(
             enabled = isNextAlertOn,
-            label = if (isNextAlertOn) "On" else "Off",
+            label = if (isArabicUi) {
+              if (isNextAlertOn) "مفعّل" else "صامت"
+            } else {
+              if (isNextAlertOn) "On" else "Off"
+            },
             onClick = onCustomizeNextPrayer,
             modifier = Modifier.testTag("hero_soundwave_pill"),
           )
@@ -506,7 +512,9 @@ internal fun HeroCountdownCard(
             }
 
             Text(
-              text = uiState.nextPrayer?.formattedTime ?: "--:--",
+              text = uiState.nextPrayer?.formattedTime?.let {
+                localizePrayerTimeForDisplay(it, isArabicUi)
+              } ?: "--:--",
               style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
               color = Color(0xFFFCD34D),
             )
@@ -515,6 +523,15 @@ internal fun HeroCountdownCard(
       }
     }
   }
+}
+
+internal fun localizePrayerTimeForDisplay(formattedTime: String, isArabic: Boolean): String {
+  if (!isArabic) return formattedTime
+  return formattedTime
+    .replace(" AM", " ص")
+    .replace(" PM", " م")
+    .replace("AM", "ص")
+    .replace("PM", "م")
 }
 
 @Composable

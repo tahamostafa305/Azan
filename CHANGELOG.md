@@ -1,5 +1,11 @@
 # Changelog — Taha Azan & Quran
 
+## [3.7.2] — Arabic UI Polish on Home, Quran & Worship Screens
+
+- **Arabic Prayer Time & Alert Pill Formatting**: Displayed localized `ص`/`م` time suffixes and `مفعّل`/`صامت` alert pill labels on the Arabic Home screen even when the device system locale is English.
+- **Arabic Continue-Reading Surah Name**: Displayed the Arabic Surah name in the «متابعة القراءة» button inside the Quran screen when RTL/Arabic is active.
+- **Arabic Plural Grammar in Worship Stats**: Fixed `7 يوماً` to `7 أيام` while preserving `30 يوماً` in the prayer consistency card.
+
 ## [3.7.1] — Silent Independent Pre-Iqama Channel, Same-Day Chaining, CDN Bitrate Cleanup & Backup Support
 
 - **CDN Reciter Fallback Cleanup**: Set `fallbackBitrates = emptyList()` for `SHURAIM`, `AYYUB`, `AYMAN_SUWAYD`, `MINSHAWI_MUJAWWAD`, and `ABDUL_BASIT_MUJAWWAD` (preserving their verified `primaryBitrate`) to avoid 403 requests on unavailable bitrates.
