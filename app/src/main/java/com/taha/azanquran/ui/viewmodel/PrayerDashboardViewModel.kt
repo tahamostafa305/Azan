@@ -313,15 +313,13 @@ class PrayerDashboardViewModel(
       old.upcomingIslamicEvents == new.upcomingIslamicEvents &&
       old.nightMilestones == new.nightMilestones
   }.onEach { snapshot ->
-    if (snapshot.settings.iqamaPreferences.notifyBefore5MinEnabled) {
-      val tz = TimeZone.getTimeZone(snapshot.settings.activeCity.timeZoneId)
-      IqamaReminderWorker.scheduleOrCancel(
-        context = appContext,
-        schedule = snapshot.schedule,
-        prefs = snapshot.settings.iqamaPreferences,
-        timeZone = tz,
-      )
-    }
+    val tz = TimeZone.getTimeZone(snapshot.settings.activeCity.timeZoneId)
+    IqamaReminderWorker.scheduleOrCancel(
+      context = appContext,
+      schedule = snapshot.schedule,
+      prefs = snapshot.settings.iqamaPreferences,
+      timeZone = tz,
+    )
   }.flowOn(Dispatchers.Default)
 
   val uiState: StateFlow<PrayerDashboardUiState> = combine(

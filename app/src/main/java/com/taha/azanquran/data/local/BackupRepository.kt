@@ -11,9 +11,11 @@ import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.AsrJuristic
 import com.taha.azanquran.domain.model.CalculationMethod
 import com.taha.azanquran.domain.model.HighLatitudeRuleOption
+import com.taha.azanquran.domain.model.HomeLayoutConfig
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.ThemeMode
 import com.taha.azanquran.domain.model.ThemePalette
+import com.taha.azanquran.domain.prayer.IqamaPreferences
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -349,6 +351,8 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
         put("exemptionPause", settings.prayerExemptionPauseEnabled)
         put("hijriDayAdjustment", settings.hijriDayAdjustment)
         put("dailyInspirationEnabled", settings.dailyInspirationEnabled)
+        put("homeLayoutConfig", settings.homeLayoutConfig.toStorageString())
+        put("iqamaPreferences", settings.iqamaPreferences.toStorageString())
         put("prayerVolumes", JSONObject().apply {
           settings.reminderConfigs.forEach { (prayer, cfg) ->
             put(prayer.name, cfg.volumePercent)
@@ -536,6 +540,18 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
         if (s.has("hijriDayAdjustment")) settingsRepository.setHijriDayAdjustment(s.optInt("hijriDayAdjustment", 0))
         if (s.has("dailyInspirationEnabled")) {
           settingsRepository.setDailyInspirationReminder(s.optBoolean("dailyInspirationEnabled", true))
+        }
+        if (s.has("homeLayoutConfig")) {
+          val rawLayout = s.optString("homeLayoutConfig", "")
+          if (rawLayout.isNotBlank()) {
+            settingsRepository.updateHomeLayoutConfig(HomeLayoutConfig.fromStorageString(rawLayout))
+          }
+        }
+        if (s.has("iqamaPreferences")) {
+          val rawIqama = s.optString("iqamaPreferences", "")
+          if (rawIqama.isNotBlank()) {
+            settingsRepository.updateIqamaPreferences(IqamaPreferences.fromStorageString(rawIqama))
+          }
         }
         s.optJSONObject("prayerVolumes")?.let { volumesObj ->
           PrayerName.entries.forEach { prayer ->

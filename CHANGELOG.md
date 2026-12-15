@@ -1,5 +1,12 @@
 # Changelog — Taha Azan & Quran
 
+## [3.7.1] — Silent Independent Pre-Iqama Channel, Same-Day Chaining, CDN Bitrate Cleanup & Backup Support
+
+- **CDN Reciter Fallback Cleanup**: Set `fallbackBitrates = emptyList()` for `SHURAIM`, `AYYUB`, `AYMAN_SUWAYD`, `MINSHAWI_MUJAWWAD`, and `ABDUL_BASIT_MUJAWWAD` (preserving their verified `primaryBitrate`) to avoid 403 requests on unavailable bitrates.
+- **Independent Silent Pre-Iqama Channel**: Moved pre-Iqama reminders to a dedicated `IMPORTANCE_LOW`, soundless, vibration-off channel (`taha_pre_iqama_silent_v1`) completely independent from Azan notification channels.
+- **Same-Day Iqama Reminder Chaining**: Updated `IqamaReminderWorker` to automatically chain the next remaining Iqama reminder of the same day after firing without duplicates, while cancelling/replacing cleanly when disabled or changed.
+- **Backup & Restore Support**: Added `homeLayoutConfig` and `iqamaPreferences` to JSON backup export and restore in `BackupRepository` with safe handling of legacy backup files missing these keys.
+
 ## [3.7.0] — Home Screen Customization, 8 Verified Reciters, Iqama Countdown & Boot Cleanup
 
 - **Home Screen Customization**: Added «تخصيص الشاشة الرئيسية» in Settings supporting Simple mode (prayer times + countdown only) and Full mode with immediate show/hide toggles and drag-and-drop card reordering (keeping prayer times and countdown always visible).

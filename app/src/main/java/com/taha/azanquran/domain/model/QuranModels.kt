@@ -39,7 +39,7 @@ enum class QuranReciter(
     "سعود الشريم",
     "Haramain • Makkah",
     primaryBitrate = 64,
-    fallbackBitrates = listOf(128),
+    fallbackBitrates = emptyList(),
   ),
   AYYUB(
     "ar.muhammadayyoub",
@@ -47,7 +47,7 @@ enum class QuranReciter(
     "محمد أيوب",
     "Haramain • Madinah",
     primaryBitrate = 128,
-    fallbackBitrates = listOf(64),
+    fallbackBitrates = emptyList(),
   ),
   AYMAN_SUWAYD(
     "ar.aymanswoaid",
@@ -55,7 +55,7 @@ enum class QuranReciter(
     "أيمن سويد",
     "Tajweed • Syria",
     primaryBitrate = 64,
-    fallbackBitrates = listOf(128),
+    fallbackBitrates = emptyList(),
   ),
   BASFAR(
     "ar.abdullahbasfar",
@@ -79,7 +79,7 @@ enum class QuranReciter(
     "محمد صديق المنشاوي (مجود)",
     "Mujawwad • Egypt",
     primaryBitrate = 64,
-    fallbackBitrates = listOf(128),
+    fallbackBitrates = emptyList(),
   ),
   ABDUL_BASIT_MUJAWWAD(
     "ar.abdulsamad",
@@ -87,7 +87,7 @@ enum class QuranReciter(
     "عبد الباسط عبد الصمد (مجود)",
     "Mujawwad • Egypt",
     primaryBitrate = 64,
-    fallbackBitrates = listOf(128),
+    fallbackBitrates = emptyList(),
   );
 
   fun localizedName(isArabic: Boolean): String = if (isArabic) arabicName else displayName

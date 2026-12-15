@@ -41,7 +41,7 @@ class QuranRecitersCdnTest {
         )
 
         val candidates = QuranFallbackData.candidateAudioUrlsFor(ayah, reciter)
-        assertTrue("Expected at least 2 candidate URLs for ${reciter.name}", candidates.size >= 2)
+        assertTrue("Expected at least 1 candidate URL for ${reciter.name}", candidates.size >= 1)
         assertEquals("Primary URL must be first candidate", primaryUrl, candidates.first())
         assertEquals("Candidate URLs must be distinct", candidates.size, candidates.toSet().size)
         candidates.forEach { url ->
@@ -55,13 +55,13 @@ class QuranRecitersCdnTest {
   fun new8VerifiedRecitersUseLiveProbedPrimaryAndFallbackBitrates() {
     val expected = mapOf(
       QuranReciter.SUDAIS to Triple("ar.abdurrahmaansudais", 192, listOf(64)),
-      QuranReciter.SHURAIM to Triple("ar.saoodshuraym", 64, listOf(128)),
-      QuranReciter.AYYUB to Triple("ar.muhammadayyoub", 128, listOf(64)),
-      QuranReciter.AYMAN_SUWAYD to Triple("ar.aymanswoaid", 64, listOf(128)),
+      QuranReciter.SHURAIM to Triple("ar.saoodshuraym", 64, emptyList()),
+      QuranReciter.AYYUB to Triple("ar.muhammadayyoub", 128, emptyList()),
+      QuranReciter.AYMAN_SUWAYD to Triple("ar.aymanswoaid", 64, emptyList()),
       QuranReciter.BASFAR to Triple("ar.abdullahbasfar", 192, listOf(64)),
       QuranReciter.HANI_RIFAI to Triple("ar.hanirifai", 192, listOf(64)),
-      QuranReciter.MINSHAWI_MUJAWWAD to Triple("ar.minshawimujawwad", 64, listOf(128)),
-      QuranReciter.ABDUL_BASIT_MUJAWWAD to Triple("ar.abdulsamad", 64, listOf(128)),
+      QuranReciter.MINSHAWI_MUJAWWAD to Triple("ar.minshawimujawwad", 64, emptyList()),
+      QuranReciter.ABDUL_BASIT_MUJAWWAD to Triple("ar.abdulsamad", 64, emptyList()),
     )
 
     assertEquals(8, expected.size)

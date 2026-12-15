@@ -1,5 +1,6 @@
 package com.taha.azanquran.domain.prayer
 
+import android.app.NotificationManager
 import android.content.Context
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
@@ -7,7 +8,11 @@ import androidx.work.Configuration
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.SynchronousExecutor
+import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
+import androidx.work.workDataOf
+import com.taha.azanquran.data.local.BackupRepository
+import com.taha.azanquran.data.local.SettingsRepository
 import com.taha.azanquran.domain.model.CalculationMethod
 import com.taha.azanquran.domain.model.DailyPrayerSchedule
 import com.taha.azanquran.domain.model.HomeCardId
@@ -15,7 +20,11 @@ import com.taha.azanquran.domain.model.HomeDisplayMode
 import com.taha.azanquran.domain.model.HomeLayoutConfig
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.PrayerTimeEntry
+import com.taha.azanquran.notifications.AzanNotificationHelper
 import com.taha.azanquran.notifications.IqamaReminderWorker
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -274,6 +283,157 @@ class IqamaAndHomeCustomizationTest {
       "Expected unique work to be cancelled or empty, got: ${afterCancel.map { it.state }}",
       afterCancel.isEmpty() || afterCancel.all { it.state == WorkInfo.State.CANCELLED },
     )
+  }
+
+  @Test
+  fun iqamaReminderChannel_isIndependentLowImportanceAndSilent() {
+    val channelId = IqamaReminderWorker.ensurePreIqamaChannel(context, isArabic = true)
+    assertEquals(IqamaReminderWorker.CHANNEL_PRE_IQAMA_SILENT, channelId)
+    assertFalse(
+      "Pre-Iqama channel must be independent from Azan/Iqamah channels",
+      channelId == AzanNotificationHelper.iqamahChannelId(),
+    )
+
+    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val channel = nm.getNotificationChannel(channelId)
+    assertNotNull(channel)
+    assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+    assertNull("Pre-Iqama channel must have no sound", channel.sound)
+    assertFalse("Pre-Iqama channel must not vibrate", channel.shouldVibrate())
+  }
+
+  @Test
+  fun iqamaReminderWorker_chainsNextSameDayReminderWithoutDuplicates() = runBlocking {
+    val schedule = sampleUtcSchedule()
+    val now12 = utcMillis(2026, Calendar.MAY, 10, 12, 0)
+    val prefs = IqamaPreferences(notifyBefore5MinEnabled = true)
+      .withPrayerConfig(
+        PrayerName.DHUHR,
+        PrayerIqamaConfig(mode = IqamaMode.FIXED_TIME, fixedHour = 13, fixedMinute = 30), // trigger 13:25
+      )
+      .withPrayerConfig(
+        PrayerName.ASR,
+        PrayerIqamaConfig(mode = IqamaMode.AFTER_AZAN, offsetMinutes = 15), // 16:00 -> trigger 15:55
+      )
+      .withPrayerConfig(
+        PrayerName.MAGHRIB,
+        PrayerIqamaConfig(mode = IqamaMode.AFTER_AZAN, offsetMinutes = 10), // 18:50 -> trigger 18:45
+      )
+
+    // Initial schedule enqueues Dhuhr only (single unique work item)
+    IqamaReminderWorker.scheduleOrCancel(context, schedule, prefs, now12, utcTz)
+    val workManager = WorkManager.getInstance(context)
+    val initialInfos = workManager.getWorkInfosForUniqueWork(IqamaReminderWorker.UNIQUE_WORK_NAME).get()
+    assertEquals(1, initialInfos.size)
+    assertTrue(initialInfos.first().tags.contains(IqamaReminderWorker.prayerTag(PrayerName.DHUHR)))
+
+    // Simulate Dhuhr worker executing at 13:25 UTC -> must chain Asr (15:55 UTC) without duplicating Dhuhr
+    val dhuhrIqama = utcMillis(2026, Calendar.MAY, 10, 13, 30)
+    val dhuhrTrigger = dhuhrIqama - 5L * 60_000L
+    val asrIqama = utcMillis(2026, Calendar.MAY, 10, 16, 0)
+    val asrTrigger = asrIqama - 5L * 60_000L
+    val maghribIqama = utcMillis(2026, Calendar.MAY, 10, 18, 50)
+    val maghribTrigger = maghribIqama - 5L * 60_000L
+
+    val remainingAfterDhuhr = IqamaReminderWorker.serializeTriggers(
+      listOf(
+        IqamaReminderWorker.ScheduledIqamaTrigger(PrayerName.ASR, asrIqama, asrTrigger),
+        IqamaReminderWorker.ScheduledIqamaTrigger(PrayerName.MAGHRIB, maghribIqama, maghribTrigger),
+      ),
+    )
+    val dhuhrWorker = TestListenableWorkerBuilder<IqamaReminderWorker>(context)
+      .setInputData(
+        workDataOf(
+          IqamaReminderWorker.KEY_PRAYER_NAME to PrayerName.DHUHR.name,
+          IqamaReminderWorker.KEY_IQAMA_TIME_MILLIS to dhuhrIqama,
+          IqamaReminderWorker.KEY_PREFS_RAW to prefs.toStorageString(),
+          IqamaReminderWorker.KEY_NOW_MILLIS to dhuhrTrigger,
+          IqamaReminderWorker.KEY_REMAINING_TRIGGERS to remainingAfterDhuhr,
+        ),
+      )
+      .build()
+    dhuhrWorker.doWork()
+
+    val afterDhuhr = workManager.getWorkInfosForUniqueWork(IqamaReminderWorker.UNIQUE_WORK_NAME).get()
+      .filter { it.state == WorkInfo.State.ENQUEUED }
+    assertEquals(1, afterDhuhr.size)
+    assertTrue(afterDhuhr.first().tags.contains(IqamaReminderWorker.prayerTag(PrayerName.ASR)))
+    assertEquals(asrTrigger - dhuhrTrigger, afterDhuhr.first().initialDelayMillis)
+
+    // Simulate Maghrib (last prayer of day) executing -> no more work enqueued
+    val maghribWorker = TestListenableWorkerBuilder<IqamaReminderWorker>(context)
+      .setInputData(
+        workDataOf(
+          IqamaReminderWorker.KEY_PRAYER_NAME to PrayerName.MAGHRIB.name,
+          IqamaReminderWorker.KEY_IQAMA_TIME_MILLIS to maghribIqama,
+          IqamaReminderWorker.KEY_PREFS_RAW to prefs.toStorageString(),
+          IqamaReminderWorker.KEY_NOW_MILLIS to maghribTrigger,
+          IqamaReminderWorker.KEY_REMAINING_TRIGGERS to "",
+        ),
+      )
+      .build()
+    maghribWorker.doWork()
+
+    val afterMaghrib = workManager.getWorkInfosForUniqueWork(IqamaReminderWorker.UNIQUE_WORK_NAME).get()
+      .filter { it.state == WorkInfo.State.ENQUEUED }
+    assertTrue("No more reminders should be enqueued after last prayer of the day", afterMaghrib.isEmpty())
+  }
+
+  @Test
+  fun backupRepository_exportsAndRestoresHomeLayoutAndIqama_andHandlesLegacyBackupsSafely() = runBlocking {
+    val settingsRepo = SettingsRepository(context)
+    val backupRepo = BackupRepository(context)
+
+    val customLayout = HomeLayoutConfig(
+      mode = HomeDisplayMode.SIMPLE,
+      cardOrder = HomeCardId.entries.reversed(),
+      hiddenCards = setOf(HomeCardId.FASTING_TRACKER, HomeCardId.ISLAMIC_EVENTS),
+    )
+    val customIqama = IqamaPreferences(notifyBefore5MinEnabled = true)
+      .withPrayerConfig(
+        PrayerName.FAJR,
+        PrayerIqamaConfig(mode = IqamaMode.AFTER_AZAN, offsetMinutes = 25),
+      )
+      .withPrayerConfig(
+        PrayerName.DHUHR,
+        PrayerIqamaConfig(mode = IqamaMode.FIXED_TIME, fixedHour = 13, fixedMinute = 20),
+      )
+
+    settingsRepo.updateHomeLayoutConfig(customLayout)
+    settingsRepo.updateIqamaPreferences(customIqama)
+
+    val exportedJson = backupRepo.exportToJsonString()
+    val exportedSettings = JSONObject(exportedJson).getJSONObject("settings")
+    assertTrue(exportedSettings.has("homeLayoutConfig"))
+    assertTrue(exportedSettings.has("iqamaPreferences"))
+
+    // Reset settings to defaults, then restore exported backup
+    settingsRepo.updateHomeLayoutConfig(HomeLayoutConfig())
+    settingsRepo.updateIqamaPreferences(IqamaPreferences())
+    assertEquals(HomeDisplayMode.FULL, settingsRepo.settingsFlow.first().homeLayoutConfig.mode)
+    assertFalse(settingsRepo.settingsFlow.first().iqamaPreferences.notifyBefore5MinEnabled)
+
+    val restoreResult = backupRepo.importFromJsonString(exportedJson)
+    assertTrue("Restore must succeed: ${restoreResult.exceptionOrNull()}", restoreResult.isSuccess)
+
+    val restored = settingsRepo.settingsFlow.first()
+    assertEquals(customLayout.mode, restored.homeLayoutConfig.mode)
+    assertEquals(customLayout.cardOrder, restored.homeLayoutConfig.cardOrder)
+    assertEquals(customLayout.hiddenCards, restored.homeLayoutConfig.hiddenCards)
+    assertEquals(customIqama.notifyBefore5MinEnabled, restored.iqamaPreferences.notifyBefore5MinEnabled)
+    IqamaPreferences.FIVE_PRAYERS.forEach { prayer ->
+      assertEquals(customIqama.configFor(prayer), restored.iqamaPreferences.configFor(prayer))
+    }
+
+    // Legacy backup JSON without homeLayoutConfig or iqamaPreferences must restore cleanly without crashing
+    val legacyJson = JSONObject(exportedJson).apply {
+      getJSONObject("settings").apply {
+        remove("homeLayoutConfig")
+        remove("iqamaPreferences")
+      }
+    }.toString()
+    val legacyResult = backupRepo.importFromJsonString(legacyJson)
+    assertTrue("Legacy backup restore must succeed: ${legacyResult.exceptionOrNull()}", legacyResult.isSuccess)
   }
 
   private fun sampleUtcSchedule(): DailyPrayerSchedule {
