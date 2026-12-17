@@ -17,6 +17,7 @@ import com.taha.azanquran.audio.QuranRadioPlayer
 import com.taha.azanquran.data.local.SettingsRepository
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.PrayerName
+import com.taha.azanquran.domain.prayer.PrayerTimeDisplayFormatter
 import com.taha.azanquran.localization.stringsFor
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -216,7 +217,10 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
           R.id.widget_next_prayer_label,
           "${strings.nextPrayer} • ${strings.prayerLabel(nextEntry.prayer)}"
         )
-        setTextViewText(R.id.widget_next_prayer_time, nextEntry.formattedTime)
+        setTextViewText(
+          R.id.widget_next_prayer_time,
+          PrayerTimeDisplayFormatter.format(nextEntry.formattedTime, settings.language),
+        )
         setTextViewText(R.id.widget_starts_in_label, strings.startsIn)
 
         setTextColor(R.id.widget_title, palette.accentTextColor)
@@ -234,12 +238,15 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
         setProgressBar(R.id.widget_prayer_progress, 100, snapshot.progressPercent, false)
         setTextViewText(R.id.widget_progress_percent, "${snapshot.progressPercent}%")
 
-        bindPrayerColumn(this, R.id.widget_fajr, strings.prayerFajr, byPrayer[PrayerName.FAJR]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.FAJR, palette)
-        bindPrayerColumn(this, R.id.widget_sunrise, strings.prayerSunrise, byPrayer[PrayerName.SUNRISE]?.formattedTime.orEmpty(), false, palette)
-        bindPrayerColumn(this, R.id.widget_dhuhr, strings.prayerDhuhr, byPrayer[PrayerName.DHUHR]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.DHUHR, palette)
-        bindPrayerColumn(this, R.id.widget_asr, strings.prayerAsr, byPrayer[PrayerName.ASR]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.ASR, palette)
-        bindPrayerColumn(this, R.id.widget_maghrib, strings.prayerMaghrib, byPrayer[PrayerName.MAGHRIB]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.MAGHRIB, palette)
-        bindPrayerColumn(this, R.id.widget_isha, strings.prayerIsha, byPrayer[PrayerName.ISHA]?.formattedTime.orEmpty(), nextEntry.prayer == PrayerName.ISHA, palette)
+        fun fmtTime(prayer: PrayerName): String =
+          PrayerTimeDisplayFormatter.format(byPrayer[prayer]?.formattedTime.orEmpty(), settings.language)
+
+        bindPrayerColumn(this, R.id.widget_fajr, strings.prayerFajr, fmtTime(PrayerName.FAJR), nextEntry.prayer == PrayerName.FAJR, palette)
+        bindPrayerColumn(this, R.id.widget_sunrise, strings.prayerSunrise, fmtTime(PrayerName.SUNRISE), false, palette)
+        bindPrayerColumn(this, R.id.widget_dhuhr, strings.prayerDhuhr, fmtTime(PrayerName.DHUHR), nextEntry.prayer == PrayerName.DHUHR, palette)
+        bindPrayerColumn(this, R.id.widget_asr, strings.prayerAsr, fmtTime(PrayerName.ASR), nextEntry.prayer == PrayerName.ASR, palette)
+        bindPrayerColumn(this, R.id.widget_maghrib, strings.prayerMaghrib, fmtTime(PrayerName.MAGHRIB), nextEntry.prayer == PrayerName.MAGHRIB, palette)
+        bindPrayerColumn(this, R.id.widget_isha, strings.prayerIsha, fmtTime(PrayerName.ISHA), nextEntry.prayer == PrayerName.ISHA, palette)
 
         // Live Quran Radio quick control strip
         val isArabic = settings.language.code == "ar" || settings.language.code == "ur"

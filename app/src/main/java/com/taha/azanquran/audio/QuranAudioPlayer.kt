@@ -66,9 +66,16 @@ class QuranAudioPlayer(
   private val scope = CoroutineScope(SupervisorJob() + mainDispatcher)
   private var sleepTimerJob: Job? = null
   private var fetchJob: Job? = null
+  private var prefetchJob: Job? = null
   private var repeatPauseJob: Job? = null
   private val playbackToken = AtomicLong(0L)
   private val audioFetcher by lazy { OkHttpAyahAudioFetcher() }
+
+  /** Optional hook invoked when the final ayah of Surah 1..113 completes or [playNext] passes it. */
+  var onSurahCompleted: ((completedSurahNumber: Int) -> Unit)? = null
+
+  /** Internal test hook to intercept remote audio fetches without touching the network. */
+  internal var audioBytesFetcher: (suspend (List<String>) -> ByteArray)? = null
 
   private val audioManager: AudioManager? by lazy {
     appContext?.applicationContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -275,6 +282,9 @@ class QuranAudioPlayer(
     AzanNotificationHelper.stopPreview()
     QuranRadioPlayer.pauseIfPlaying()
     fetchJob?.cancel()
+    fetchJob = null
+    prefetchJob?.cancel()
+    prefetchJob = null
     repeatPauseJob?.cancel()
     repeatPauseJob = null
     releasePlayerOnly()
@@ -329,7 +339,7 @@ class QuranAudioPlayer(
     fetchJob = scope.launch {
       val downloadedFile = withContext(Dispatchers.IO) {
         runCatching {
-          val bytes = audioFetcher.fetchFirstValidAudio(candidates)
+          val bytes = audioBytesFetcher?.invoke(candidates) ?: audioFetcher.fetchFirstValidAudio(candidates)
           val dest = cacheTarget ?: File.createTempFile("ayah_${target.globalNumber}_", ".mp3")
           dest.parentFile?.mkdirs()
           val tmp = File(dest.parentFile, "${dest.name}.tmp")
@@ -359,6 +369,43 @@ class QuranAudioPlayer(
           isBuffering = false,
           errorMessage = "Unable to stream audio. Check your connection or download this Surah for offline listening.",
         )
+      }
+    }
+  }
+
+  private fun prefetchNextAyah(currentIndex: Int, reciter: QuranReciter, token: Long) {
+    if (!continuousPlay) return
+    val nextAyah = playlist.getOrNull(currentIndex + 1) ?: return
+    val offlineFile = localFileProvider?.invoke(reciter, nextAyah.globalNumber)
+      ?.takeIf { it.exists() && it.isFile && it.length() > 0L }
+    if (offlineFile != null) return
+    val cacheTarget = resolveStreamCacheFile(reciter, nextAyah.globalNumber) ?: return
+    if (cacheTarget.exists() && cacheTarget.isFile && cacheTarget.length() > 256L) return
+    if (nextAyah.audioUrl.isBlank()) return
+    if (appContext != null && !QuranRadioPlayer.isNetworkAvailable(appContext)) return
+
+    val candidates = QuranFallbackData.candidateAudioUrlsFor(
+      globalAyah = nextAyah.globalNumber,
+      reciter = reciter,
+      primaryUrl = nextAyah.audioUrl,
+    )
+    prefetchJob?.cancel()
+    prefetchJob = scope.launch(Dispatchers.IO) {
+      if (playbackToken.get() != token) return@launch
+      runCatching {
+        val bytes = audioBytesFetcher?.invoke(candidates) ?: audioFetcher.fetchFirstValidAudio(candidates)
+        if (playbackToken.get() != token || bytes.size <= 256) return@runCatching
+        cacheTarget.parentFile?.mkdirs()
+        val tmp = File(cacheTarget.parentFile, "${cacheTarget.name}.prefetch.tmp")
+        tmp.writeBytes(bytes)
+        if (!cacheTarget.exists()) {
+          if (!tmp.renameTo(cacheTarget)) {
+            cacheTarget.writeBytes(bytes)
+            tmp.delete()
+          }
+        } else {
+          tmp.delete()
+        }
       }
     }
   }
@@ -404,6 +451,11 @@ class QuranAudioPlayer(
                 }
                 _state.value = _state.value.copy(isPlaying = true, isBuffering = false, errorMessage = null)
                 appContext?.let { QuranMediaPlaybackService.updateOrStart(it, _state.value) }
+                prefetchNextAyah(
+                  currentIndex = _state.value.currentAyahIndex,
+                  reciter = reciter,
+                  token = token,
+                )
               } else {
                 _state.value = _state.value.copy(isPlaying = false, isBuffering = false)
               }
@@ -484,6 +536,8 @@ class QuranAudioPlayer(
               autoAdvance = true,
               iteration = 1,
             )
+          } else if (continuousPlay && surahNumber in 1..113 && onSurahCompleted != null) {
+            onSurahCompleted?.invoke(surahNumber)
           } else {
             stop()
           }
@@ -529,10 +583,11 @@ class QuranAudioPlayer(
       }
       pausedForTransientFocusLoss = false
       abandonAudioFocus()
-      val wasBuffering = _state.value.isBuffering
+      val wasBuffering = _state.value.isBuffering || fetchJob?.isActive == true
       if (_state.value.isPlaying || wasBuffering) {
         if (wasBuffering) {
           fetchJob?.cancel()
+          fetchJob = null
           playbackToken.incrementAndGet()
         }
         _state.value = _state.value.copy(isPlaying = false, isBuffering = false)
@@ -543,7 +598,27 @@ class QuranAudioPlayer(
   }
 
   fun togglePlayPause() {
-    val player = mediaPlayer ?: return
+    if (_state.value.isBuffering || fetchJob?.isActive == true) {
+      pause()
+      return
+    }
+    val player = mediaPlayer
+    if (player == null) {
+      val cur = _state.value
+      val sNum = cur.surahNumber
+      if (sNum != null && cur.currentAyahIndex in playlist.indices) {
+        playAyah(
+          surahNumber = sNum,
+          surahName = cur.surahName,
+          ayahs = playlist,
+          startIndex = cur.currentAyahIndex,
+          reciter = cur.reciter,
+          autoAdvance = continuousPlay,
+          iteration = cur.currentRepeatIteration,
+        )
+      }
+      return
+    }
     try {
       if (player.isPlaying) {
         player.pause()
@@ -568,6 +643,10 @@ class QuranAudioPlayer(
     val nextIdx = cur.currentAyahIndex + 1
     if (nextIdx in playlist.indices) {
       playAyah(sNum, cur.surahName, playlist, nextIdx, cur.reciter, continuousPlay, iteration = 1)
+    } else if (sNum in 1..113 && onSurahCompleted != null) {
+      onSurahCompleted?.invoke(sNum)
+    } else {
+      stop()
     }
   }
 
@@ -584,6 +663,8 @@ class QuranAudioPlayer(
     playbackToken.incrementAndGet()
     fetchJob?.cancel()
     fetchJob = null
+    prefetchJob?.cancel()
+    prefetchJob = null
     repeatPauseJob?.cancel()
     repeatPauseJob = null
     sleepTimerJob?.cancel()

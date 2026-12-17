@@ -17,6 +17,7 @@ import com.taha.azanquran.R
 import com.taha.azanquran.data.local.SettingsRepository
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.PrayerName
+import com.taha.azanquran.domain.prayer.PrayerTimeDisplayFormatter
 import com.taha.azanquran.localization.stringsFor
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -219,7 +220,10 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         setTextViewText(R.id.big4x4_city_hijri, cityHijri)
         setTextViewText(R.id.big4x4_next_prayer_label, strings.nextPrayer)
         setTextViewText(R.id.big4x4_next_prayer_name, strings.prayerLabel(nextEntry.prayer))
-        setTextViewText(R.id.big4x4_next_prayer_time, nextEntry.formattedTime)
+        setTextViewText(
+          R.id.big4x4_next_prayer_time,
+          PrayerTimeDisplayFormatter.format(nextEntry.formattedTime, settings.language),
+        )
         setTextViewText(R.id.big4x4_starts_in, strings.startsIn)
 
         setTextColor(R.id.big4x4_brand, accentTextColor)
@@ -233,13 +237,16 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         setChronometer(R.id.big4x4_countdown, snapshot.chronometerBaseElapsedRealtime, null, true)
         setChronometerCountDown(R.id.big4x4_countdown, true)
 
+        fun fmtTime(prayer: PrayerName): String =
+          PrayerTimeDisplayFormatter.format(byPrayer[prayer]?.formattedTime.orEmpty(), settings.language)
+
         bindPrayerRow(
           views = this,
           rowId = R.id.big4x4_row_fajr,
           nameId = R.id.big4x4_fajr_name,
           timeId = R.id.big4x4_fajr_time,
           label = strings.prayerFajr,
-          time = byPrayer[PrayerName.FAJR]?.formattedTime.orEmpty(),
+          time = fmtTime(PrayerName.FAJR),
           isNext = nextEntry.prayer == PrayerName.FAJR,
           primaryTextColor = primaryTextColor,
           accentTextColor = accentTextColor,
@@ -251,7 +258,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           nameId = R.id.big4x4_dhuhr_name,
           timeId = R.id.big4x4_dhuhr_time,
           label = strings.prayerDhuhr,
-          time = byPrayer[PrayerName.DHUHR]?.formattedTime.orEmpty(),
+          time = fmtTime(PrayerName.DHUHR),
           isNext = nextEntry.prayer == PrayerName.DHUHR,
           primaryTextColor = primaryTextColor,
           accentTextColor = accentTextColor,
@@ -263,7 +270,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           nameId = R.id.big4x4_asr_name,
           timeId = R.id.big4x4_asr_time,
           label = strings.prayerAsr,
-          time = byPrayer[PrayerName.ASR]?.formattedTime.orEmpty(),
+          time = fmtTime(PrayerName.ASR),
           isNext = nextEntry.prayer == PrayerName.ASR,
           primaryTextColor = primaryTextColor,
           accentTextColor = accentTextColor,
@@ -275,7 +282,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           nameId = R.id.big4x4_maghrib_name,
           timeId = R.id.big4x4_maghrib_time,
           label = strings.prayerMaghrib,
-          time = byPrayer[PrayerName.MAGHRIB]?.formattedTime.orEmpty(),
+          time = fmtTime(PrayerName.MAGHRIB),
           isNext = nextEntry.prayer == PrayerName.MAGHRIB,
           primaryTextColor = primaryTextColor,
           accentTextColor = accentTextColor,
@@ -287,7 +294,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           nameId = R.id.big4x4_isha_name,
           timeId = R.id.big4x4_isha_time,
           label = strings.prayerIsha,
-          time = byPrayer[PrayerName.ISHA]?.formattedTime.orEmpty(),
+          time = fmtTime(PrayerName.ISHA),
           isNext = nextEntry.prayer == PrayerName.ISHA,
           primaryTextColor = primaryTextColor,
           accentTextColor = accentTextColor,

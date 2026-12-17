@@ -236,19 +236,22 @@ fun RamadanDashboardHeaderCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
               ) {
+                val imsakText = if (isAr) countdown.imsakFormatted.replace(" AM", " ص").replace(" PM", " م") else countdown.imsakFormatted
+                val fajrText = if (isAr) countdown.fajrFormatted.replace(" AM", " ص").replace(" PM", " م") else countdown.fajrFormatted
+                val iftarText = if (isAr) countdown.maghribFormatted.replace(" AM", " ص").replace(" PM", " م") else countdown.maghribFormatted
                 Text(
-                  text = if (isAr) "الإمساك: ${countdown.imsakFormatted}" else "Imsak: ${countdown.imsakFormatted}",
+                  text = if (isAr) "الإمساك: $imsakText" else "Imsak: $imsakText",
                   style = MaterialTheme.typography.bodySmall,
                   fontWeight = FontWeight.Medium,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                  text = if (isAr) "الفجر: ${countdown.fajrFormatted}" else "Fajr: ${countdown.fajrFormatted}",
+                  text = if (isAr) "الفجر: $fajrText" else "Fajr: $fajrText",
                   style = MaterialTheme.typography.bodySmall,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                  text = if (isAr) "الإفطار: ${countdown.maghribFormatted}" else "Iftar: ${countdown.maghribFormatted}",
+                  text = if (isAr) "الإفطار: $iftarText" else "Iftar: $iftarText",
                   style = MaterialTheme.typography.bodySmall,
                   fontWeight = FontWeight.SemiBold,
                   color = MaterialTheme.colorScheme.primary,

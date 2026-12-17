@@ -739,6 +739,9 @@ class BootCompletedReceiver : BroadcastReceiver() {
             PrayerNotificationService.scheduleFromStoredSettings(context)
           }
           runCatching {
+            IqamaReminderWorker.rescheduleFromStoredSettings(context)
+          }
+          runCatching {
             val appCtx = context.applicationContext
             val settings = com.taha.azanquran.data.local.SettingsRepository(appCtx).settingsFlow.first()
             MissedPrayerCatchUpHelper.checkAndNotifyIfNeeded(appCtx, settings)

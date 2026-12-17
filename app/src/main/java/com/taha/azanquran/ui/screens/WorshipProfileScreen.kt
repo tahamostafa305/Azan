@@ -147,6 +147,7 @@ fun WorshipProfileScreen(
   prayerStreakSummary: PrayerStreakSummary? = null,
   eveningReminderEnabled: Boolean? = null,
   eveningReminderMinutes: Int? = null,
+  onAddQadaFastDay: () -> Unit = {},
 ) {
   val context = LocalContext.current
   val settingsRepo = remember(context) { SettingsRepository(context.applicationContext) }
@@ -160,8 +161,12 @@ fun WorshipProfileScreen(
   val todayLog = remember(logs, todayDateKey) {
     logs.firstOrNull { it.dateKey == todayDateKey } ?: WorshipLog(dateKey = todayDateKey)
   }
-  val resolvedStreakSummary = prayerStreakSummary ?: remember(logs, todayDateKey) {
-    PrayerStreakCalculator.compute(logs = logs, todayDateKey = todayDateKey)
+  val resolvedStreakSummary = prayerStreakSummary ?: remember(logs, todayDateKey, storedSettings.excusedDateKeys) {
+    PrayerStreakCalculator.compute(
+      logs = logs,
+      todayDateKey = todayDateKey,
+      excusedDateKeys = storedSettings.excusedDateKeys,
+    )
   }
   val reminderEnabled = eveningReminderEnabled ?: storedSettings.prayerTrackerReminderEnabled
   val reminderMinutes = eveningReminderMinutes ?: storedSettings.prayerTrackerReminderMinutes
@@ -396,6 +401,38 @@ fun WorshipProfileScreen(
               }
             }
 
+            if (exemptionPauseEnabled) {
+              Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.72f),
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("exemption_streak_frozen_pill"),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.PauseCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                    modifier = Modifier.size(16.dp),
+                  )
+                  Text(
+                    text = if (isAr) {
+                      "السلسلة مجمّدة بأمان أثناء العذر • لا يتم احتساب تقصير"
+                    } else {
+                      "Streak safely frozen during excused days"
+                    },
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                  )
+                }
+              }
+            }
+
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             Row(
@@ -498,7 +535,7 @@ fun WorshipProfileScreen(
         ) {
           StatSummaryCard(
             label = strings.streakDaysLabel,
-            value = "${profile?.streakDays ?: 0}",
+            value = "${resolvedStreakSummary.currentStreakDays}",
             icon = Icons.Default.LocalFireDepartment,
             modifier = Modifier.weight(1f),
           )
@@ -890,6 +927,28 @@ fun WorshipProfileScreen(
                 onCheckedChange = onToggleExemptionPause,
                 modifier = Modifier.testTag("exemption_pause_switch"),
               )
+            }
+
+            if (exemptionPauseEnabled) {
+              FilledTonalButton(
+                onClick = {
+                  onAddQadaFastDay()
+                  onStatusMessage(
+                    if (isAr) "تمت إضافة يوم لقضاء الصيام" else "Added 1 Qada fast day"
+                  )
+                },
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .minimumInteractiveComponentSize()
+                  .testTag("exemption_add_qada_fast_button"),
+              ) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                  text = if (isAr) "+1 يوم قضاء صيام" else "+1 Qada Fast Day",
+                  maxLines = 1,
+                )
+              }
             }
 
             val compactButtonPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)

@@ -184,36 +184,49 @@ fun DailyDhikrScreen(
 
   var selectedHisnCategory by rememberSaveable { mutableStateOf(HisnCategory.MORNING_EVENING) }
   var hisnSearchQuery by rememberSaveable { mutableStateOf("") }
-  val hisnTapProgress = rememberSaveable(
-    saver = mapSaver(
-      save = { it.toMap() },
-      restore = { restored ->
-        mutableStateMapOf<String, Int>().apply {
-          restored.forEach { (key, value) ->
-            (value as? Int)?.let { put(key, it) }
+  val hisnContext = androidx.compose.ui.platform.LocalContext.current
+  val hisnDailyDateKey = remember {
+    java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+  }
+  val hisnPrefs = remember(hisnContext) {
+    hisnContext.applicationContext.getSharedPreferences("taha_hisn_daily_progress", android.content.Context.MODE_PRIVATE)
+  }
+  val hisnTapProgress = remember(hisnDailyDateKey) {
+    mutableStateMapOf<String, Int>().apply {
+      val savedDate = hisnPrefs.getString("date_key", null)
+      if (savedDate == hisnDailyDateKey) {
+        hisnPrefs.all.forEach { (k, v) ->
+          if (k.startsWith("count_") && v is Int) {
+            put(k.removePrefix("count_"), v)
           }
         }
-      },
-    ),
-  ) {
-    mutableStateMapOf<String, Int>()
+      }
+    }
+  }
+  val persistHisnCount: (String, Int) -> Unit = { id, value ->
+    hisnTapProgress[id] = value
+    hisnPrefs.edit()
+      .putString("date_key", hisnDailyDateKey)
+      .putInt("count_$id", value)
+      .apply()
   }
   val filteredHisnSupplications = remember(selectedHisnCategory, hisnSearchQuery, selectedAthkarPeriod) {
     val q = hisnSearchQuery.trim()
-    val pool = if (q.isNotEmpty()) {
+    if (q.isNotEmpty()) {
       HisnAlMuslimCatalog.supplications.filter { item ->
         item.arabicText.contains(q) ||
           item.titleAr.contains(q) ||
           item.titleEn.contains(q, ignoreCase = true) ||
           item.translationEn.contains(q, ignoreCase = true)
       }
+    } else if (selectedHisnCategory == HisnCategory.MORNING_EVENING) {
+      if (selectedAthkarPeriod == "EVENING") {
+        HisnAlMuslimCatalog.eveningItems()
+      } else {
+        HisnAlMuslimCatalog.morningItems()
+      }
     } else {
       HisnAlMuslimCatalog.forCategory(selectedHisnCategory)
-    }
-    if (selectedHisnCategory == HisnCategory.MORNING_EVENING && selectedAthkarPeriod == "EVENING" && q.isEmpty()) {
-      pool.sortedByDescending { it.id == "me_4" }
-    } else {
-      pool
     }
   }
 
@@ -430,9 +443,11 @@ fun DailyDhikrScreen(
             currentDone = currentDone,
             onTapCount = {
               val targetCount = supplication.targetCountInt
-              hisnTapProgress[supplication.id] = if (currentDone < targetCount) currentDone + 1 else 0
+              if (currentDone < targetCount) {
+                persistHisnCount(supplication.id, currentDone + 1)
+              }
             },
-            onResetCount = { hisnTapProgress[supplication.id] = 0 },
+            onResetCount = { persistHisnCount(supplication.id, 0) },
             onExportAsCard = {
               cardToExport = com.taha.azanquran.notifications.ShareCardContent(
                 arabicText = supplication.arabicText,
@@ -603,9 +618,11 @@ fun DailyDhikrScreen(
             currentDone = currentDone,
             onTapCount = {
               val targetCount = supplication.targetCountInt
-              hisnTapProgress[supplication.id] = if (currentDone < targetCount) currentDone + 1 else 0
+              if (currentDone < targetCount) {
+                persistHisnCount(supplication.id, currentDone + 1)
+              }
             },
-            onResetCount = { hisnTapProgress[supplication.id] = 0 },
+            onResetCount = { persistHisnCount(supplication.id, 0) },
             onExportAsCard = {
               cardToExport = com.taha.azanquran.notifications.ShareCardContent(
                 arabicText = supplication.arabicText,

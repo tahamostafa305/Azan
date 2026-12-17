@@ -370,6 +370,9 @@ class QuranViewModel(
   )
 
   init {
+    player.onSurahCompleted = { completedSurah ->
+      handleSurahCompleted(completedSurah)
+    }
     QuranMediaPlaybackService.registerPlayer(player)
     viewModelScope.launch(Dispatchers.IO) {
       repository.ensureVerifiedQuranTextMigrated()
@@ -1078,12 +1081,63 @@ class QuranViewModel(
     openSurah(entry.surahNumber, entry.startAyah)
   }
 
+  private fun handleSurahCompleted(completedSurah: Int) {
+    val nextSurahNumber = completedSurah + 1
+    if (nextSurahNumber !in 1..114) {
+      player.stop()
+      return
+    }
+    val reciter = uiState.value.selectedReciter
+    viewModelScope.launch {
+      val metaHint = uiState.value.surahs.firstOrNull { it.number == nextSurahNumber }
+        ?: QuranCatalog.surahByNumber(nextSurahNumber)
+      val result = repository.loadSurah(
+        surahNumber = nextSurahNumber,
+        metaHint = metaHint,
+        language = _language.value,
+        reciter = reciter,
+        translationEdition = _quranTranslationEdition.value,
+      )
+      result.fold(
+        onSuccess = { nextSurah ->
+          if (nextSurah.ayahs.isEmpty()) {
+            player.stop()
+            return@fold
+          }
+          if (_selectedSurah.value?.meta?.number == completedSurah) {
+            _selectedSurah.value = nextSurah
+          }
+          val firstAyah = nextSurah.ayahs.first()
+          player.setAyahLoopRange(null, null)
+          player.playAyah(
+            surahNumber = nextSurah.meta.number,
+            surahName = nextSurah.meta.englishName,
+            ayahs = nextSurah.ayahs,
+            startIndex = 0,
+            reciter = reciter,
+            autoAdvance = true,
+          )
+          repository.updateProgress(
+            surahNumber = nextSurah.meta.number,
+            ayahNumber = firstAyah.numberInSurah,
+            surahName = nextSurah.meta.englishName,
+            pageNumber = firstAyah.page,
+          )
+        },
+        onFailure = {
+          player.stop()
+        },
+      )
+    }
+  }
+
   override fun onCleared() {
     super.onCleared()
     openSurahJob?.cancel()
     translationJob?.cancel()
     wordSearchJob?.cancel()
     downloadJob?.cancel()
+    player.onSurahCompleted = null
     QuranMediaPlaybackService.unregisterPlayer(player)
     player.release()
   }

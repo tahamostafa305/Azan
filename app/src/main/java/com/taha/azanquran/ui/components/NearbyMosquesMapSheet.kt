@@ -104,6 +104,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.tan
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 data class NearbyMosquesMapState(
@@ -1037,26 +1038,33 @@ private fun NativeSlippyMosqueMap(
     }
   }
 
-  // Compute visible slippy tile keys for the current viewport
-  val visibleTiles = remember(viewLat, viewLng, zoom, canvasSize, tileSizeDouble) {
-    if (canvasSize.width <= 0 || canvasSize.height <= 0) {
+  // Compute integer tile viewport bounds so sub-tile pan frames don't churn visibleTiles
+  val tileBounds = if (canvasSize.width <= 0 || canvasSize.height <= 0) {
+    null
+  } else {
+    val cx = WebMercatorMath.lngToPixelX(viewLng, zoom, tileSizeDouble)
+    val cy = WebMercatorMath.latToPixelY(viewLat, zoom, tileSizeDouble)
+    val left = cx - canvasSize.width / 2.0
+    val top = cy - canvasSize.height / 2.0
+    val txMin = floor(left / tileSizeDouble).toInt()
+    val txMax = floor((left + canvasSize.width) / tileSizeDouble).toInt()
+    val tyMin = floor(top / tileSizeDouble).toInt()
+    val tyMax = floor((top + canvasSize.height) / tileSizeDouble).toInt()
+    TileViewportBounds(txMin = txMin, txMax = txMax, tyMin = tyMin, tyMax = tyMax, zoom = zoom)
+  }
+
+  // Compute visible slippy tile keys keyed on integer tile bounds + zoom
+  val visibleTiles = remember(tileBounds) {
+    if (tileBounds == null) {
       emptyList()
     } else {
-      val worldMax = 1 shl zoom
-      val cx = WebMercatorMath.lngToPixelX(viewLng, zoom, tileSizeDouble)
-      val cy = WebMercatorMath.latToPixelY(viewLat, zoom, tileSizeDouble)
-      val left = cx - canvasSize.width / 2.0
-      val top = cy - canvasSize.height / 2.0
-      val txMin = floor(left / tileSizeDouble).toInt()
-      val txMax = floor((left + canvasSize.width) / tileSizeDouble).toInt()
-      val tyMin = floor(top / tileSizeDouble).toInt()
-      val tyMax = floor((top + canvasSize.height) / tileSizeDouble).toInt()
+      val worldMax = 1 shl tileBounds.zoom
       buildList {
-        for (tx in txMin..txMax) {
-          for (ty in tyMin..tyMax) {
+        for (tx in tileBounds.txMin..tileBounds.txMax) {
+          for (ty in tileBounds.tyMin..tileBounds.tyMax) {
             if (ty in 0 until worldMax) {
               val wx = ((tx % worldMax) + worldMax) % worldMax
-              add(Triple(tx, ty, MapTileKey(zoom = zoom, x = wx, y = ty)))
+              add(Triple(tx, ty, MapTileKey(zoom = tileBounds.zoom, x = wx, y = ty)))
             }
           }
         }
@@ -1064,9 +1072,10 @@ private fun NativeSlippyMosqueMap(
     }
   }
 
-  // Asynchronously fetch missing tiles via OkHttp + disk cache without blocking UI
-  LaunchedEffect(visibleTiles, enableNetworkTiles) {
+  // Debounce network tile fetches during fast panning while cached tiles render immediately
+  LaunchedEffect(tileBounds, enableNetworkTiles) {
     if (!enableNetworkTiles || visibleTiles.isEmpty()) return@LaunchedEffect
+    delay(120L)
     visibleTiles.forEach { (_, _, key) ->
       if (MapTileLoader.getFromMemory(key) == null) {
         launch {
@@ -1590,3 +1599,11 @@ private fun MosqueRadarCanvas(
     }
   }
 }
+
+private data class TileViewportBounds(
+  val txMin: Int,
+  val txMax: Int,
+  val tyMin: Int,
+  val tyMax: Int,
+  val zoom: Int,
+)

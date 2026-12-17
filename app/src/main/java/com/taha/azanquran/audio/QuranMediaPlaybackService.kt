@@ -437,7 +437,7 @@ class QuranMediaPlaybackService : Service() {
       val title = "Taha • ${state.surahName.ifBlank { "Surah $sNum" }} (Ayah ${state.currentAyahNumber})"
       val repeatTag = when (state.repeatPerAyah) {
         0 -> " • Loop ∞"
-        in 2..5 -> " • Repeat ${state.currentRepeatIteration}/${state.repeatPerAyah}"
+        in 2..10 -> " • Repeat ${state.currentRepeatIteration}/${state.repeatPerAyah}"
         else -> ""
       }
       val subtitle = "${state.reciter.displayName} • ${state.playbackSpeed}x$repeatTag"

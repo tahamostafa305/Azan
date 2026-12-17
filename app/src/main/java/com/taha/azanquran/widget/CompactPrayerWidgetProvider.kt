@@ -14,6 +14,7 @@ import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
 import com.taha.azanquran.data.local.SettingsRepository
 import com.taha.azanquran.data.local.UserAppSettings
+import com.taha.azanquran.domain.prayer.PrayerTimeDisplayFormatter
 import com.taha.azanquran.localization.stringsFor
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -146,7 +147,10 @@ class CompactPrayerWidgetProvider : AppWidgetProvider() {
         setInt(R.id.compact_countdown_pill, "setBackgroundResource", palette.pillBackgroundResId)
         setTextViewText(R.id.compact_brand_city, "${strings.appName} • ${state.todaySchedule.cityName}")
         setTextViewText(R.id.compact_next_prayer, strings.prayerLabel(state.nextPrayer.prayer))
-        setTextViewText(R.id.compact_next_time, state.nextPrayer.formattedTime)
+        setTextViewText(
+          R.id.compact_next_time,
+          PrayerTimeDisplayFormatter.format(state.nextPrayer.formattedTime, settings.language),
+        )
         setTextViewText(R.id.compact_starts_in_label, strings.startsIn)
 
         setTextColor(R.id.compact_brand_city, palette.secondaryTextColor)

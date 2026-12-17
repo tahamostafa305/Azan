@@ -24,9 +24,11 @@ import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.AsrJuristic
 import com.taha.azanquran.domain.model.CalculationMethod
 import com.taha.azanquran.domain.model.HighLatitudeRuleOption
+import com.taha.azanquran.domain.model.HomeLayoutConfig
 import com.taha.azanquran.domain.model.ThemeMode
 import com.taha.azanquran.domain.model.ThemePalette
 import com.taha.azanquran.domain.model.TravelerCity
+import com.taha.azanquran.domain.prayer.IqamaPreferences
 import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
@@ -182,6 +184,9 @@ object CloudBackupRepository {
           "fullScreenAzanEnabled" to settings.fullScreenAzanEnabled,
           "fridayKahfReminderEnabled" to settings.fridayKahfReminderEnabled,
           "tahajjudReminderEnabled" to settings.tahajjudReminderEnabled,
+          "useGpsLocation" to settings.useGpsLocation,
+          "homeLayoutConfig" to settings.homeLayoutConfig.toStorageString(),
+          "iqamaPreferences" to settings.iqamaPreferences.toStorageString(),
         )
 
         val worshipSummaryMap: Map<String, Any> = mapOf(
@@ -342,6 +347,9 @@ object CloudBackupRepository {
     val fullScreenAzanEnabled: Boolean? = null,
     val fridayKahfReminderEnabled: Boolean? = null,
     val tahajjudReminderEnabled: Boolean? = null,
+    val useGpsLocation: Boolean? = null,
+    val homeLayoutConfig: HomeLayoutConfig? = null,
+    val iqamaPreferences: IqamaPreferences? = null,
     val city: TravelerCity? = null,
   )
 
@@ -454,6 +462,13 @@ object CloudBackupRepository {
         fullScreenAzanEnabled = s["fullScreenAzanEnabled"] as? Boolean,
         fridayKahfReminderEnabled = s["fridayKahfReminderEnabled"] as? Boolean,
         tahajjudReminderEnabled = s["tahajjudReminderEnabled"] as? Boolean,
+        useGpsLocation = s["useGpsLocation"] as? Boolean,
+        homeLayoutConfig = (s["homeLayoutConfig"] as? String)
+          ?.takeIf { it.isNotBlank() }
+          ?.let { HomeLayoutConfig.fromStorageString(it) },
+        iqamaPreferences = (s["iqamaPreferences"] as? String)
+          ?.takeIf { it.isNotBlank() }
+          ?.let { IqamaPreferences.fromStorageString(it) },
         city = parsedCity,
       )
     }
@@ -649,7 +664,9 @@ object CloudBackupRepository {
             s.fullScreenAzanEnabled?.let { settingsRepo.setFullScreenAzanEnabled(it) }
             s.fridayKahfReminderEnabled?.let { settingsRepo.setFridayKahfReminderEnabled(it) }
             s.tahajjudReminderEnabled?.let { settingsRepo.setTahajjudReminderEnabled(it) }
-            s.city?.let { settingsRepo.selectCity(it, fromGps = false) }
+            s.homeLayoutConfig?.let { settingsRepo.updateHomeLayoutConfig(it) }
+            s.iqamaPreferences?.let { settingsRepo.updateIqamaPreferences(it) }
+            s.city?.let { settingsRepo.selectCity(it, fromGps = s.useGpsLocation ?: false) }
             settingsRestored = true
           }
 

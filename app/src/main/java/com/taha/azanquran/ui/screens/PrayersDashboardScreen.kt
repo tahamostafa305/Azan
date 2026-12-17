@@ -120,6 +120,8 @@ fun PrayersDashboardScreen(
   renderNearbyMapSheetLocally: Boolean = true,
   countdownTextFlow: StateFlow<String>? = null,
   onToggleRamadanCheckin: (dateKey: String, checkinKey: String) -> Unit = { _, _ -> },
+  todayLoggedPrayers: Set<PrayerName> = emptySet(),
+  onTogglePrayerLogged: (PrayerName) -> Unit = {},
 ) {
   val strings = LocalAppStrings.current
   val context = LocalContext.current
@@ -321,6 +323,8 @@ fun PrayersDashboardScreen(
               isNext = isNext,
               reminder = reminder,
               onClick = { editingPrayer = entry.prayer },
+              isPrayerLogged = entry.prayer in todayLoggedPrayers,
+              onTogglePrayerLogged = { onTogglePrayerLogged(entry.prayer) },
             )
           }
         }
@@ -377,6 +381,8 @@ fun PrayersDashboardScreen(
               isNext = isNext,
               reminder = reminder,
               onClick = { editingPrayer = entry.prayer },
+              isPrayerLogged = entry.prayer in todayLoggedPrayers,
+              onTogglePrayerLogged = { onTogglePrayerLogged(entry.prayer) },
             )
           }
           item(key = "schedule_header", contentType = "section_header") {

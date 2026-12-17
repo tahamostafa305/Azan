@@ -4,7 +4,9 @@ import com.taha.azanquran.domain.model.DailyPrayerSchedule
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.PrayerTimeEntry
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
+import java.util.SimpleTimeZone
 import java.util.TimeZone
 
 enum class IqamaMode(val storageKey: String) {
@@ -121,19 +123,31 @@ data class UpcomingIqamaInfo(
   val remainingMillis: Long,
 )
 
+internal fun effectiveDisplayTimeZone(
+  baseTz: TimeZone,
+  isSummerTimeActive: Boolean,
+  epochMillis: Long,
+): TimeZone {
+  if (!isSummerTimeActive || baseTz.inDaylightTime(Date(epochMillis))) return baseTz
+  val shiftedOffset = baseTz.getOffset(epochMillis) + 3_600_000
+  return SimpleTimeZone(shiftedOffset, baseTz.id)
+}
+
 object IqamaScheduleCalculator {
 
   fun computeIqamaTimeMillis(
     entry: PrayerTimeEntry,
     config: PrayerIqamaConfig,
     timeZone: TimeZone = TimeZone.getDefault(),
+    isSummerTimeActive: Boolean = false,
   ): Long? {
     val safe = config.sanitized()
     return when (safe.mode) {
       IqamaMode.OFF -> null
       IqamaMode.AFTER_AZAN -> entry.epochMillis + safe.offsetMinutes * 60_000L
       IqamaMode.FIXED_TIME -> {
-        val cal = Calendar.getInstance(timeZone).apply {
+        val displayTz = effectiveDisplayTimeZone(timeZone, isSummerTimeActive, entry.epochMillis)
+        val cal = Calendar.getInstance(displayTz).apply {
           timeInMillis = entry.epochMillis
           set(Calendar.HOUR_OF_DAY, safe.fixedHour)
           set(Calendar.MINUTE, safe.fixedMinute)
@@ -150,15 +164,35 @@ object IqamaScheduleCalculator {
     prefs: IqamaPreferences,
     nowMillis: Long,
     timeZone: TimeZone = TimeZone.getDefault(),
+    isSummerTimeActive: Boolean = false,
+    tomorrowSchedule: DailyPrayerSchedule? = null,
   ): UpcomingIqamaInfo? {
     if (!prefs.hasAnyEnabled()) return null
+    return findSoonestInSchedule(schedule, prefs, nowMillis, timeZone, isSummerTimeActive)
+      ?: tomorrowSchedule?.let {
+        findSoonestInSchedule(it, prefs, nowMillis, timeZone, isSummerTimeActive)
+      }
+  }
+
+  private fun findSoonestInSchedule(
+    schedule: DailyPrayerSchedule,
+    prefs: IqamaPreferences,
+    nowMillis: Long,
+    timeZone: TimeZone,
+    isSummerTimeActive: Boolean,
+  ): UpcomingIqamaInfo? {
     val entryByPrayer = schedule.entries.associateBy { it.prayer }
     var soonest: UpcomingIqamaInfo? = null
 
     for (prayer in IqamaPreferences.FIVE_PRAYERS) {
       val entry = entryByPrayer[prayer] ?: continue
       val config = prefs.configFor(prayer)
-      val iqamaMillis = computeIqamaTimeMillis(entry, config, timeZone) ?: continue
+      val iqamaMillis = computeIqamaTimeMillis(
+        entry = entry,
+        config = config,
+        timeZone = timeZone,
+        isSummerTimeActive = isSummerTimeActive,
+      ) ?: continue
       if (iqamaMillis <= nowMillis) continue
 
       val candidate = UpcomingIqamaInfo(

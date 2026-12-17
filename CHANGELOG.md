@@ -1,5 +1,12 @@
 # Changelog — Taha Azan & Quran
 
+## [3.8.0] — Critical Reliability Fixes, Real Women's Streak Freeze, 1-Tap Home Prayer Logging, Continuous Quran Audio & Upgraded Athkar
+
+- **Real Women's Mode Streak Freeze & 1-Tap Home Prayer Logging**: Recorded excused dates in DataStore so `PrayerStreakCalculator` genuinely freezes streaks without resetting to 0, suppressed 21:00 unlogged-prayer reminders during excused mode, unified streak counters on Worship Profile, added `+1 Qada Fast Day` quick action, and added 1-tap `Prayed` check-off buttons directly on Home screen Fard prayer cards.
+- **Continuous Quran Audio Engine & Map Tile Debounce**: Fixed `togglePlayPause` during buffering, added background next-ayah prefetching to eliminate streaming gaps, wired continuous surah-to-surah autoplay (1..114), fixed 10x repeat badge, and debounced map tile network fetches during panning.
+- **Upgraded Hisn al-Muslim Athkar**: Strictly separated Morning vs Evening adhkar, added core authentic Quran/Sunnah adhkar, added full-card tap with haptic feedback and daily persisted progress, and aligned the radio stream button honestly per period.
+- **Iqama Midnight/Reboot Continuity, Missed-Adhan Guard, Summer Time & Complete Backups**: Rolled over Iqama countdown & WorkManager reminders across midnight and device reboot, prevented false-positive "Missed Adhan" alerts before onboarding/install or during exemption pause, fixed manual Summer Time in Ramadan Imsakiyah & Fixed-Time Iqama, extended Arabic `ص`/`م` formatting to all widgets, calendar, Ramadan card, and Wear OS (while isolating Urdu from Arabic), preserved downloaded Muezzin pack URIs on ZIP restore, and expanded local JSON and Cloud Firestore backups.
+
 ## [3.7.2] — Arabic UI Polish on Home, Quran & Worship Screens
 
 - **Arabic Prayer Time & Alert Pill Formatting**: Displayed localized `ص`/`م` time suffixes and `مفعّل`/`صامت` alert pill labels on the Arabic Home screen even when the device system locale is English.

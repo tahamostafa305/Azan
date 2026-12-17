@@ -16,6 +16,7 @@ import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
 import com.taha.azanquran.data.local.SettingsRepository
 import com.taha.azanquran.data.local.UserAppSettings
+import com.taha.azanquran.domain.prayer.PrayerTimeDisplayFormatter
 import com.taha.azanquran.localization.stringsFor
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -211,7 +212,10 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
         setTextViewText(R.id.big4x2_city, schedule.cityName)
         setTextViewText(R.id.big4x2_next_prayer_label, strings.nextPrayer)
         setTextViewText(R.id.big4x2_next_prayer_name, strings.prayerLabel(nextEntry.prayer))
-        setTextViewText(R.id.big4x2_next_prayer_time, nextEntry.formattedTime)
+        setTextViewText(
+          R.id.big4x2_next_prayer_time,
+          PrayerTimeDisplayFormatter.format(nextEntry.formattedTime, settings.language),
+        )
         setTextViewText(R.id.big4x2_starts_in, strings.startsIn)
 
         setTextColor(R.id.big4x2_brand, accentTextColor)

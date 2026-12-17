@@ -8,6 +8,7 @@ import com.taha.azanquran.data.local.DailyDhikrRepository
 import com.taha.azanquran.data.local.DhikrDailyHistoryRow
 import com.taha.azanquran.data.local.LocalWorshipRepository
 import com.taha.azanquran.data.local.SettingsRepository
+import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.data.local.UserProfile
 import com.taha.azanquran.data.local.UserProfileEntity
 import com.taha.azanquran.data.local.WorshipLog
@@ -99,9 +100,14 @@ class WorshipViewModel(
   val prayerStreakSummary: StateFlow<PrayerStreakSummary> = combine(
     logsState,
     _todayDateKey,
-  ) { logsUi, todayKey ->
+    settingsRepository?.settingsFlow ?: kotlinx.coroutines.flow.flowOf(UserAppSettings()),
+  ) { logsUi, todayKey, settings ->
     val logs = (logsUi as? UiState.Success)?.data.orEmpty()
-    PrayerStreakCalculator.compute(logs = logs, todayDateKey = todayKey)
+    PrayerStreakCalculator.compute(
+      logs = logs,
+      todayDateKey = todayKey,
+      excusedDateKeys = settings.excusedDateKeys,
+    )
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), PrayerStreakSummary())
 
   val dailyDhikrHistory: StateFlow<List<DhikrDailyHistoryRow>> = combine(
@@ -195,6 +201,20 @@ class WorshipViewModel(
       _todayDateKey.value = initialKey
       repository.ensureUserProfile(UserProfileEntity.DEFAULT_PROFILE_NAME, initialMethod)
       dailyDhikrRepository?.ensureDateSeeded(initialKey)
+    }
+    if (settingsRepository != null) {
+      viewModelScope.launch(Dispatchers.IO) {
+        combine(
+          settingsRepository.settingsFlow,
+          _todayDateKey,
+        ) { settings, todayKey ->
+          Triple(settings.prayerExemptionPauseEnabled, todayKey !in settings.excusedDateKeys, todayKey)
+        }.collect { (paused, missingToday, todayKey) ->
+          if (paused && missingToday) {
+            settingsRepository.markDateExcused(todayKey)
+          }
+        }
+      }
     }
   }
 

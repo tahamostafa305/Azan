@@ -138,6 +138,12 @@ enum class HisnCategory(val key: String) {
   }
 }
 
+enum class HisnTimeOfDay {
+  BOTH,
+  MORNING_ONLY,
+  EVENING_ONLY,
+}
+
 data class HisnSupplication(
   val id: String,
   val category: HisnCategory,
@@ -147,6 +153,7 @@ data class HisnSupplication(
   val translationEn: String,
   val reference: String,
   val repetition: String = "1x",
+  val timeOfDay: HisnTimeOfDay = HisnTimeOfDay.BOTH,
 ) {
   val targetCountInt: Int
     get() = Regex("\\d+").find(repetition)?.value?.toIntOrNull()?.coerceAtLeast(1) ?: 1
@@ -163,28 +170,9 @@ object HisnAlMuslimCatalog {
       titleEn = "Morning Praise & Sovereignty",
       arabicText = "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ.",
       translationEn = "We have reached the morning and at this very time all sovereignty belongs to Allah, and all praise is for Allah.",
-      reference = "صحيح مسلم",
+      reference = "صحيح مسلم (2723)",
       repetition = "1x",
-    ),
-    HisnSupplication(
-      id = "me_2",
-      category = HisnCategory.MORNING_EVENING,
-      titleAr = "سيد الاستغفار",
-      titleEn = "Master Supplication for Forgiveness",
-      arabicText = "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَىٰ عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ.",
-      translationEn = "O Allah, You are my Lord, none has the right to be worshipped except You. You created me and I am Your servant...",
-      reference = "صحيح البخاري",
-      repetition = "1x",
-    ),
-    HisnSupplication(
-      id = "me_3",
-      category = HisnCategory.MORNING_EVENING,
-      titleAr = "الحفظ بسم الله",
-      titleEn = "Protection by Allah's Name",
-      arabicText = "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ.",
-      translationEn = "In the Name of Allah with Whose Name there is protection against every kind of harm in the earth or in heaven.",
-      reference = "أبو داود والترمذي",
-      repetition = "3x",
+      timeOfDay = HisnTimeOfDay.MORNING_ONLY,
     ),
     HisnSupplication(
       id = "me_4",
@@ -193,8 +181,97 @@ object HisnAlMuslimCatalog {
       titleEn = "Evening Praise & Refuge",
       arabicText = "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ.",
       translationEn = "We have reached the evening and at this very time all sovereignty belongs to Allah, and all praise is for Allah.",
-      reference = "صحيح مسلم",
+      reference = "صحيح مسلم (2723)",
       repetition = "1x",
+      timeOfDay = HisnTimeOfDay.EVENING_ONLY,
+    ),
+    HisnSupplication(
+      id = "me_kursi",
+      category = HisnCategory.MORNING_EVENING,
+      titleAr = "آية الكرسي",
+      titleEn = "Ayat al-Kursi (Al-Baqarah: 255)",
+      arabicText = "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",
+      translationEn = "Allah - there is no deity except Him, the Ever-Living, the Sustainer of all existence. Neither drowsiness overtakes Him nor sleep...",
+      reference = "سورة البقرة: 255 — المستدرك للحاكم (1/562)",
+      repetition = "1x",
+      timeOfDay = HisnTimeOfDay.BOTH,
+    ),
+    HisnSupplication(
+      id = "me_ikhlas",
+      category = HisnCategory.MORNING_EVENING,
+      titleAr = "سورة الإخلاص",
+      titleEn = "Surah Al-Ikhlas",
+      arabicText = "قُلْ هُوَ ٱللَّهُ أَحَدٌ ۝ ٱللَّهُ ٱلصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ",
+      translationEn = "Say, He is Allah, [who is] One, Allah, the Eternal Refuge. He neither begets nor is born, nor is there to Him any equivalent.",
+      reference = "سورة الإخلاص (112) — أبو داود (5082) والترمذي (3575)",
+      repetition = "3x",
+      timeOfDay = HisnTimeOfDay.BOTH,
+    ),
+    HisnSupplication(
+      id = "me_falaq",
+      category = HisnCategory.MORNING_EVENING,
+      titleAr = "سورة الفلق",
+      titleEn = "Surah Al-Falaq",
+      arabicText = "قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ ۝ مِن شَرِّ مَا خَلَقَ ۝ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِن شَرِّ ٱلنَّفَّٰثَٰتِ فِى ٱلْعُقَدِ ۝ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
+      translationEn = "Say, I seek refuge in the Lord of daybreak from the evil of that which He created...",
+      reference = "سورة الفلق (113) — أبو داود (5082) والترمذي (3575)",
+      repetition = "3x",
+      timeOfDay = HisnTimeOfDay.BOTH,
+    ),
+    HisnSupplication(
+      id = "me_nas",
+      category = HisnCategory.MORNING_EVENING,
+      titleAr = "سورة الناس",
+      titleEn = "Surah An-Nas",
+      arabicText = "قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ ۝ مَلِكِ ٱلنَّاسِ ۝ إِلَٰهِ ٱلنَّاسِ ۝ مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ ۝ ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ ۝ مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ",
+      translationEn = "Say, I seek refuge in the Lord of mankind, the Sovereign of mankind, the God of mankind...",
+      reference = "سورة الناس (114) — أبو داود (5082) والترمذي (3575)",
+      repetition = "3x",
+      timeOfDay = HisnTimeOfDay.BOTH,
+    ),
+    HisnSupplication(
+      id = "me_2",
+      category = HisnCategory.MORNING_EVENING,
+      titleAr = "سيد الاستغفار",
+      titleEn = "Master Supplication for Forgiveness",
+      arabicText = "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَىٰ عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ.",
+      translationEn = "O Allah, You are my Lord, none has the right to be worshipped except You. You created me and I am Your servant...",
+      reference = "صحيح البخاري (6306)",
+      repetition = "1x",
+      timeOfDay = HisnTimeOfDay.BOTH,
+    ),
+    HisnSupplication(
+      id = "me_3",
+      category = HisnCategory.MORNING_EVENING,
+      titleAr = "الحفظ بسم الله",
+      titleEn = "Protection by Allah's Name",
+      arabicText = "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ.",
+      translationEn = "In the Name of Allah with Whose Name there is protection against every kind of harm in the earth or in heaven.",
+      reference = "أبو داود (5088) والترمذي (3388)",
+      repetition = "3x",
+      timeOfDay = HisnTimeOfDay.BOTH,
+    ),
+    HisnSupplication(
+      id = "me_rida",
+      category = HisnCategory.MORNING_EVENING,
+      titleAr = "الرضا بالله رباً وبالإسلام ديناً",
+      titleEn = "Contentment with Allah, Islam & Prophet Muhammad",
+      arabicText = "رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا.",
+      translationEn = "I am pleased with Allah as my Lord, with Islam as my religion, and with Muhammad (peace be upon him) as my Prophet.",
+      reference = "أبو داود (5072)",
+      repetition = "3x",
+      timeOfDay = HisnTimeOfDay.BOTH,
+    ),
+    HisnSupplication(
+      id = "me_tasbih100",
+      category = HisnCategory.MORNING_EVENING,
+      titleAr = "سبحان الله وبحمده",
+      titleEn = "Glorification and Praise of Allah",
+      arabicText = "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ.",
+      translationEn = "Glory be to Allah and praise be to Him.",
+      reference = "صحيح مسلم (2692)",
+      repetition = "100x",
+      timeOfDay = HisnTimeOfDay.BOTH,
     ),
 
     // Travel
@@ -468,4 +545,14 @@ object HisnAlMuslimCatalog {
 
   fun forCategory(category: HisnCategory): List<HisnSupplication> =
     supplications.filter { it.category == category }
+
+  fun morningItems(): List<HisnSupplication> =
+    supplications.filter {
+      it.category == HisnCategory.MORNING_EVENING && it.timeOfDay != HisnTimeOfDay.EVENING_ONLY
+    }
+
+  fun eveningItems(): List<HisnSupplication> =
+    supplications.filter {
+      it.category == HisnCategory.MORNING_EVENING && it.timeOfDay != HisnTimeOfDay.MORNING_ONLY
+    }
 }

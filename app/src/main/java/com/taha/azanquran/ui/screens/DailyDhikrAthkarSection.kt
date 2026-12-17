@@ -437,14 +437,19 @@ internal fun AthkarDailyGuideHeaderCard(
           color = MaterialTheme.colorScheme.primary,
           modifier = Modifier.weight(1f),
         )
+        val targetStationId = if (selectedCategory == HisnCategory.MORNING_EVENING && selectedPeriod == "EVENING") {
+          "athkar_masa"
+        } else {
+          "cairo_quran"
+        }
         val audioActive = (athkarAudioState.isPlaying || athkarAudioState.isBuffering) &&
-          athkarAudioState.currentStation?.id == "athkar_masa"
+          athkarAudioState.currentStation?.id == targetStationId
         FilledTonalButton(
           onClick = {
             if (audioActive) {
               QuranRadioPlayer.stop()
             } else {
-              val station = QuranRadioPlayer.stations.firstOrNull { it.id == "athkar_masa" }
+              val station = QuranRadioPlayer.stations.firstOrNull { it.id == targetStationId }
                 ?: QuranRadioPlayer.stations.first()
               QuranRadioPlayer.playStation(context, station)
             }
@@ -463,8 +468,9 @@ internal fun AthkarDailyGuideHeaderCard(
           Text(
             text = when {
               athkarAudioState.isBuffering -> if (isAr) "جارٍ التحميل..." else "Loading..."
-              audioActive -> if (isAr) "إيقاف الصوت" else "Stop Audio"
-              else -> if (isAr) "استماع للأذكار" else "Listen Audio"
+              audioActive -> if (isAr) "إيقاف البث" else "Stop Stream"
+              targetStationId == "athkar_masa" -> if (isAr) "بث أذكار المساء" else "Evening Radio"
+              else -> if (isAr) "إذاعة القرآن" else "Quran Radio"
             },
             style = MaterialTheme.typography.labelMedium,
           )
@@ -548,7 +554,23 @@ internal fun HisnSupplicationItemCard(
   val targetCount = supplication.targetCountInt
   val isCompleted = currentDone >= targetCount
 
+  val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+  val triggerTapWithHaptics: () -> Unit = {
+    if (!isCompleted) {
+      val willComplete = currentDone + 1 >= targetCount
+      haptics.performHapticFeedback(
+        if (willComplete) {
+          androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
+        } else {
+          androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove
+        },
+      )
+      onTapCount()
+    }
+  }
+
   Surface(
+    onClick = triggerTapWithHaptics,
     shape = RoundedCornerShape(16.dp),
     color = if (isCompleted) {
       MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
@@ -679,7 +701,7 @@ internal fun HisnSupplicationItemCard(
             }
           }
           FilledTonalButton(
-            onClick = onTapCount,
+            onClick = triggerTapWithHaptics,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             modifier = Modifier
               .minimumInteractiveComponentSize()

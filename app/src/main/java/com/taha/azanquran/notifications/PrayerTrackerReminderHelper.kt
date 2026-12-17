@@ -45,7 +45,7 @@ object PrayerTrackerReminderHelper {
     nowMillis: Long = System.currentTimeMillis(),
   ) {
     val appCtx = context.applicationContext
-    if (!settings.prayerTrackerReminderEnabled) {
+    if (!settings.prayerTrackerReminderEnabled || settings.prayerExemptionPauseEnabled) {
       cancelEveningReminder(appCtx)
       return
     }
@@ -119,6 +119,7 @@ object PrayerTrackerReminderHelper {
 
     try {
       if (!settings.prayerTrackerReminderEnabled) return false
+      if (settings.prayerExemptionPauseEnabled) return false
       val done = completedFardCount.coerceIn(0, TOTAL_DAILY_FARD)
       if (done >= TOTAL_DAILY_FARD) return false
       if (AutoSilentDndManager.isAutoSilentCurrentlyActive(appCtx)) return false
@@ -186,8 +187,8 @@ object PrayerTrackerReminderHelper {
         posted = true
       }
     } finally {
-      // Always reschedule tomorrow's reminder afterwards (or cancel if disabled).
-      if (settings.prayerTrackerReminderEnabled) {
+      // Always reschedule tomorrow's reminder afterwards (or cancel if disabled/excused).
+      if (settings.prayerTrackerReminderEnabled && !settings.prayerExemptionPauseEnabled) {
         // Advance baseline by 60s so even an early wakeup schedules tomorrow rather than repeating today.
         scheduleEveningReminder(
           context = appCtx,

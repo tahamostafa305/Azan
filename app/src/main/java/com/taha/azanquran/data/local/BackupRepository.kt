@@ -88,17 +88,31 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
     private const val MAX_ENTRY_BYTES = 10 * 1024 * 1024 // 10 MB safety ceiling per entry
     internal const val MAX_TOTAL_DECOMPRESSED_BYTES = 15L * 1024L * 1024L // 15 MB cumulative ZIP cap
 
-    internal fun sanitizeCustomSoundUri(raw: String?): String? {
+    internal fun sanitizeCustomSoundUri(raw: String?, context: Context? = null): String? {
       val trimmed = raw?.trim().orEmpty()
       if (trimmed.isEmpty()) return null
-      return if (
+      if (
         trimmed.startsWith("content://", ignoreCase = true) ||
         trimmed.startsWith("android.resource://", ignoreCase = true)
       ) {
-        trimmed
-      } else {
-        null
+        return trimmed
       }
+      if (trimmed.startsWith("file://", ignoreCase = true) && context != null) {
+        val uri = runCatching { Uri.parse(trimmed) }.getOrNull() ?: return null
+        if (!uri.scheme.equals("file", ignoreCase = true)) return null
+        val path = uri.path?.takeIf { it.isNotBlank() } ?: return null
+        val targetFile = runCatching { File(path).canonicalFile }.getOrNull() ?: return null
+        val allowedDir = runCatching {
+          File(context.applicationContext.filesDir, "muezzin_packs").canonicalFile
+        }.getOrNull() ?: return null
+        val allowedPrefix = allowedDir.path.let {
+          if (it.endsWith(File.separator)) it else "$it${File.separator}"
+        }
+        if (targetFile.path.startsWith(allowedPrefix) && targetFile.exists() && targetFile.isFile) {
+          return trimmed
+        }
+      }
+      return null
     }
 
     /** Process-wide mutual exclusion lock shared with CloudBackupRepository. */
@@ -353,6 +367,17 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
         put("dailyInspirationEnabled", settings.dailyInspirationEnabled)
         put("homeLayoutConfig", settings.homeLayoutConfig.toStorageString())
         put("iqamaPreferences", settings.iqamaPreferences.toStorageString())
+        put("periodicReminderEnabled", settings.periodicReminderEnabled)
+        put("periodicReminderIntervalMinutes", settings.periodicReminderIntervalMinutes)
+        put("periodicReminderStartMinute", settings.periodicReminderStartMinutes)
+        put("periodicReminderEndMinute", settings.periodicReminderEndMinutes)
+        put("periodicReminderSleepDndEnabled", settings.periodicReminderSleepDndEnabled)
+        put("periodicReminderVolumePercent", settings.periodicReminderVolumePercent)
+        put("prayerTrackerReminderEnabled", settings.prayerTrackerReminderEnabled)
+        put("prayerTrackerReminderMinutes", settings.prayerTrackerReminderMinutes)
+        put("ramadanPreviewModeEnabled", settings.ramadanPreviewModeEnabled)
+        put("ramadanMusaharatiEnabled", settings.ramadanMusaharatiEnabled)
+        put("ramadanLaylatAlQadrEnabled", settings.ramadanLaylatAlQadrEnabled)
         put("prayerVolumes", JSONObject().apply {
           settings.reminderConfigs.forEach { (prayer, cfg) ->
             put(prayer.name, cfg.volumePercent)
@@ -552,6 +577,51 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
           if (rawIqama.isNotBlank()) {
             settingsRepository.updateIqamaPreferences(IqamaPreferences.fromStorageString(rawIqama))
           }
+        }
+        val currentSettings = settingsRepository.settingsFlow.first()
+        if (s.has("periodicReminderEnabled")) {
+          settingsRepository.setPeriodicReminderEnabled(s.optBoolean("periodicReminderEnabled"))
+        }
+        if (s.has("periodicReminderIntervalMinutes")) {
+          settingsRepository.setPeriodicReminderIntervalMinutes(
+            s.optInt("periodicReminderIntervalMinutes", currentSettings.periodicReminderIntervalMinutes),
+          )
+        }
+        if (s.has("periodicReminderStartMinute") || s.has("periodicReminderEndMinute")) {
+          settingsRepository.setPeriodicReminderWindow(
+            startMinutes = s.optInt("periodicReminderStartMinute", currentSettings.periodicReminderStartMinutes),
+            endMinutes = s.optInt("periodicReminderEndMinute", currentSettings.periodicReminderEndMinutes),
+          )
+        }
+        if (s.has("periodicReminderSleepDndEnabled")) {
+          settingsRepository.setPeriodicReminderSleepDnd(
+            enabled = s.optBoolean("periodicReminderSleepDndEnabled"),
+            startMinutes = currentSettings.periodicReminderSleepStartMinutes,
+            endMinutes = currentSettings.periodicReminderSleepEndMinutes,
+          )
+        }
+        if (s.has("periodicReminderVolumePercent")) {
+          settingsRepository.setPeriodicReminderVolumePercent(
+            s.optInt("periodicReminderVolumePercent", currentSettings.periodicReminderVolumePercent),
+          )
+        }
+        if (s.has("prayerTrackerReminderEnabled") || s.has("prayerTrackerReminderMinutes")) {
+          settingsRepository.setPrayerTrackerReminder(
+            enabled = s.optBoolean("prayerTrackerReminderEnabled", currentSettings.prayerTrackerReminderEnabled),
+            minutesOfDay = s.optInt("prayerTrackerReminderMinutes", currentSettings.prayerTrackerReminderMinutes),
+          )
+        }
+        if (s.has("ramadanPreviewModeEnabled")) {
+          settingsRepository.setRamadanPreviewModeEnabled(s.optBoolean("ramadanPreviewModeEnabled"))
+        }
+        if (s.has("ramadanMusaharatiEnabled")) {
+          settingsRepository.setRamadanMusaharati(
+            enabled = s.optBoolean("ramadanMusaharatiEnabled"),
+            minutesBeforeFajr = currentSettings.ramadanMusaharatiMinutesBeforeFajr,
+          )
+        }
+        if (s.has("ramadanLaylatAlQadrEnabled")) {
+          settingsRepository.setRamadanLaylatAlQadrEnabled(s.optBoolean("ramadanLaylatAlQadrEnabled"))
         }
         s.optJSONObject("prayerVolumes")?.let { volumesObj ->
           PrayerName.entries.forEach { prayer ->
@@ -1020,7 +1090,7 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
                 soundMode = mode,
                 enabled = obj.optBoolean("enabled", true),
                 adhanSoundKey = obj.optString("adhanSoundKey", AdhanSound.NASSER_QATAMI.key),
-                customSoundUri = sanitizeCustomSoundUri(obj.optString("customSoundUri", "")),
+                customSoundUri = sanitizeCustomSoundUri(obj.optString("customSoundUri", ""), appContext),
                 volume = volume,
                 vibrationEnabled = obj.optBoolean("vibrationEnabled", true),
                 reminderOffsetMinutes = obj.optInt("reminderOffsetMinutes", 0),

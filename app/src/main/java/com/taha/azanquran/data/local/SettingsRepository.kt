@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.taha.azanquran.domain.dhikr.PeriodicReminderCatalog
 import com.taha.azanquran.domain.dhikr.PeriodicReminderMode
@@ -45,6 +46,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.TimeZone
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -89,6 +93,7 @@ data class UserAppSettings(
   val duhaReminderEnabled: Boolean = false,
   val sunnahFastingReminderEnabled: Boolean = false,
   val prayerExemptionPauseEnabled: Boolean = false,
+  val excusedDateKeys: Set<String> = emptySet(),
   val customAzanUri: String? = null,
   val morningAthkarEnabled: Boolean = true,
   val morningAthkarHour: Int = 7,
@@ -170,6 +175,7 @@ class SettingsRepository(
     val DUHA_REMINDER = booleanPreferencesKey("duha_reminder_enabled")
     val SUNNAH_FASTING_REMINDER = booleanPreferencesKey("sunnah_fasting_reminder_enabled")
     val PRAYER_EXEMPTION_PAUSE = booleanPreferencesKey("prayer_exemption_pause_enabled")
+    val EXCUSED_DATE_KEYS = stringSetPreferencesKey("excused_date_keys")
     val CUSTOM_AZAN_URI = stringPreferencesKey("custom_azan_uri")
     val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     val HIJRI_DAY_ADJUSTMENT = intPreferencesKey("hijri_day_adjustment")
@@ -310,6 +316,7 @@ class SettingsRepository(
       duhaReminderEnabled = prefs[Keys.DUHA_REMINDER] ?: false,
       sunnahFastingReminderEnabled = prefs[Keys.SUNNAH_FASTING_REMINDER] ?: false,
       prayerExemptionPauseEnabled = prefs[Keys.PRAYER_EXEMPTION_PAUSE] ?: false,
+      excusedDateKeys = prefs[Keys.EXCUSED_DATE_KEYS] ?: emptySet(),
       customAzanUri = prefs[Keys.CUSTOM_AZAN_URI]?.takeIf { it.isNotBlank() },
       morningAthkarEnabled = ps.morningAthkarEnabled,
       morningAthkarHour = ps.morningAthkarHour.coerceIn(0, 23),
@@ -534,7 +541,25 @@ class SettingsRepository(
   }
 
   suspend fun setPrayerExemptionPauseEnabled(enabled: Boolean) {
-    context.settingsDataStore.edit { it[Keys.PRAYER_EXEMPTION_PAUSE] = enabled }
+    context.settingsDataStore.edit { prefs ->
+      prefs[Keys.PRAYER_EXEMPTION_PAUSE] = enabled
+      if (enabled) {
+        val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val existing = prefs[Keys.EXCUSED_DATE_KEYS] ?: emptySet()
+        prefs[Keys.EXCUSED_DATE_KEYS] = existing + todayKey
+      }
+    }
+  }
+
+  suspend fun markDateExcused(dateKey: String) {
+    val cleanKey = dateKey.trim()
+    if (cleanKey.isEmpty()) return
+    context.settingsDataStore.edit { prefs ->
+      val existing = prefs[Keys.EXCUSED_DATE_KEYS] ?: emptySet()
+      if (cleanKey !in existing) {
+        prefs[Keys.EXCUSED_DATE_KEYS] = existing + cleanKey
+      }
+    }
   }
 
   suspend fun setCustomAzanUri(uri: String?) {

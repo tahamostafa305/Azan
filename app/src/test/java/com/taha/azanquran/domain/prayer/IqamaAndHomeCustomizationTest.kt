@@ -360,7 +360,7 @@ class IqamaAndHomeCustomizationTest {
     assertTrue(afterDhuhr.first().tags.contains(IqamaReminderWorker.prayerTag(PrayerName.ASR)))
     assertEquals(asrTrigger - dhuhrTrigger, afterDhuhr.first().initialDelayMillis)
 
-    // Simulate Maghrib (last prayer of day) executing -> no more work enqueued
+    // Simulate Maghrib (last prayer of day) executing -> seamlessly rolls over to tomorrow's Dhuhr
     val maghribWorker = TestListenableWorkerBuilder<IqamaReminderWorker>(context)
       .setInputData(
         workDataOf(
@@ -376,7 +376,13 @@ class IqamaAndHomeCustomizationTest {
 
     val afterMaghrib = workManager.getWorkInfosForUniqueWork(IqamaReminderWorker.UNIQUE_WORK_NAME).get()
       .filter { it.state == WorkInfo.State.ENQUEUED }
-    assertTrue("No more reminders should be enqueued after last prayer of the day", afterMaghrib.isEmpty())
+    assertEquals(
+      "Expected tomorrow's first enabled Iqama reminder to be enqueued after last prayer of the day",
+      1,
+      afterMaghrib.size,
+    )
+    assertTrue(afterMaghrib.first().tags.contains(IqamaReminderWorker.prayerTag(PrayerName.DHUHR)))
+    assertTrue(afterMaghrib.first().initialDelayMillis > 0L)
   }
 
   @Test

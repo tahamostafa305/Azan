@@ -107,6 +107,7 @@ object RamadanImsakiyahCalculator {
     timeZoneId: String = TimeZone.getDefault().id,
     use24Hour: Boolean = false,
     tomorrowFajrEpochMillis: Long? = null,
+    isSummerTimeActive: Boolean = false,
   ): RamadanLiveCountdown? {
     val fajr = schedule.entries.firstOrNull { it.prayer == PrayerName.FAJR } ?: return null
     val maghrib = schedule.entries.firstOrNull { it.prayer == PrayerName.MAGHRIB } ?: return null
@@ -133,7 +134,7 @@ object RamadanImsakiyahCalculator {
       remainingMillis = remaining,
       formattedCountdown = formatCountdownHms(remaining),
       imsakEpochMillis = todayImsakMillis,
-      imsakFormatted = formatClockTime(todayImsakMillis, timeZoneId, use24Hour),
+      imsakFormatted = formatClockTime(todayImsakMillis, timeZoneId, use24Hour, isSummerTimeActive),
       fajrFormatted = fajr.formattedTime,
       maghribEpochMillis = maghrib.epochMillis,
       maghribFormatted = maghrib.formattedTime,
@@ -210,7 +211,7 @@ object RamadanImsakiyahCalculator {
         gregorianDate = greg,
         gregorianLabel = String.format(Locale.US, "%02d/%02d", greg.day, greg.month),
         imsakEpochMillis = imsakMillis,
-        imsakFormatted = formatClockTime(imsakMillis, timeZoneId, use24Hour),
+        imsakFormatted = formatClockTime(imsakMillis, timeZoneId, use24Hour, isSummerTimeActive),
         fajrFormatted = fajrEntry.formattedTime,
         maghribFormatted = maghribEntry.formattedTime,
       )
@@ -229,11 +230,17 @@ object RamadanImsakiyahCalculator {
     epochMillis: Long,
     timeZoneId: String,
     use24Hour: Boolean,
+    isSummerTimeActive: Boolean = false,
   ): String {
-    val tz = runCatching { TimeZone.getTimeZone(timeZoneId) }.getOrDefault(TimeZone.getDefault())
+    val baseTz = if (timeZoneId.isBlank()) {
+      TimeZone.getDefault()
+    } else {
+      runCatching { TimeZone.getTimeZone(timeZoneId) }.getOrDefault(TimeZone.getDefault())
+    }
+    val displayTz = effectiveDisplayTimeZone(baseTz, isSummerTimeActive, epochMillis)
     val pattern = if (use24Hour) "HH:mm" else "h:mm a"
     return SimpleDateFormat(pattern, Locale.US).apply {
-      timeZone = tz
+      timeZone = displayTz
     }.format(Date(epochMillis))
   }
 }

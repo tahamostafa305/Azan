@@ -130,7 +130,7 @@ data class WearPrayerSnapshot(
   fun progressToward(upcoming: WearPrayerEntry, nowMillis: Long = System.currentTimeMillis()): Float {
     if (upcoming.epochMillis <= nowMillis) return 1f
     val previousEpoch = dailyPrayers
-      .filter { it.epochMillis < upcoming.epochMillis && it.epochMillis <= nowMillis }
+      .filter { it.isFard && it.epochMillis < upcoming.epochMillis && it.epochMillis <= nowMillis }
       .maxOfOrNull { it.epochMillis }
       ?: (upcoming.epochMillis - DEFAULT_WINDOW_MILLIS)
     val span = (upcoming.epochMillis - previousEpoch).coerceAtLeast(60_000L)

@@ -95,6 +95,7 @@ import com.taha.azanquran.data.local.SettingsRepository
 import com.taha.azanquran.data.local.TelemetryConsentPrefs
 import com.taha.azanquran.data.local.UserProfileEntity
 import com.taha.azanquran.diagnostics.AppCrashReporter
+import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.ThemeMode
 import com.taha.azanquran.localization.LocalAppStrings
 import com.taha.azanquran.localization.stringsFor
@@ -1027,7 +1028,18 @@ private fun AzanMainScaffold(
             composable(Routes.PRAYERS) {
               val dashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
               val profileState by worshipViewModel.profileState.collectAsStateWithLifecycle()
+              val logsState by worshipViewModel.logsState.collectAsStateWithLifecycle()
               val profileDisplayName = (profileState as? UiState.Success)?.data?.displayName ?: UserProfileEntity.DEFAULT_PROFILE_NAME
+              val todayLoggedPrayers = remember(logsState, currentDateKey) {
+                val todayLog = (logsState as? UiState.Success)?.data?.firstOrNull { it.dateKey == currentDateKey }
+                buildSet {
+                  if (todayLog?.fajrDone == true) add(PrayerName.FAJR)
+                  if (todayLog?.dhuhrDone == true) add(PrayerName.DHUHR)
+                  if (todayLog?.asrDone == true) add(PrayerName.ASR)
+                  if (todayLog?.maghribDone == true) add(PrayerName.MAGHRIB)
+                  if (todayLog?.ishaDone == true) add(PrayerName.ISHA)
+                }
+              }
               PrayersDashboardScreen(
                 uiState = dashboardUi,
                 hasLocationPermission = hasLocationPermission,
@@ -1109,6 +1121,8 @@ private fun AzanMainScaffold(
                 onToggleRamadanCheckin = { dateKey, key ->
                   prayerViewModel.toggleRamadanDailyCheckin(dateKey, key)
                 },
+                todayLoggedPrayers = todayLoggedPrayers,
+                onTogglePrayerLogged = { prayer -> worshipViewModel.togglePrayer(prayer) },
               )
             }
             composable(Routes.QURAN) {
@@ -1307,6 +1321,7 @@ private fun AzanMainScaffold(
                 },
                 onStatusMessage = { prayerViewModel.notifyStatus(it) },
                 onRecordQuranAyahsRead = { worshipViewModel.recordQuranReading(it) },
+                onAddQadaFastDay = { prayerViewModel.adjustQadaFasts(1) },
               )
             }
             composable(Routes.DHIKR) {

@@ -9,6 +9,7 @@ import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.DailyPrayerSchedule
 import com.taha.azanquran.domain.model.PrayerTimeEntry
+import com.taha.azanquran.domain.prayer.PrayerTimeDisplayFormatter
 import com.taha.azanquran.domain.prayer.PrayerTimesCalculator
 import com.taha.azanquran.localization.AppStrings
 import com.taha.azanquran.localization.stringsFor
@@ -207,11 +208,13 @@ object WearOsSyncManager {
         nowMillis = nowMillis,
         isArabic = isArabic,
       )
+      val formattedNextTime = PrayerTimeDisplayFormatter.format(nextEntry.formattedTime, settings.language)
       val scheduleJson = buildDailySchedulePayloadJson(
         schedule = todaySchedule,
         nextEntry = nextEntry,
         strings = strings,
         updatedAtMillis = nowMillis,
+        language = settings.language,
       )
 
       val safeQibla = if (todaySchedule.qiblaBearingDegrees.isFinite()) {
@@ -225,7 +228,7 @@ object WearOsSyncManager {
       val nextRequest = PutDataMapRequest.create(PATH_NEXT_PRAYER).apply {
         dataMap.putString(KEY_PRAYER_NAME, nextPrayerLabel)
         dataMap.putString(KEY_PRAYER_KEY, nextEntry.prayer.key)
-        dataMap.putString(KEY_FORMATTED_TIME, nextEntry.formattedTime)
+        dataMap.putString(KEY_FORMATTED_TIME, formattedNextTime)
         dataMap.putLong(KEY_TARGET_EPOCH_MILLIS, nextEntry.epochMillis)
         dataMap.putString(KEY_REMAINING_LABEL, remainingLabel)
         dataMap.putString(KEY_CITY_NAME, todaySchedule.cityName)
@@ -456,6 +459,7 @@ object WearOsSyncManager {
     nextEntry: PrayerTimeEntry,
     strings: AppStrings,
     updatedAtMillis: Long = System.currentTimeMillis(),
+    language: AppLanguage = AppLanguage.EN,
   ): String {
     val safeQibla = if (schedule.qiblaBearingDegrees.isFinite()) {
       kotlin.math.round(schedule.qiblaBearingDegrees * 10.0) / 10.0
@@ -468,7 +472,7 @@ object WearOsSyncManager {
           JSONObject().apply {
             put("key", entry.prayer.key)
             put("label", strings.prayerLabel(entry.prayer))
-            put("time", entry.formattedTime)
+            put("time", PrayerTimeDisplayFormatter.format(entry.formattedTime, language))
             put("epochMillis", entry.epochMillis)
             put("fard", entry.prayer.isFard)
           },
@@ -478,7 +482,7 @@ object WearOsSyncManager {
     val nextObj = JSONObject().apply {
       put("key", nextEntry.prayer.key)
       put("label", strings.prayerLabel(nextEntry.prayer))
-      put("time", nextEntry.formattedTime)
+      put("time", PrayerTimeDisplayFormatter.format(nextEntry.formattedTime, language))
       put("epochMillis", nextEntry.epochMillis)
     }
     return JSONObject().apply {

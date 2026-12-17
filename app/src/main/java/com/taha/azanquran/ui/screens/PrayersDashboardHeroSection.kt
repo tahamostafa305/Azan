@@ -157,7 +157,7 @@ internal fun HeroCountdownCard(
                 if (schedule != null) {
                   val summary = buildString {
                     appendLine("${strings.appName} — ${schedule.cityName} (${schedule.hijriDate})")
-                    val isArabicUi = uiState.settings.language == AppLanguage.AR || uiState.settings.language == AppLanguage.UR
+                    val isArabicUi = uiState.settings.language == AppLanguage.AR
                     schedule.entries.forEach { e ->
                       appendLine("${strings.prayerLabel(e.prayer)}: ${localizePrayerTimeForDisplay(e.formattedTime, isArabicUi)}")
                     }
@@ -468,7 +468,7 @@ internal fun HeroCountdownCard(
 
           Spacer(Modifier.height(6.dp))
 
-          val isArabicUi = uiState.settings.language == AppLanguage.AR || uiState.settings.language == AppLanguage.UR
+          val isArabicUi = uiState.settings.language == AppLanguage.AR
           TahaSoundwaveOnPill(
             enabled = isNextAlertOn,
             label = if (isArabicUi) {

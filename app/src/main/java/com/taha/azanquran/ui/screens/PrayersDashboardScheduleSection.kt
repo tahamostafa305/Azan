@@ -16,16 +16,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -89,6 +92,8 @@ internal fun PrayerRowCard(
   isNext: Boolean,
   reminder: PrayerReminderConfig,
   onClick: () -> Unit,
+  isPrayerLogged: Boolean = false,
+  onTogglePrayerLogged: (() -> Unit)? = null,
 ) {
   val strings = LocalAppStrings.current
   val paletteAccents = LocalTahaPaletteColors.current
@@ -264,9 +269,9 @@ internal fun PrayerRowCard(
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-          val isRtlUi = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+          val isArabic = strings.prayerLabel(PrayerName.FAJR) == "الفجر"
           Text(
-            text = localizePrayerTimeForDisplay(entry.formattedTime, isRtlUi),
+            text = localizePrayerTimeForDisplay(entry.formattedTime, isArabic),
             style = MaterialTheme.typography.titleMedium.copy(
               fontWeight = FontWeight.Bold,
             ),
@@ -279,6 +284,36 @@ internal fun PrayerRowCard(
             tint = alertIconTint,
             modifier = Modifier.size(18.dp),
           )
+          if (entry.prayer.isFard && onTogglePrayerLogged != null) {
+            Spacer(Modifier.width(4.dp))
+            IconButton(
+              onClick = onTogglePrayerLogged,
+              modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .testTag("home_prayer_check_${entry.prayer.name}"),
+            ) {
+              Icon(
+                imageVector = if (isPrayerLogged) {
+                  Icons.Default.CheckCircle
+                } else {
+                  Icons.Outlined.RadioButtonUnchecked
+                },
+                contentDescription = if (isArabic) {
+                  if (isPrayerLogged) "تم تسجيل ${strings.prayerLabel(entry.prayer)}"
+                  else "تسجيل ${strings.prayerLabel(entry.prayer)}"
+                } else {
+                  if (isPrayerLogged) "${strings.prayerLabel(entry.prayer)} logged"
+                  else "Log ${strings.prayerLabel(entry.prayer)}"
+                },
+                tint = when {
+                  isPrayerLogged -> Color(0xFF10B981)
+                  isNext -> Color(0xFFFCD34D).copy(alpha = 0.78f)
+                  else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                },
+                modifier = Modifier.size(22.dp),
+              )
+            }
+          }
         }
       }
     }

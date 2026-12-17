@@ -1039,7 +1039,7 @@ private fun SelectedDayDetailCard(
           val trackable = canTrack && entry.prayer.isFard
           SelectedDayPrayerChip(
             label = strings.prayerLabel(entry.prayer),
-            time = entry.formattedTime,
+            time = formatArabicCalendarTime(entry.formattedTime, strings.prayerLabel(PrayerName.FAJR) == "الفجر"),
             isFard = entry.prayer.isFard,
             isCompleted = isPrayerDone(entry.prayer),
             onClick = if (trackable) ({ onTogglePrayer?.invoke(entry.prayer) }) else null,
@@ -1057,7 +1057,7 @@ private fun SelectedDayDetailCard(
           val trackable = canTrack && entry.prayer.isFard
           SelectedDayPrayerChip(
             label = strings.prayerLabel(entry.prayer),
-            time = entry.formattedTime,
+            time = formatArabicCalendarTime(entry.formattedTime, strings.prayerLabel(PrayerName.FAJR) == "الفجر"),
             isFard = entry.prayer.isFard,
             isCompleted = isPrayerDone(entry.prayer),
             onClick = if (trackable) ({ onTogglePrayer?.invoke(entry.prayer) }) else null,
@@ -1210,17 +1210,17 @@ private fun MonthlyTrendCard(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Text(
-          text = "1: ${firstEntry.formattedTime}",
+          text = "1: ${formatArabicCalendarTime(firstEntry.formattedTime, strings.prayerLabel(PrayerName.FAJR) == "الفجر")}",
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-          text = "${strings.dayLabel} $safeSelectedDay: ${selectedEntry.formattedTime}",
+          text = "${strings.dayLabel} $safeSelectedDay: ${formatArabicCalendarTime(selectedEntry.formattedTime, strings.prayerLabel(PrayerName.FAJR) == "الفجر")}",
           style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
           color = MaterialTheme.colorScheme.secondary,
         )
         Text(
-          text = "$daysInMonth: ${lastEntry.formattedTime}",
+          text = "$daysInMonth: ${formatArabicCalendarTime(lastEntry.formattedTime, strings.prayerLabel(PrayerName.FAJR) == "الفجر")}",
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1464,4 +1464,13 @@ private fun SelectedDayPrayerChip(
       )
     }
   }
+}
+
+private fun formatArabicCalendarTime(formatted: String, isArabic: Boolean): String {
+  if (!isArabic) return formatted
+  return formatted
+    .replace(" AM", " ص")
+    .replace(" PM", " م")
+    .replace("AM", "ص")
+    .replace("PM", "م")
 }

@@ -63,6 +63,9 @@ class MissedPrayerCatchUpWorkerTest {
     repo.selectCity(cairo, fromGps = false)
     repo.setCalculationMethod(CalculationMethod.EGYPT)
     repo.setLanguage(AppLanguage.AR)
+    repo.setOnboardingCompleted(true)
+    repo.setPrayerExemptionPauseEnabled(false)
+    MissedPrayerCatchUpHelper.setFirstSeenMillisForTests(context, fixedDayMillis(0, 0))
     repo.setPeriodicReminderSleepDnd(
       enabled = false,
       startMinutes = PeriodicReminderScheduleWindow.DEFAULT_SLEEP_START_MINUTES,
@@ -150,6 +153,9 @@ class MissedPrayerCatchUpWorkerTest {
     repo.selectCity(cairo, fromGps = false)
     repo.setCalculationMethod(CalculationMethod.EGYPT)
     repo.setLanguage(AppLanguage.AR)
+    repo.setOnboardingCompleted(true)
+    repo.setPrayerExemptionPauseEnabled(false)
+    MissedPrayerCatchUpHelper.setFirstSeenMillisForTests(context, fixedDayMillis(0, 0))
     repo.setPeriodicReminderSleepDnd(
       enabled = false,
       startMinutes = PeriodicReminderScheduleWindow.DEFAULT_SLEEP_START_MINUTES,

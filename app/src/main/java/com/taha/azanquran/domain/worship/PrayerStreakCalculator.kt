@@ -22,6 +22,7 @@ object PrayerStreakCalculator {
   fun compute(
     logs: List<WorshipLog>,
     todayDateKey: String,
+    excusedDateKeys: Set<String> = emptySet(),
   ): PrayerStreakSummary {
     val todayCompletedCount = logs
       .firstOrNull { it.dateKey.trim() == todayDateKey.trim() }
@@ -37,6 +38,8 @@ object PrayerStreakCalculator {
       }
     }.toHashSet()
 
+    val excusedJdns = excusedDateKeys.mapNotNull(::parseDateKeyToJdn).toHashSet()
+
     if (fullDayJdns.isEmpty()) {
       return PrayerStreakSummary(
         currentStreakDays = 0,
@@ -51,13 +54,15 @@ object PrayerStreakCalculator {
       0
     } else {
       var cursor = when {
-        todayJdn in fullDayJdns -> todayJdn
-        (todayJdn - 1) in fullDayJdns -> todayJdn - 1
+        todayJdn in fullDayJdns || todayJdn in excusedJdns -> todayJdn
+        (todayJdn - 1) in fullDayJdns || (todayJdn - 1) in excusedJdns -> todayJdn - 1
         else -> null
       }
       var streak = 0
-      while (cursor != null && cursor in fullDayJdns) {
-        streak++
+      while (cursor != null && (cursor in fullDayJdns || cursor in excusedJdns)) {
+        if (cursor in fullDayJdns) {
+          streak++
+        }
         cursor--
       }
       streak
@@ -68,7 +73,8 @@ object PrayerStreakCalculator {
     var activeRun = 0
     var prevJdn: Int? = null
     for (jdn in sortedJdns) {
-      if (prevJdn != null && jdn == prevJdn + 1) {
+      val bridgedByExcused = prevJdn != null && ((prevJdn + 1) until jdn).all { it in excusedJdns }
+      if (bridgedByExcused) {
         activeRun++
       } else {
         activeRun = 1

@@ -100,6 +100,7 @@ class AzanReliabilityAndCatchUpTest {
 
   @Test
   fun catchUp_postsArabicSummaryNotificationForUnshownElapsedPrayers() {
+    MissedPrayerCatchUpHelper.setFirstSeenMillisForTests(context, fixedDayMillis(0, 0))
     val settings = sampleCairoSettings(language = AppLanguage.AR)
     val schedule = PrayerTimesCalculator.calculateDailySchedule(settings, Date(fixedDayMillis(13, 0)))
     val dhuhrMillis = schedule.entries.first { it.prayer == PrayerName.DHUHR }.epochMillis
@@ -125,6 +126,7 @@ class AzanReliabilityAndCatchUpTest {
 
   @Test
   fun catchUp_skipsPrayersAlreadyRecordedInDedupPrefs() {
+    MissedPrayerCatchUpHelper.setFirstSeenMillisForTests(context, fixedDayMillis(0, 0))
     val settings = sampleCairoSettings(language = AppLanguage.AR)
     val schedule = PrayerTimesCalculator.calculateDailySchedule(settings, Date(fixedDayMillis(13, 0)))
     val fajrMillis = schedule.entries.first { it.prayer == PrayerName.FAJR }.epochMillis
@@ -157,6 +159,7 @@ class AzanReliabilityAndCatchUpTest {
 
   @Test
   fun catchUp_firesAtMostOncePerDay() {
+    MissedPrayerCatchUpHelper.setFirstSeenMillisForTests(context, fixedDayMillis(0, 0))
     val settings = sampleCairoSettings(language = AppLanguage.AR)
     val schedule = PrayerTimesCalculator.calculateDailySchedule(settings, Date(fixedDayMillis(13, 0)))
     val dhuhrMillis = schedule.entries.first { it.prayer == PrayerName.DHUHR }.epochMillis
@@ -241,6 +244,7 @@ class AzanReliabilityAndCatchUpTest {
       periodicReminderSleepDndEnabled = sleepDndEnabled,
       periodicReminderSleepStartMinutes = sleepStartMinutes,
       periodicReminderSleepEndMinutes = sleepEndMinutes,
+      onboardingCompleted = true,
     )
   }
 

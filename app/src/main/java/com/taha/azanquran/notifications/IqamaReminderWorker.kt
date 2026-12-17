@@ -21,13 +21,21 @@ import androidx.work.workDataOf
 import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
 import com.taha.azanquran.data.local.SettingsRepository
+import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.DailyPrayerSchedule
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.prayer.IqamaPreferences
 import com.taha.azanquran.domain.prayer.IqamaScheduleCalculator
+import com.taha.azanquran.domain.prayer.PrayerTimesCalculator
 import com.taha.azanquran.localization.stringsFor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.util.Calendar
+import java.util.Date
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
@@ -47,9 +55,12 @@ class IqamaReminderWorker(
     var effectiveNowMillis = System.currentTimeMillis()
     var firedIqamaMillis = -1L
     var effectiveRawPrefs: String? = null
+    var effectivePrefs: IqamaPreferences? = null
+    var loadedSettings: UserAppSettings? = null
 
     runCatching {
       val settings = SettingsRepository(appCtx).settingsFlow.first()
+      loadedSettings = settings
 
       val rawPrefs = readStoredPrefsRaw(appCtx) ?: inputData.getString(KEY_PREFS_RAW)
       val iqamaPrefs = if (rawPrefs != null) {
@@ -62,6 +73,7 @@ class IqamaReminderWorker(
         return Result.success()
       }
 
+      effectivePrefs = iqamaPrefs
       effectiveRawPrefs = iqamaPrefs.toStorageString()
       shouldChainNext = true
 
@@ -138,12 +150,43 @@ class IqamaReminderWorker(
         ?: readStoredRemainingTriggersRaw(appCtx)
       val remainingTriggers = deserializeTriggers(remainingRaw)
         .filter { it.iqamaTimeMillis > firedIqamaMillis && it.triggerAtMillis > effectiveNowMillis }
-      enqueueNextTrigger(
-        context = appCtx,
-        orderedTriggers = remainingTriggers,
-        rawPrefs = effectiveRawPrefs ?: "",
-        nowMillis = effectiveNowMillis,
-      )
+      if (remainingTriggers.isNotEmpty()) {
+        enqueueNextTrigger(
+          context = appCtx,
+          orderedTriggers = remainingTriggers,
+          rawPrefs = effectiveRawPrefs ?: "",
+          nowMillis = effectiveNowMillis,
+        )
+      } else {
+        val settings = loadedSettings ?: runCatching {
+          SettingsRepository(appCtx).settingsFlow.first()
+        }.getOrNull()
+        val prefs = effectivePrefs ?: settings?.iqamaPreferences
+        val tomorrowTriggers = if (
+          settings != null &&
+          prefs != null &&
+          prefs.notifyBefore5MinEnabled &&
+          prefs.hasAnyEnabled()
+        ) {
+          val tz = resolveTimeZone(settings.activeCity.timeZoneId)
+          val tomorrowSchedule = computeTomorrowSchedule(settings, tz, effectiveNowMillis)
+          buildTriggersForSchedule(
+            schedule = tomorrowSchedule,
+            prefs = prefs,
+            nowMillis = effectiveNowMillis,
+            timeZone = tz,
+            isSummerTimeActive = settings.isSummerTimeActive,
+          )
+        } else {
+          emptyList()
+        }
+        enqueueNextTrigger(
+          context = appCtx,
+          orderedTriggers = tomorrowTriggers,
+          rawPrefs = effectiveRawPrefs ?: "",
+          nowMillis = effectiveNowMillis,
+        )
+      }
     }
 
     return Result.success()
@@ -171,6 +214,8 @@ class IqamaReminderWorker(
     private const val KEY_STORED_PREFS_RAW = "iqama_prefs_raw"
     private const val KEY_STORED_REMAINING_RAW = "iqama_remaining_triggers_raw"
     private const val REQUEST_CODE_OPEN_APP = 9416
+
+    private val workerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
      * Creates an independent, silent, LOW-importance channel dedicated exclusively to
@@ -202,12 +247,39 @@ class IqamaReminderWorker(
       return CHANNEL_PRE_IQAMA_SILENT
     }
 
+    suspend fun rescheduleFromStoredSettings(context: Context) {
+      rescheduleFromStoredSettings(context, System.currentTimeMillis())
+    }
+
+    internal suspend fun rescheduleFromStoredSettings(context: Context, nowMillis: Long) {
+      val appCtx = context.applicationContext
+      val settings = runCatching {
+        SettingsRepository(appCtx).settingsFlow.first()
+      }.getOrNull() ?: return
+      val tz = resolveTimeZone(settings.activeCity.timeZoneId)
+      val todaySchedule = PrayerTimesCalculator.calculateDailySchedule(settings, Date(nowMillis))
+      val tomorrowSchedule = computeTomorrowSchedule(settings, tz, nowMillis)
+      scheduleOrCancel(
+        context = appCtx,
+        schedule = todaySchedule,
+        prefs = settings.iqamaPreferences,
+        nowMillis = nowMillis,
+        timeZone = tz,
+        isSummerTimeActive = settings.isSummerTimeActive,
+        tomorrowSchedule = tomorrowSchedule,
+        settings = settings,
+      )
+    }
+
     fun scheduleOrCancel(
       context: Context,
       schedule: DailyPrayerSchedule?,
       prefs: IqamaPreferences,
       nowMillis: Long = System.currentTimeMillis(),
       timeZone: TimeZone = TimeZone.getDefault(),
+      isSummerTimeActive: Boolean = false,
+      tomorrowSchedule: DailyPrayerSchedule? = null,
+      settings: UserAppSettings? = null,
     ) {
       val appCtx = context.applicationContext
       val rawPrefs = prefs.toStorageString()
@@ -221,14 +293,68 @@ class IqamaReminderWorker(
         return
       }
 
+      val effectiveSummerTime = settings?.isSummerTimeActive ?: isSummerTimeActive
+      val upcomingTriggers = buildTriggersForSchedule(
+        schedule = schedule,
+        prefs = prefs,
+        nowMillis = nowMillis,
+        timeZone = timeZone,
+        isSummerTimeActive = effectiveSummerTime,
+      )
+
+      if (upcomingTriggers.isNotEmpty()) {
+        enqueueNextTrigger(
+          context = appCtx,
+          orderedTriggers = upcomingTriggers,
+          rawPrefs = rawPrefs,
+          nowMillis = nowMillis,
+        )
+        return
+      }
+
+      val resolvedTomorrow = tomorrowSchedule ?: settings?.let {
+        computeTomorrowSchedule(it, timeZone, nowMillis)
+      }
+      if (resolvedTomorrow != null) {
+        val tomorrowTriggers = buildTriggersForSchedule(
+          schedule = resolvedTomorrow,
+          prefs = prefs,
+          nowMillis = nowMillis,
+          timeZone = timeZone,
+          isSummerTimeActive = effectiveSummerTime,
+        )
+        enqueueNextTrigger(
+          context = appCtx,
+          orderedTriggers = tomorrowTriggers,
+          rawPrefs = rawPrefs,
+          nowMillis = nowMillis,
+        )
+      } else {
+        workerScope.launch {
+          rescheduleFromStoredSettings(appCtx, nowMillis)
+        }
+      }
+    }
+
+    internal fun buildTriggersForSchedule(
+      schedule: DailyPrayerSchedule,
+      prefs: IqamaPreferences,
+      nowMillis: Long,
+      timeZone: TimeZone,
+      isSummerTimeActive: Boolean = false,
+    ): List<ScheduledIqamaTrigger> {
       val leadMillis = LEAD_MINUTES * 60_000L
       val entryByPrayer = schedule.entries.associateBy { it.prayer }
-      val upcomingTriggers = buildList {
+      return buildList {
         for (prayer in IqamaPreferences.FIVE_PRAYERS) {
           val entry = entryByPrayer[prayer] ?: continue
           val config = prefs.configFor(prayer)
-          val iqamaMillis = IqamaScheduleCalculator.computeIqamaTimeMillis(entry, config, timeZone)
-            ?: continue
+          val iqamaMillis = IqamaScheduleCalculator.computeIqamaTimeMillis(
+            entry = entry,
+            config = config,
+            timeZone = timeZone,
+            isSummerTimeActive = isSummerTimeActive,
+          ) ?: continue
           val triggerAt = iqamaMillis - leadMillis
           if (triggerAt > nowMillis) {
             add(
@@ -241,13 +367,18 @@ class IqamaReminderWorker(
           }
         }
       }.sortedBy { it.triggerAtMillis }
+    }
 
-      enqueueNextTrigger(
-        context = appCtx,
-        orderedTriggers = upcomingTriggers,
-        rawPrefs = rawPrefs,
-        nowMillis = nowMillis,
-      )
+    private fun computeTomorrowSchedule(
+      settings: UserAppSettings,
+      timeZone: TimeZone,
+      nowMillis: Long,
+    ): DailyPrayerSchedule {
+      val cal = Calendar.getInstance(timeZone).apply {
+        timeInMillis = nowMillis
+        add(Calendar.DAY_OF_YEAR, 1)
+      }
+      return PrayerTimesCalculator.calculateDailySchedule(settings, cal.time)
     }
 
     internal fun enqueueNextTrigger(

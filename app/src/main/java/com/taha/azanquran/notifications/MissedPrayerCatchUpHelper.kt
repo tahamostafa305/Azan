@@ -37,6 +37,7 @@ object MissedPrayerCatchUpHelper {
 
   internal const val PREFS_NAME = "taha_missed_prayer_catchup_prefs"
   internal const val KEY_LAST_CATCHUP_DATE = "last_catchup_date"
+  internal const val KEY_APP_FIRST_SEEN_MILLIS = "app_first_seen_millis"
   private const val PREFS_NOTIFICATION_DEDUP = "taha_notification_dedup_prefs"
   internal const val NOTIFICATION_ID_CATCHUP = 4195
   private const val REQUEST_CODE_OPEN_APP = 4196
@@ -59,6 +60,7 @@ object MissedPrayerCatchUpHelper {
     configs: Map<PrayerName, PrayerReminderConfig>,
     timeZone: TimeZone,
     nowMillis: Long,
+    minPrayerEpochMillis: Long = 0L,
     wasPrayerShown: (PrayerName, Long) -> Boolean,
   ): List<PrayerName> {
     val todayDateKey = formatDateKey(nowMillis, timeZone)
@@ -67,6 +69,7 @@ object MissedPrayerCatchUpHelper {
 
     return FARD_PRAYERS.filter { prayer ->
       val entry = entryByPrayer[prayer] ?: return@filter false
+      if (minPrayerEpochMillis > 0L && entry.epochMillis < minPrayerEpochMillis) return@filter false
       val cfg = configs[prayer] ?: PrayerReminderConfig(prayer)
       if (!cfg.enabled || cfg.alertMode == AlertMode.SILENT) return@filter false
 
@@ -87,12 +90,17 @@ object MissedPrayerCatchUpHelper {
     settings: UserAppSettings,
     nowMillis: Long = System.currentTimeMillis(),
   ): List<PrayerName> {
+    if (!settings.onboardingCompleted || settings.prayerExemptionPauseEnabled) {
+      return emptyList()
+    }
+    val appCtx = context.applicationContext
+    val minPrayerEpochMillis = resolveInstallOrFirstSeenMillis(appCtx, nowMillis)
     val tz = resolveTimeZone(settings.activeCity.timeZoneId)
     val schedule = PrayerTimesCalculator.calculateDailySchedule(
       settings = settings,
       targetDate = Date(nowMillis),
     )
-    val dedupPrefs = context.applicationContext.getSharedPreferences(
+    val dedupPrefs = appCtx.getSharedPreferences(
       PREFS_NOTIFICATION_DEDUP,
       Context.MODE_PRIVATE,
     )
@@ -101,6 +109,7 @@ object MissedPrayerCatchUpHelper {
       configs = settings.reminderConfigs,
       timeZone = tz,
       nowMillis = nowMillis,
+      minPrayerEpochMillis = minPrayerEpochMillis,
       wasPrayerShown = { prayer, prayerTimeMillis ->
         val dedupKey = AzanNotificationHelper.buildPrayerDedupKey(
           prayerName = prayer.name,
@@ -123,6 +132,9 @@ object MissedPrayerCatchUpHelper {
     settings: UserAppSettings,
     nowMillis: Long = System.currentTimeMillis(),
   ): Boolean {
+    if (!settings.onboardingCompleted || settings.prayerExemptionPauseEnabled) {
+      return false
+    }
     val appCtx = context.applicationContext
     val tz = resolveTimeZone(settings.activeCity.timeZoneId)
     val todayDateKey = formatDateKey(nowMillis, tz)
@@ -213,6 +225,45 @@ object MissedPrayerCatchUpHelper {
       startMinute = settings.periodicReminderSleepStartMinutes,
       endMinute = settings.periodicReminderSleepEndMinutes,
     )
+  }
+
+  internal fun resolveInstallOrFirstSeenMillis(
+    context: Context,
+    nowMillis: Long = System.currentTimeMillis(),
+  ): Long {
+    val appCtx = context.applicationContext
+    val catchUpPrefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    var firstSeen = catchUpPrefs.getLong(KEY_APP_FIRST_SEEN_MILLIS, 0L)
+    if (firstSeen <= 0L) {
+      firstSeen = nowMillis
+      catchUpPrefs.edit {
+        putLong(KEY_APP_FIRST_SEEN_MILLIS, firstSeen)
+      }
+    }
+    val firstInstallTime = runCatching {
+      val pm = appCtx.packageManager
+      val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        pm.getPackageInfo(appCtx.packageName, PackageManager.PackageInfoFlags.of(0))
+      } else {
+        @Suppress("DEPRECATION")
+        pm.getPackageInfo(appCtx.packageName, 0)
+      }
+      pkgInfo.firstInstallTime
+    }.getOrDefault(0L)
+
+    return when {
+      firstInstallTime > 0L && firstSeen > 0L -> minOf(firstInstallTime, firstSeen)
+      firstInstallTime > 0L -> firstInstallTime
+      else -> firstSeen
+    }
+  }
+
+  internal fun setFirstSeenMillisForTests(context: Context, millis: Long) {
+    context.applicationContext
+      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .edit {
+        putLong(KEY_APP_FIRST_SEEN_MILLIS, millis)
+      }
   }
 
   internal fun clearStateForTests(context: Context) {
