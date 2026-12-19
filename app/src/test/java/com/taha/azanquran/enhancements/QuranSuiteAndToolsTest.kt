@@ -458,6 +458,7 @@ class QuranSuiteAndToolsTest {
 
     composeRule.onNodeWithTag("daily_dhikr_screen_list").performScrollToNode(hasTestTag("athkar_daily_guide_card"))
     composeRule.onNodeWithTag("hisn_category_travel").performScrollTo().performClick()
+    composeRule.onNodeWithTag("daily_dhikr_screen_list").performScrollToNode(hasTestTag("hisn_item_tr_1"))
     composeRule.onNodeWithTag("hisn_item_tr_1").assertExists()
   }
 }
