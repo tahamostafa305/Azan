@@ -247,7 +247,7 @@ object PrayerStreakShareHelper {
       typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
     }
     val cleanName = displayName.trim()
-    val footerText = if (cleanName.isNotEmpty() && !cleanName.equals("Taha", ignoreCase = true)) {
+    val footerText = if (cleanName.isNotEmpty() && !cleanName.equals("Taha", ignoreCase = true) && !cleanName.equals("Taha Azan", ignoreCase = true)) {
       "$cleanName • $brandName"
     } else {
       brandName

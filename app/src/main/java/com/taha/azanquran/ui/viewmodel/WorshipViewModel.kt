@@ -153,7 +153,7 @@ class WorshipViewModel(
       AchievementBadge(
         id = "first_step",
         titleKey = "First Step",
-        descKey = "Joined Taha & began your prayer log",
+        descKey = "Joined Taha Azan & began your prayer log",
         unlocked = "first_step" in unlocked || totalPrayers >= 1,
       ),
       AchievementBadge(

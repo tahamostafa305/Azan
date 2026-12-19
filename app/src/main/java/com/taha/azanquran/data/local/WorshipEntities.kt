@@ -20,7 +20,7 @@ data class UserProfileEntity(
 ) {
   companion object {
     const val LOCAL_USER_ID = "local_user"
-    const val DEFAULT_PROFILE_NAME = "Taha"
+    const val DEFAULT_PROFILE_NAME = "Taha Azan"
   }
 }
 

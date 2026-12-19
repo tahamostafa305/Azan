@@ -326,7 +326,7 @@ fun HadithLibrarySheet(
                       }
                       IconButton(
                         onClick = {
-                          val text = "${hadith.titleAr} (#${hadith.number})\n${hadith.arabicText}\n\n${if (isAr) hadith.benefitAr else hadith.englishSummary}\n— ${if (isAr) hadith.sourceAr else hadith.sourceEn}\n\nطه • Taha"
+                          val text = "${hadith.titleAr} (#${hadith.number})\n${hadith.arabicText}\n\n${if (isAr) hadith.benefitAr else hadith.englishSummary}\n— ${if (isAr) hadith.sourceAr else hadith.sourceEn}\n\n${if (isAr) "طه أذان" else "Taha Azan"}"
                           val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, text)
@@ -715,7 +715,7 @@ private fun OnlineHadithCard(
                 }
                 append("\n— ")
                 append(if (isAr) entry.attributionAr else entry.attributionEn)
-                append("\n\nطه • Taha")
+                append("\n\n" + if (isAr) "طه أذان" else "Taha Azan")
               }
               val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"

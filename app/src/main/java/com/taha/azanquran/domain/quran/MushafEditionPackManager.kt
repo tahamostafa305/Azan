@@ -31,8 +31,8 @@ enum class MushafEdition(
     id = "madina_hafs",
     titleAr = "مصحف المدينة (حفص)",
     titleEn = "Madina Mushaf (Hafs)",
-    subtitleAr = "مدمج ويعمل أوفلاين بالكامل (604 صفحات)",
-    subtitleEn = "Bundled and works offline (604 pages)",
+    subtitleAr = "الصفحات تُحفظ أوفلاين بعد أول تحميل (604 صفحات)",
+    subtitleEn = "Pages are cached offline after the first download (604 pages)",
     isBundled = true,
   ),
   TAJWEED_COLORED(

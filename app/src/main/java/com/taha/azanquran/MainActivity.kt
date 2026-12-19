@@ -1373,6 +1373,7 @@ private fun AzanMainScaffold(
               )
             }
             composable(Routes.SETTINGS) {
+              val dashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
               SettingsScreen(
                 settings = appSettings,
                 onBack = { navController.popBackStack() },
@@ -1447,6 +1448,7 @@ private fun AzanMainScaffold(
                 },
                 onUpdateHomeLayoutConfig = { prayerViewModel.updateHomeLayoutConfig(it) },
                 onUpdateIqamaPreferences = { prayerViewModel.updateIqamaPreferences(it) },
+                primaryMosque = dashboardUi.savedMosques.firstOrNull { it.isPrimary } ?: dashboardUi.savedMosques.firstOrNull(),
               )
             }
             composable(Routes.MUEZZIN_PACKS) {

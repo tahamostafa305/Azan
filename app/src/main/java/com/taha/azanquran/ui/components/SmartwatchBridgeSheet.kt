@@ -93,7 +93,7 @@ private fun smartwatchCopyFor(language: AppLanguage): SmartwatchCopy = when (lan
     syncingLabel = "جاري المزامنة...",
     companionsHeader = "تطبيقات الساعات المثبتة على جهازك:",
     guideHeader = "لضمان وصول الأذان والمواقيت إلى أي ساعة:",
-    guideStep1 = "1) افتح تطبيق ساعتك (Wearable / Huawei Health / Zepp / Mi Fitness) وفعل الإشعارات لتطبيق Taha.",
+    guideStep1 = "1) افتح تطبيق ساعتك (Wearable / Huawei Health / Zepp / Mi Fitness) وفعل الإشعارات لتطبيق طه أذان.",
     guideStep2 = "2) اضغط «مزامنة المواقيت مع الساعة الآن» لإرسال جدول اليوم وتحديث الساعة فوراً.",
     closeLabel = "إغلاق",
   )
@@ -111,7 +111,7 @@ private fun smartwatchCopyFor(language: AppLanguage): SmartwatchCopy = when (lan
     syncingLabel = "ہم آہنگ ہو رہا ہے...",
     companionsHeader = "آپ کے فون میں انسٹال واچ ایپس:",
     guideHeader = "فوری سیٹ اپ رہنما:",
-    guideStep1 = "1) اپنی گھڑی کی ایپ میں Taha ایپ کی اطلاعات فعال کریں۔",
+    guideStep1 = "1) اپنی گھڑی کی ایپ میں Taha Azan ایپ کی اطلاعات فعال کریں۔",
     guideStep2 = "2) آج کا پورا شیڈول گھڑی پر بھیجنے کے لیے بٹن دبائیں۔",
     closeLabel = "بند کریں",
   )
@@ -129,7 +129,7 @@ private fun smartwatchCopyFor(language: AppLanguage): SmartwatchCopy = when (lan
     syncingLabel = "Eşitleniyor...",
     companionsHeader = "Yüklü Saat Uygulamaları:",
     guideHeader = "Hızlı Kurulum İpucu:",
-    guideStep1 = "1) Saat uygulamanızda (Galaxy Wearable, Huawei Health, Zepp, Mi Fitness) Taha bildirimlerini açın.",
+    guideStep1 = "1) Saat uygulamanızda (Galaxy Wearable, Huawei Health, Zepp, Mi Fitness) Taha Azan bildirimlerini açın.",
     guideStep2 = "2) Bugünün vakitlerini saat ekranına göndermek için Eşitle'ye dokunun.",
     closeLabel = "Kapat",
   )
@@ -147,7 +147,7 @@ private fun smartwatchCopyFor(language: AppLanguage): SmartwatchCopy = when (lan
     syncingLabel = "Syncing...",
     companionsHeader = "Installed Watch Companion Apps:",
     guideHeader = "Quick Setup for Any Smartwatch:",
-    guideStep1 = "1) In your watch app (Galaxy Wearable, Huawei Health, Zepp, Mi Fitness), enable notifications for Taha.",
+    guideStep1 = "1) In your watch app (Galaxy Wearable, Huawei Health, Zepp, Mi Fitness), enable notifications for Taha Azan.",
     guideStep2 = "2) Tap Sync Now to push today's prayer card and keep Azan watch alerts active.",
     closeLabel = "Close",
   )

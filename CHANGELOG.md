@@ -1,11 +1,19 @@
-# Changelog — Taha Azan & Quran
+# Changelog — Taha Azan
+
+## [4.0.1] — Unified Branding, Primary Mosque Iqama Import, Honest Offline/Mushaf Copy & Cleanup
+
+- **Unified App Name («طه أذان» / Taha Azan)**: Unified the app name across all screens, share cards, notifications, and privacy pages.
+- **Primary Mosque Iqama Import**: Wired the «استيراد من المسجد المفضّل» button in `IqamaSettingsBottomSheet` to import Iqama times from the saved primary mosque (`SavedMosqueEntity` via `fromPrimaryMosque`).
+- **Mushaf Edition Picker Hidden Temporarily**: Temporarily hid the Mushaf edition selector until edition packs become available; the app displays Madina Mushaf (Hafs) only.
+- **Accurate Offline Description**: Clarified that Quran text is available offline while Mushaf page images are downloaded once and cached locally afterward.
+- **Removed Unwired Prayer-Relative Athkar Reminder**: Removed the unused `SmartAthkarReminderCalculator` and its unshipped note from the app and release notes.
 
 ## [3.9.0] — Process-Scoped Quran Audio, 4×4 Widget Prayer Logging, Focus Deck Athkar, Unified Iqama & Material You
 
 - **Reliability & Unified Iqama**: Kept `AzanPlaybackForegroundService` active for `FULL_ADHAN` even when `offsetMinutes != 0`, passed active city `TimeZone` into `buildPrayerDedupKey`, added Primary Mosque -> `IqamaPreferences` parser/import button, and added `AutoSilentDndManager` `startAtIqama` helper.
 - **Process-Scoped Background Quran Audio & Material You**: Added `QuranAudioPlayerHolder` singleton so background recitation survives `MainActivity` exit / `QuranViewModel.onCleared()`, and added Android 12+ Material You dynamic color support in `Theme.kt`.
 - **1-Tap 4×4 Widget Prayer Logging & Status Store**: Added `PrayerLogStatusStore` (`ON_TIME`, `JAMA_AH`, `LATE_QADA`), wired 1-tap check-off broadcast onto the 5 fard rows of `BigNextPrayerWidget4x4Provider`, and added Wear OS quick-prayed helper.
-- **Athkar Focus Deck, Smart Prayer-Relative Offsets & Android 16 Chip**: Added `HorizontalPager` Focus Deck mode with auto-advance on completion in `DailyDhikrScreen`, `SmartAthkarReminderCalculator` (Fajr+15m / Asr+20m), and safe API 36 `setShortCriticalText` on `OngoingCountdownNotificationHelper`.
+- **Athkar Focus Deck & Android 16 Chip**: Added `HorizontalPager` Focus Deck mode with auto-advance on completion in `DailyDhikrScreen` and safe API 36 `setShortCriticalText` on `OngoingCountdownNotificationHelper`.
 
 ## [3.8.0] — Critical Reliability Fixes, Real Women's Streak Freeze, 1-Tap Home Prayer Logging, Continuous Quran Audio & Upgraded Athkar
 

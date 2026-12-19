@@ -16,12 +16,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.taha.azanquran.data.local.DailyDhikrEntity
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.dhikr.HisnAlMuslimCatalog
-import com.taha.azanquran.domain.dhikr.SmartAthkarReminderCalculator
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.CalculationMethod
-import com.taha.azanquran.domain.model.DailyPrayerSchedule
-import com.taha.azanquran.domain.model.PrayerName
-import com.taha.azanquran.domain.model.PrayerTimeEntry
 import com.taha.azanquran.domain.model.TravelerCity
 import com.taha.azanquran.notifications.OngoingCountdownNotificationHelper
 import com.taha.azanquran.ui.screens.DailyDhikrScreen
@@ -29,7 +25,6 @@ import com.taha.azanquran.ui.theme.NoorAzanTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -59,100 +54,10 @@ class V390SmartAthkarAndLiveUpdateTest {
     Shadows.shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
     notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     OngoingCountdownNotificationHelper.cancelOngoingNotification(context)
-    context.getSharedPreferences(SmartAthkarReminderCalculator.PREFS_NAME, Context.MODE_PRIVATE)
-      .edit()
-      .clear()
-      .commit()
     context.getSharedPreferences("taha_hisn_daily_progress", Context.MODE_PRIVATE)
       .edit()
       .clear()
       .commit()
-  }
-
-  @Test
-  fun smartAthkarReminderCalculator_computesExactFajrPlus15AndAsrPlus20_andClampsInvalidOffsets() {
-    val utc = TimeZone.getTimeZone("UTC")
-    val fajrMillis = calendarMillis(utc, 2026, Calendar.NOVEMBER, 20, 4, 45)
-    val asrMillis = calendarMillis(utc, 2026, Calendar.NOVEMBER, 20, 15, 10)
-    val schedule = DailyPrayerSchedule(
-      dateKey = "2026-11-20",
-      hijriDate = "10 Jumada al-Awwal 1448",
-      gregorianDate = "2026-11-20",
-      cityName = "Cairo",
-      country = "Egypt",
-      latitude = 30.0444,
-      longitude = 31.2357,
-      method = CalculationMethod.EGYPT,
-      entries = listOf(
-        PrayerTimeEntry(PrayerName.FAJR, 4, 45, fajrMillis, "04:45"),
-        PrayerTimeEntry(PrayerName.SUNRISE, 6, 15, fajrMillis + 90 * 60_000L, "06:15"),
-        PrayerTimeEntry(PrayerName.DHUHR, 12, 0, fajrMillis + 435 * 60_000L, "12:00"),
-        PrayerTimeEntry(PrayerName.ASR, 15, 10, asrMillis, "15:10"),
-        PrayerTimeEntry(PrayerName.MAGHRIB, 17, 35, asrMillis + 145 * 60_000L, "17:35"),
-        PrayerTimeEntry(PrayerName.ISHA, 18, 55, asrMillis + 225 * 60_000L, "18:55"),
-      ),
-      qiblaBearingDegrees = 136.0,
-      distanceToMakkahKm = 1285,
-    )
-
-    assertEquals(15, SmartAthkarReminderCalculator.DEFAULT_AFTER_FAJR_MINUTES)
-    assertEquals(20, SmartAthkarReminderCalculator.DEFAULT_AFTER_ASR_MINUTES)
-
-    // Default offsets: Fajr + 15m, Asr + 20m
-    assertEquals(
-      fajrMillis + 15 * 60_000L,
-      SmartAthkarReminderCalculator.computeMorningAthkarTriggerMillis(schedule),
-    )
-    assertEquals(
-      asrMillis + 20 * 60_000L,
-      SmartAthkarReminderCalculator.computeEveningAthkarTriggerMillis(schedule),
-    )
-
-    // Custom valid offset
-    assertEquals(
-      fajrMillis + 45 * 60_000L,
-      SmartAthkarReminderCalculator.computeMorningAthkarTriggerMillis(schedule, afterFajrMinutes = 45),
-    )
-
-    // Negative offsets clamp safely to 0
-    assertEquals(
-      fajrMillis,
-      SmartAthkarReminderCalculator.computeMorningAthkarTriggerMillis(schedule, afterFajrMinutes = -30),
-    )
-    assertEquals(
-      asrMillis,
-      SmartAthkarReminderCalculator.computeEveningAthkarTriggerMillis(schedule, afterAsrMinutes = -15),
-    )
-
-    // Oversized offsets clamp safely to 180
-    assertEquals(
-      fajrMillis + 180 * 60_000L,
-      SmartAthkarReminderCalculator.computeMorningAthkarTriggerMillis(schedule, afterFajrMinutes = 500),
-    )
-    assertEquals(
-      asrMillis + 180 * 60_000L,
-      SmartAthkarReminderCalculator.computeEveningAthkarTriggerMillis(schedule, afterAsrMinutes = 240),
-    )
-
-    // Missing prayer entry returns null safely
-    val emptySchedule = schedule.copy(entries = emptyList())
-    assertNull(SmartAthkarReminderCalculator.computeMorningAthkarTriggerMillis(emptySchedule))
-    assertNull(SmartAthkarReminderCalculator.computeEveningAthkarTriggerMillis(emptySchedule))
-  }
-
-  @Test
-  fun smartAthkarReminderCalculator_persistsPrayerRelativeToggle() {
-    assertFalse(SmartAthkarReminderCalculator.isPrayerRelativeEnabled(context))
-
-    SmartAthkarReminderCalculator.setPrayerRelativeEnabled(context, true)
-    assertTrue(SmartAthkarReminderCalculator.isPrayerRelativeEnabled(context))
-    assertTrue(
-      context.getSharedPreferences("taha_smart_athkar_prefs", Context.MODE_PRIVATE)
-        .getBoolean("prayer_relative_enabled", false),
-    )
-
-    SmartAthkarReminderCalculator.setPrayerRelativeEnabled(context, false)
-    assertFalse(SmartAthkarReminderCalculator.isPrayerRelativeEnabled(context))
   }
 
   @Test

@@ -1,8 +1,14 @@
 # Mushaf Editions & External Pack Guide
 
-Taha Azan supports multiple Mushaf scripts and print editions while keeping the bundled **Madina Mushaf (Hafs)** (`madina_hafs`, 604 pages) working offline at all times.
+> **Status in v4.0.1:** Mushaf edition packs are **not shipped in 4.0.1** (hidden in the UI behind `MUSHAF_EDITIONS_ENABLED = false` in `FullScreenMushafScreen.kt`). The app always renders the **Madina Mushaf (Hafs)** (`madina_hafs`, 604 pages) — served from the Play Asset Pack in Play builds, or downloaded and cached locally on first view in standalone APK builds.
+>
+> Enabling multiple Mushaf editions requires two prerequisites:
+> 1. A published `mushaf-editions` GitHub release containing `manifest.json` plus the per-edition page sets (`tajweed_colored`, `indo_pak`, `warsh`).
+> 2. Reader rendering wired to load pages from the active installed edition pack with a safe fallback to Madina Hafs.
 
-## Supported Editions
+## Planned Editions & Infrastructure
+
+The underlying pack manager (`MushafEditionPackManager`) and picker UI (`MushafEditionPickerSheet`) remain in the codebase for future activation once the release assets and reader rendering support are in place:
 
 | Edition ID | Enum | Status | Notes |
 | --- | --- | --- | --- |

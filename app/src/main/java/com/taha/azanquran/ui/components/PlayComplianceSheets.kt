@@ -84,21 +84,21 @@ fun PermissionRationaleDialog(
   val body = when (type) {
     PermissionRationaleType.LOCATION ->
       if (isAr) {
-        "يستخدم تطبيق طه موقعك لحساب مواقيت الصلاة بدقة، وتحديد اتجاه القبلة، وإظهار المساجد القريبة. تبقى إحداثياتك محفوظة على جهازك فقط ولا تتم مشاركتها مع أي طرف خارجي للإعلانات."
+        "يستخدم تطبيق طه أذان موقعك لحساب مواقيت الصلاة بدقة، وتحديد اتجاه القبلة، وإظهار المساجد القريبة. تبقى إحداثياتك محفوظة على جهازك فقط ولا تتم مشاركتها مع أي طرف خارجي للإعلانات."
       } else {
-        "Taha uses your location to calculate accurate prayer times, compute the Qibla direction, and find nearby mosques. Your coordinates remain on your device and are never shared with ad networks."
+        "Taha Azan uses your location to calculate accurate prayer times, compute the Qibla direction, and find nearby mosques. Your coordinates remain on your device and are never shared with ad networks."
       }
     PermissionRationaleType.CAMERA_AR ->
       if (isAr) {
         "يتم استخدام الكاميرا فقط لعرض مؤشر اتجاه القبلة بالواقع المعزز (AR) فوق المشهد المباشر. لا يقوم التطبيق بتسجيل أو حفظ أو رفع أي صور أو مقاطع فيديو."
       } else {
-        "The camera is used strictly to overlay the live AR Qibla direction arrow. Taha never records, saves, or uploads photos or video."
+        "The camera is used strictly to overlay the live AR Qibla direction arrow. Taha Azan never records, saves, or uploads photos or video."
       }
     PermissionRationaleType.NOTIFICATIONS ->
       if (isAr) {
         "يسمح إذن الإشعارات بتشغيل تنبيهات الأذان، وتذكير ما قبل الصلاة، والإقامة، وأذكار الصباح والمساء، وآية اليوم في أوقاتها الدقيقة."
       } else {
-        "Notifications allow Taha to deliver Azan alerts, pre-prayer reminders, Iqamah calls, Morning & Evening Athkar, and daily inspiration on time."
+        "Notifications allow Taha Azan to deliver Azan alerts, pre-prayer reminders, Iqamah calls, Morning & Evening Athkar, and daily inspiration on time."
       }
   }
 
@@ -224,7 +224,7 @@ fun AboutAndPrivacyBottomSheet(
         ) {
           Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(6.dp))
-          Text(if (isAr) "مشاركة طه" else "Share App")
+          Text(if (isAr) "مشاركة طه أذان" else "Share App")
         }
       }
 
@@ -259,9 +259,9 @@ fun AboutAndPrivacyBottomSheet(
           PrivacyBullet(
             title = if (isAr) "1. يعمل محلياً دون تتبع" else "1. Offline-First & Zero Ads",
             body = if (isAr) {
-              "جميع مواقيت الصلاة، الأذكار، القرآن الكريم، وسجل عباداتك محفوظة محلياً على جهازك. لا يحتوي طه على أي إعلانات أو مكتبات تتبع تجارية."
+              "جميع مواقيت الصلاة، الأذكار، القرآن الكريم، وسجل عباداتك محفوظة محلياً على جهازك. لا يحتوي طه أذان على أي إعلانات أو مكتبات تتبع تجارية."
             } else {
-              "Prayer schedules, Athkar, Quran bookmarks, and worship logs are stored locally on your device. Taha contains zero ads and zero third-party ad trackers."
+              "Prayer schedules, Athkar, Quran bookmarks, and worship logs are stored locally on your device. Taha Azan contains zero ads and zero third-party ad trackers."
             },
           )
           PrivacyBullet(
@@ -478,9 +478,9 @@ object PlayComplianceActions {
     val pkg = context.packageName
     val link = "https://play.google.com/store/apps/details?id=$pkg"
     val message = if (isArabic) {
-      "جرّب تطبيق طه لمواقيت الصلاة، الأذان، القرآن الكريم، الأذكار، والقبلة:\n$link"
+      "جرّب تطبيق طه أذان لمواقيت الصلاة، الأذان، القرآن الكريم، الأذكار، والقبلة:\n$link"
     } else {
-      "Try Taha — Ad-free Prayer Times, Azan, Quran, Athkar & Qibla companion:\n$link"
+      "Try Taha Azan — Ad-free Prayer Times, Azan, Quran, Athkar & Qibla companion:\n$link"
     }
     val intent = Intent(Intent.ACTION_SEND).apply {
       type = "text/plain"
@@ -488,7 +488,7 @@ object PlayComplianceActions {
     }
     val chooser = Intent.createChooser(
       intent,
-      if (isArabic) "مشاركة تطبيق طه" else "Share Taha",
+      if (isArabic) "مشاركة تطبيق طه أذان" else "Share Taha Azan",
     ).apply {
       if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }

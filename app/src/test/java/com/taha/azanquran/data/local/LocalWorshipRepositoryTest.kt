@@ -38,7 +38,7 @@ class LocalWorshipRepositoryTest {
   @Test
   fun ensureUserProfile_defaultsToTaha_and_updatesLogs() = runBlocking {
     val profile = repository.ensureUserProfile().getOrThrow()
-    assertEquals("Taha", profile.displayName)
+    assertEquals("Taha Azan", profile.displayName)
 
     repository.upsertTodayLogAndStats(
       dateKey = "2026-11-14",

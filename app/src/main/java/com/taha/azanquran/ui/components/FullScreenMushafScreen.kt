@@ -166,6 +166,10 @@ import com.taha.azanquran.ui.theme.AmiriFontFamily
 import com.taha.azanquran.ui.theme.ScheherazadeNewFontFamily
 import kotlinx.coroutines.launch
 
+// Mushaf edition packs are not shipped in 4.0.1: the mushaf-editions release does not
+// exist yet and non-Madina pages are not rendered. Keep false until both are done.
+private const val MUSHAF_EDITIONS_ENABLED = false
+
 @Composable
 fun FullScreenMushafScreen(
   currentPage: Int,
@@ -503,25 +507,27 @@ fun FullScreenMushafScreen(
                     },
                     modifier = Modifier.testTag("mushaf_fs_audio_manager_button"),
                   )
-                  DropdownMenuItem(
-                    text = {
-                      Text(
-                        text = if (isRtlLang) "طبعة المصحف" else "Mushaf Edition",
-                      )
-                    },
-                    leadingIcon = {
-                      Icon(
-                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                        contentDescription = null,
-                        tint = emeraldAccent,
-                      )
-                    },
-                    onClick = {
-                      showEditionPickerSheet = true
-                      showOverflowMenu = false
-                    },
-                    modifier = Modifier.testTag("mushaf_fs_edition_button"),
-                  )
+                  if (MUSHAF_EDITIONS_ENABLED) {
+                    DropdownMenuItem(
+                      text = {
+                        Text(
+                          text = if (isRtlLang) "طبعة المصحف" else "Mushaf Edition",
+                        )
+                      },
+                      leadingIcon = {
+                        Icon(
+                          imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                          contentDescription = null,
+                          tint = emeraldAccent,
+                        )
+                      },
+                      onClick = {
+                        showEditionPickerSheet = true
+                        showOverflowMenu = false
+                      },
+                      modifier = Modifier.testTag("mushaf_fs_edition_button"),
+                    )
+                  }
                   DropdownMenuItem(
                     text = {
                       Text(
@@ -1320,7 +1326,7 @@ fun FullScreenMushafScreen(
     )
   }
 
-  if (showEditionPickerSheet) {
+  if (MUSHAF_EDITIONS_ENABLED && showEditionPickerSheet) {
     MushafEditionPickerSheet(
       activeEdition = activeMushafEdition,
       language = language,

@@ -337,9 +337,9 @@ fun CloudSyncSection(
       text = {
         Text(
           text = if (isAr) {
-            "سيتم حذف نسختك الاحتياطية السحابية وحسابك المرتبط في طه نهائياً. ستبقى مواقيت الصلاة وبياناتك المحلية على هذا الجهاز كما هي."
+            "سيتم حذف نسختك الاحتياطية السحابية وحسابك المرتبط في طه أذان نهائياً. ستبقى مواقيت الصلاة وبياناتك المحلية على هذا الجهاز كما هي."
           } else {
-            "This permanently deletes your cloud backup snapshot and linked Taha account from Firebase. Your local prayer times and device data will remain untouched."
+            "This permanently deletes your cloud backup snapshot and linked Taha Azan account from Firebase. Your local prayer times and device data will remain untouched."
           },
           style = MaterialTheme.typography.bodyMedium,
         )

@@ -40,7 +40,7 @@ class QuranMediaPlaybackService : Service() {
   private var mediaSession: MediaSession? = null
   private var sessionPlayer: QuranMediaSessionBridgePlayer? = null
 
-  @Volatile private var currentTitle: String = "Taha • Quran"
+  @Volatile private var currentTitle: String = "Taha Azan"
   @Volatile private var currentSubtitle: String = "Reciting Holy Quran"
   @Volatile private var currentIsPlaying: Boolean = true
   @Volatile private var currentIsRadio: Boolean = false
@@ -136,7 +136,7 @@ class QuranMediaPlaybackService : Service() {
         applyNotificationForPlaybackState(notification, currentIsPlaying)
       }
       else -> {
-        currentTitle = intent?.getStringExtra(EXTRA_TITLE) ?: "Taha • Quran"
+        currentTitle = intent?.getStringExtra(EXTRA_TITLE) ?: "Taha Azan"
         currentSubtitle = intent?.getStringExtra(EXTRA_SUBTITLE) ?: "Reciting Holy Quran"
         currentIsPlaying = intent?.getBooleanExtra(EXTRA_IS_PLAYING, true) ?: true
         currentIsRadio = false
@@ -277,7 +277,7 @@ class QuranMediaPlaybackService : Service() {
     private val onStopRequested: (isRadio: Boolean) -> Unit,
   ) : SimpleBasePlayer(Looper.getMainLooper()) {
 
-    private var trackTitle: String = "Taha • Quran"
+    private var trackTitle: String = "Taha Azan"
     private var trackSubtitle: String = "Reciting Holy Quran"
     private var isPlayingNow: Boolean = false
     private var isRadioMode: Boolean = false
@@ -313,7 +313,7 @@ class QuranMediaPlaybackService : Service() {
       val metadata = MediaMetadata.Builder()
         .setTitle(trackTitle)
         .setArtist(trackSubtitle)
-        .setAlbumTitle(if (isRadioMode) "Taha Quran Radio" else "Taha Holy Quran")
+        .setAlbumTitle(if (isRadioMode) "Taha Azan Quran Radio" else "Taha Azan Holy Quran")
         .build()
 
       val mediaItem = MediaItem.Builder()
@@ -434,7 +434,7 @@ class QuranMediaPlaybackService : Service() {
 
     fun updateOrStart(context: Context, state: QuranPlaybackState) {
       val sNum = state.surahNumber ?: return
-      val title = "Taha • ${state.surahName.ifBlank { "Surah $sNum" }} (Ayah ${state.currentAyahNumber})"
+      val title = "Taha Azan • ${state.surahName.ifBlank { "Surah $sNum" }} (Ayah ${state.currentAyahNumber})"
       val repeatTag = when (state.repeatPerAyah) {
         0 -> " • Loop ∞"
         in 2..10 -> " • Repeat ${state.currentRepeatIteration}/${state.repeatPerAyah}"
@@ -507,7 +507,7 @@ class QuranMediaPlaybackService : Service() {
       val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       val channel = NotificationChannel(
         CHANNEL_ID,
-        "Taha Quran Recitation",
+        "Taha Azan Quran Recitation",
         NotificationManager.IMPORTANCE_LOW,
       ).apply {
         description = "Background Quran recitation playback controls"

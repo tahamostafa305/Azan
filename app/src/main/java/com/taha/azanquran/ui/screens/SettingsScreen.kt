@@ -95,6 +95,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taha.azanquran.data.local.BackupRepository
+import com.taha.azanquran.data.local.SavedMosqueEntity
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.dhikr.PeriodicReminderMode
 import com.taha.azanquran.domain.model.AppLanguage
@@ -110,6 +111,7 @@ import com.taha.azanquran.domain.model.ThemeMode
 import com.taha.azanquran.domain.model.ThemePalette
 import com.taha.azanquran.domain.prayer.IqamaMode
 import com.taha.azanquran.domain.prayer.IqamaPreferences
+import com.taha.azanquran.domain.prayer.fromPrimaryMosque
 import com.taha.azanquran.domain.quran.MadinaMushafAssetPackHelper
 import com.taha.azanquran.domain.quran.MadinaMushafPageCache
 import com.taha.azanquran.localization.LocalAppStrings
@@ -196,6 +198,7 @@ fun SettingsScreen(
   onOpenMuezzinSoundPacks: () -> Unit = {},
   onUpdateHomeLayoutConfig: (HomeLayoutConfig) -> Unit = {},
   onUpdateIqamaPreferences: (IqamaPreferences) -> Unit = {},
+  primaryMosque: SavedMosqueEntity? = null,
 ) {
   val context = LocalContext.current
   val lifecycleOwner = LocalLifecycleOwner.current
@@ -1497,6 +1500,21 @@ fun SettingsScreen(
       isArabic = isAr,
       onPrefsChange = onUpdateIqamaPreferences,
       onDismiss = { showIqamaSettingsSheet = false },
+      primaryMosqueName = primaryMosque?.name,
+      onImportFromPrimaryMosque = primaryMosque?.let { mosque ->
+        {
+          onUpdateIqamaPreferences(
+            fromPrimaryMosque(
+              fajr = mosque.fajrIqamah,
+              dhuhr = mosque.dhuhrIqamah,
+              asr = mosque.asrIqamah,
+              maghrib = mosque.maghribIqamah,
+              isha = mosque.ishaIqamah,
+              notifyBefore5MinEnabled = settings.iqamaPreferences.notifyBefore5MinEnabled,
+            ),
+          )
+        }
+      },
     )
   }
 }

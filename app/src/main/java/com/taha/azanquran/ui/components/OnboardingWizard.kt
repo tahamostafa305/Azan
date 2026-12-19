@@ -184,7 +184,7 @@ fun OnboardingWizard(
               0 -> {
                 OnboardingStepHeader(
                   icon = Icons.Rounded.Language,
-                  title = if (isAr) "مرحباً بك في طه" else "Welcome to Taha",
+                  title = if (isAr) "مرحباً بك في طه أذان" else "Welcome to Taha Azan",
                   subtitle = if (isAr) {
                     "اختر لغتك المفضلة ومظهر التطبيق لبدء تجربة عبادة هادئة ومنظمة."
                   } else {
@@ -447,7 +447,7 @@ fun OnboardingWizard(
               if (step < totalSteps - 1) {
                 if (isAr) "التالي" else "Next"
               } else {
-                if (isAr) "ابدأ استخدام طه" else "Start Using Taha"
+                if (isAr) "ابدأ استخدام طه أذان" else "Start Using Taha Azan"
               },
             )
           }

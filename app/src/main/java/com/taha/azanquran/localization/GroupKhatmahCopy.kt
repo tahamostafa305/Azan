@@ -68,7 +68,7 @@ data class GroupKhatmahCopy(
         markDoneAction = "تحديد كمكتمل",
         releaseAction = "إلغاء الحجز",
         codeCopiedMsg = "تم نسخ رمز الغرفة",
-        inviteShareTemplate = { t, c, d -> "انضم إلينا في الختمة الجماعية «$t» عبر تطبيق طه للقرآن والأذان.\nرمز الغرفة: $c\nالإنجاز الحالي: $d / 30 جزءاً" },
+        inviteShareTemplate = { t, c, d -> "انضم إلينا في الختمة الجماعية «$t» عبر تطبيق طه أذان.\nرمز الغرفة: $c\nالإنجاز الحالي: $d / 30 جزءاً" },
       )
       AppLanguage.UR -> GroupKhatmahCopy(
         title = "لائیو اجتماعی ختمِ قرآن",

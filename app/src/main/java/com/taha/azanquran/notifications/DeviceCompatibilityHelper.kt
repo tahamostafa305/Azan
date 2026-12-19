@@ -182,7 +182,7 @@ object DeviceCompatibilityHelper {
       OemManufacturerGroup.XIAOMI -> listOf(
         componentIntent("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
         componentIntent("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity").apply {
-          putExtra("package_label", "Taha")
+          putExtra("package_label", "Taha Azan")
         },
       )
       OemManufacturerGroup.SAMSUNG -> listOf(

@@ -70,7 +70,7 @@ enum class GreetingCardTemplate(
   ),
   DUA(
     "DUA",
-    "Taha Blessing",
+    "Taha Azan Blessing",
     "دعاء ومودة",
     "O Allah, bless our hearts with tranquility, gratitude, and steadfast faith.",
     "اللهم بارك لنا في أوقاتنا وارزقنا السكينة واليقين",
@@ -1222,7 +1222,7 @@ object IslamicGreetingCardHelper {
         val values = ContentValues().apply {
           put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
           put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-          put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Taha")
+          put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Taha Azan")
           put(MediaStore.Images.Media.IS_PENDING, 1)
         }
         val resolver = context.contentResolver
@@ -1237,7 +1237,7 @@ object IslamicGreetingCardHelper {
       } else {
         val picturesDir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
           ?: context.filesDir
-        val targetDir = File(picturesDir, "Taha").apply { mkdirs() }
+        val targetDir = File(picturesDir, "Taha Azan").apply { mkdirs() }
         val targetFile = File(targetDir, displayName)
         file.copyTo(targetFile, overwrite = true)
         true

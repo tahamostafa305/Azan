@@ -173,7 +173,7 @@ fun AppUpdatesSettingsCard(
           is PlayUpdateState.UpdateAvailable -> if (isAr) "يتوفر تحديث رسمي جديد على Google Play." else "A new official update is available on Google Play."
           is PlayUpdateState.Downloading -> if (isAr) "جاري تنزيل التحديث: ${playUpdateState.progressPercent}%" else "Downloading update: ${playUpdateState.progressPercent}%"
           PlayUpdateState.ReadyToInstall -> if (isAr) "التحديث جاهز للتثبيت. أعد التشغيل لتطبيق التحديث." else "Update downloaded. Restart to install."
-          PlayUpdateState.Idle -> if (isAr) "تتم إدارة تحديثات تطبيق طه بشكل رسمي وآمن عبر متجر Google Play." else "App updates are managed securely via Google Play."
+          PlayUpdateState.Idle -> if (isAr) "تتم إدارة تحديثات تطبيق طه أذان بشكل رسمي وآمن عبر متجر Google Play." else "App updates are managed securely via Google Play."
         }
       } else {
         when (playUpdateState) {

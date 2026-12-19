@@ -1,5 +1,5 @@
 # حزمة التجهيز الكاملة لرفع التطبيق على متجر Google Play
-# Taha Azan & Quran (طه أذان وقرآن)
+# Taha Azan (طه أذان)
 
 يحتوي هذا الدليل على جميع البيانات والنصوص والإقرارات المحدّثة والمطابقة لسياسات **Google Play** الجاهزة للنسخ واللصق داخل **Google Play Console**.
 
@@ -54,7 +54,7 @@
 ### أ) باللغة العربية:
 * **اسم التطبيق (App Title - 27 حرفاً من 30):**
   ```text
-  طه أذان وقرآن: مواقيت وقبلة
+  طه أذان: مواقيت وقبلة
   ```
 * **الوصف القصير (Short Description - 76 حرفاً من 80):**
   ```text
@@ -62,7 +62,7 @@
   ```
 * **الوصف الكامل (Full Description):**
   ```text
-  تطبيق "طه أذان وقرآن" رفيقك اليومي للعبادة بمظهر عصري هادئ وتجربة متكاملة مصممة بعناية فائقة لحماية البطارية ودون أي إعلانات مزعجة.
+  تطبيق "طه أذان" رفيقك اليومي للعبادة بمظهر عصري هادئ وتجربة متكاملة مصممة بعناية فائقة لحماية البطارية ودون أي إعلانات مزعجة.
 
   🌙 أبرز مميزات التطبيق:
   • مواقيت الصلاة الدقيقة: حساب دقيق وموثوق لجميع دول ومدن العالم وفق المذاهب المعتمدة (الشافعي والحنفي) وطرق الحساب العالمية المعتمدة.
@@ -78,13 +78,13 @@
   • ودجات الشاشة الرئيسية: ودجات متنوعة وأنيقة لعرض مواقيت الصلوات القادمة، الآية اليومية، ومشغل الراديو مباشرة من شاشتك.
   • مزامنة سحابية آمنة: إمكانية حفظ علاماتك وسجلاتك ومزامنتها بأمان عبر حساب Google دون مشاركة أي بيانات مع أطراف خارجية.
 
-  تطبيق "طه" صُمم ليكون وسيلتك الميسرة للتقرب إلى الله تعالى والالتزام بصلاتك في وقتها.
+  تطبيق "طه أذان" صُمم ليكون وسيلتك الميسرة للتقرب إلى الله تعالى والالتزام بصلاتك في وقتها.
   ```
 
 ### ب) باللغة الإنجليزية (English Listing):
 * **App Title (29 chars):**
   ```text
-  Taha Azan & Quran: Prayer Time
+  Taha Azan: Prayer Time
   ```
 * **Short Description (73 chars):**
   ```text
@@ -92,7 +92,7 @@
   ```
 * **Full Description:**
   ```text
-  Taha Azan & Quran is your comprehensive Islamic companion, designed with modern Material 3 aesthetics, rich OLED dark mode, and zero intrusive ads.
+  Taha Azan is your comprehensive Islamic companion, designed with modern Material 3 aesthetics, rich OLED dark mode, and zero intrusive ads.
 
   🌟 Key Features:
   • Accurate Prayer Times: Offline calculation using verified worldwide methods (MWL, ISNA, Egypt, Makkah, Karachi) with Shafi'i & Hanafi Asr juridical options.

@@ -944,7 +944,7 @@ fun GreetingCardStudioBottomSheet(
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          Text("Taha • طه", style = MaterialTheme.typography.labelLarge, color = accentColor)
+          Text(if (isAr) "طه أذان" else "Taha Azan", style = MaterialTheme.typography.labelLarge, color = accentColor)
           Text(
             text = if (isAr) selectedTemplate.titleAr else selectedTemplate.titleEn,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),

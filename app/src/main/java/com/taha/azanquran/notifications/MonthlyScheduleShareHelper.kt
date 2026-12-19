@@ -584,7 +584,7 @@ object MonthlyScheduleShareHelper {
       canvas.drawText(cityName, 24f, 58f, subPaint)
       canvas.drawText(
         if (useArabic) {
-          "الإمساك قبل الفجر بـ $imsakOffsetMinutes دقائق • طه أذان والقرآن"
+          "الإمساك قبل الفجر بـ $imsakOffsetMinutes دقائق • طه أذان"
         } else {
           "Imsak $imsakOffsetMinutes min before Fajr • Taha Azan"
         },

@@ -227,12 +227,12 @@ object AzanNotificationHelper {
       val channelName = if (sound == AdhanSound.TWO_TAKBEERS) {
         "تكبيرتان فقط / Two Takbeers Only"
       } else {
-        "Taha Alerts (${sound.key})"
+        "Taha Azan Alerts (${sound.key})"
       }
       val channelDesc = if (sound == AdhanSound.TWO_TAKBEERS) {
         "Short prayer time alert playing two Takbeers only"
       } else {
-        "Taha prayer time notifications with ${sound.key} tone"
+        "Taha Azan prayer time notifications with ${sound.key} tone"
       }
       val ch = NotificationChannel(
         channelId,
@@ -357,7 +357,7 @@ object AzanNotificationHelper {
     nm.createNotificationChannel(
       NotificationChannel(
         CHANNEL_VIBRATE,
-        "Taha Vibrate Alerts",
+        "Taha Azan Vibrate Alerts",
         NotificationManager.IMPORTANCE_HIGH,
       ).apply {
         setSound(null, null)
@@ -368,7 +368,7 @@ object AzanNotificationHelper {
     nm.createNotificationChannel(
       NotificationChannel(
         CHANNEL_SILENT,
-        "Taha Silent Reminders",
+        "Taha Azan Silent Reminders",
         NotificationManager.IMPORTANCE_LOW,
       ).apply {
         setSound(null, null)
