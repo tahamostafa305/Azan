@@ -664,12 +664,13 @@ private fun AzanMainScaffold(
         val offlineAudioManager = QuranOfflineAudioManager(app, db.quranDao())
         QuranViewModel(
           repository = QuranRepository(db.quranDao(), app, db.hifzProgressDao()),
-          audioPlayer = QuranAudioPlayer(
+          audioPlayer = com.taha.azanquran.audio.QuranAudioPlayerHolder.get(
+            context = app,
             localFileProvider = { reciter, globalNum -> offlineAudioManager.localAyahFile(reciter, globalNum) },
-            appContext = app,
           ),
           settingsRepository = SettingsRepository(app),
           offlineAudioManager = offlineAudioManager,
+          appContext = app,
         )
       }
     }

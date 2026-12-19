@@ -1,5 +1,12 @@
 # Changelog — Taha Azan & Quran
 
+## [3.9.0] — Process-Scoped Quran Audio, 4×4 Widget Prayer Logging, Focus Deck Athkar, Unified Iqama & Material You
+
+- **Reliability & Unified Iqama**: Kept `AzanPlaybackForegroundService` active for `FULL_ADHAN` even when `offsetMinutes != 0`, passed active city `TimeZone` into `buildPrayerDedupKey`, added Primary Mosque -> `IqamaPreferences` parser/import button, and added `AutoSilentDndManager` `startAtIqama` helper.
+- **Process-Scoped Background Quran Audio & Material You**: Added `QuranAudioPlayerHolder` singleton so background recitation survives `MainActivity` exit / `QuranViewModel.onCleared()`, and added Android 12+ Material You dynamic color support in `Theme.kt`.
+- **1-Tap 4×4 Widget Prayer Logging & Status Store**: Added `PrayerLogStatusStore` (`ON_TIME`, `JAMA_AH`, `LATE_QADA`), wired 1-tap check-off broadcast onto the 5 fard rows of `BigNextPrayerWidget4x4Provider`, and added Wear OS quick-prayed helper.
+- **Athkar Focus Deck, Smart Prayer-Relative Offsets & Android 16 Chip**: Added `HorizontalPager` Focus Deck mode with auto-advance on completion in `DailyDhikrScreen`, `SmartAthkarReminderCalculator` (Fajr+15m / Asr+20m), and safe API 36 `setShortCriticalText` on `OngoingCountdownNotificationHelper`.
+
 ## [3.8.0] — Critical Reliability Fixes, Real Women's Streak Freeze, 1-Tap Home Prayer Logging, Continuous Quran Audio & Upgraded Athkar
 
 - **Real Women's Mode Streak Freeze & 1-Tap Home Prayer Logging**: Recorded excused dates in DataStore so `PrayerStreakCalculator` genuinely freezes streaks without resetting to 0, suppressed 21:00 unlogged-prayer reminders during excused mode, unified streak counters on Worship Profile, added `+1 Qada Fast Day` quick action, and added 1-tap `Prayed` check-off buttons directly on Home screen Fard prayer cards.

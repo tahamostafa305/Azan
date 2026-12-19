@@ -1,8 +1,10 @@
 package com.taha.azanquran.ui.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.taha.azanquran.audio.QuranAudioPlayer
+import com.taha.azanquran.audio.QuranAudioPlayerHolder
 import com.taha.azanquran.audio.QuranMediaPlaybackService
 import com.taha.azanquran.audio.QuranOfflineAudioManager
 import com.taha.azanquran.audio.QuranPlaybackState
@@ -94,13 +96,19 @@ class QuranViewModel(
   audioPlayer: QuranAudioPlayer? = null,
   private val settingsRepository: SettingsRepository? = null,
   private val offlineAudioManager: QuranOfflineAudioManager? = null,
+  appContext: Context? = null,
 ) : ViewModel() {
 
-  private val player: QuranAudioPlayer = audioPlayer ?: QuranAudioPlayer(
-    localFileProvider = offlineAudioManager?.let { mgr ->
-      { reciter, globalNum -> mgr.localAyahFile(reciter, globalNum) }
+  private val player: QuranAudioPlayer = audioPlayer ?: run {
+    val localProvider = offlineAudioManager?.let { mgr ->
+      { reciter: QuranReciter, globalNum: Int -> mgr.localAyahFile(reciter, globalNum) }
     }
-  )
+    if (appContext != null) {
+      QuranAudioPlayerHolder.get(appContext, localProvider)
+    } else {
+      QuranAudioPlayer(localFileProvider = localProvider)
+    }
+  }
 
   private val _language = MutableStateFlow(AppLanguage.EN)
   private val _searchQuery = MutableStateFlow("")
@@ -1138,8 +1146,14 @@ class QuranViewModel(
     wordSearchJob?.cancel()
     downloadJob?.cancel()
     player.onSurahCompleted = null
-    QuranMediaPlaybackService.unregisterPlayer(player)
-    player.release()
+    if (!player.state.value.isPlaying && !player.state.value.isBuffering) {
+      QuranMediaPlaybackService.unregisterPlayer(player)
+      if (QuranAudioPlayerHolder.isHeld(player)) {
+        player.stop()
+      } else {
+        player.release()
+      }
+    }
   }
 
   private data class AudioAuxState(

@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,9 +19,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
@@ -34,6 +41,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -51,19 +60,25 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taha.azanquran.audio.QuranRadioPlayer
 import com.taha.azanquran.data.local.DailyDhikrEntity
@@ -406,6 +421,8 @@ internal fun AthkarDailyGuideHeaderCard(
   onSelectCategory: (HisnCategory) -> Unit,
   searchQuery: String,
   onSearchQueryChange: (String) -> Unit,
+  focusModeEnabled: Boolean = false,
+  onToggleFocusMode: (() -> Unit)? = null,
 ) {
   val context = LocalContext.current
   val isAr = language == AppLanguage.AR || language == AppLanguage.UR
@@ -514,28 +531,458 @@ internal fun AthkarDailyGuideHeaderCard(
         }
       }
 
-      if (selectedCategory == HisnCategory.MORNING_EVENING) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          FilterChip(
-            selected = selectedPeriod == "MORNING",
-            onClick = { onSelectPeriod("MORNING") },
-            leadingIcon = { Icon(Icons.Default.WbSunny, contentDescription = null, modifier = Modifier.size(16.dp)) },
-            label = { Text(copy.athkarMorningTab) },
-            modifier = Modifier
-              .minimumInteractiveComponentSize()
-              .testTag("athkar_tab_morning"),
+      if (selectedCategory == HisnCategory.MORNING_EVENING || onToggleFocusMode != null) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          if (selectedCategory == HisnCategory.MORNING_EVENING) {
+            FilterChip(
+              selected = selectedPeriod == "MORNING",
+              onClick = { onSelectPeriod("MORNING") },
+              leadingIcon = { Icon(Icons.Default.WbSunny, contentDescription = null, modifier = Modifier.size(16.dp)) },
+              label = { Text(copy.athkarMorningTab) },
+              modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .testTag("athkar_tab_morning"),
+            )
+            FilterChip(
+              selected = selectedPeriod == "EVENING",
+              onClick = { onSelectPeriod("EVENING") },
+              leadingIcon = { Icon(Icons.Default.NightsStay, contentDescription = null, modifier = Modifier.size(16.dp)) },
+              label = { Text(copy.athkarEveningTab) },
+              modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .testTag("athkar_tab_evening"),
+            )
+          }
+          if (onToggleFocusMode != null) {
+            FilterChip(
+              selected = focusModeEnabled,
+              onClick = onToggleFocusMode,
+              leadingIcon = {
+                Icon(
+                  imageVector = Icons.Default.ViewCarousel,
+                  contentDescription = null,
+                  modifier = Modifier.size(16.dp),
+                )
+              },
+              label = { Text(if (isAr) "وضع التركيز" else "Focus Deck") },
+              modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .testTag("athkar_focus_deck_toggle"),
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+internal fun LazyListScope.hisnAthkarGuideSection(
+  copy: EnhancementScreenCopy,
+  language: AppLanguage,
+  selectedPeriod: String,
+  onSelectPeriod: (String) -> Unit,
+  selectedCategory: HisnCategory,
+  onSelectCategory: (HisnCategory) -> Unit,
+  searchQuery: String,
+  onSearchQueryChange: (String) -> Unit,
+  focusModeEnabled: Boolean,
+  onToggleFocusMode: () -> Unit,
+  filteredSupplications: List<HisnSupplication>,
+  tapProgress: Map<String, Int>,
+  onPersistCount: (String, Int) -> Unit,
+  onExportAsCard: (HisnSupplication) -> Unit,
+) {
+  item(key = "athkar_daily_guide", contentType = "athkar_guide_header") {
+    AthkarDailyGuideHeaderCard(
+      copy = copy,
+      language = language,
+      selectedPeriod = selectedPeriod,
+      onSelectPeriod = onSelectPeriod,
+      selectedCategory = selectedCategory,
+      onSelectCategory = onSelectCategory,
+      searchQuery = searchQuery,
+      onSearchQueryChange = onSearchQueryChange,
+      focusModeEnabled = focusModeEnabled,
+      onToggleFocusMode = onToggleFocusMode,
+    )
+  }
+
+  if (focusModeEnabled) {
+    item(key = "athkar_focus_deck", contentType = "athkar_focus_deck") {
+      HisnFocusDeckPager(
+        supplications = filteredSupplications,
+        language = language,
+        tapProgress = tapProgress,
+        onTapCount = { supplication, nextCount ->
+          onPersistCount(supplication.id, nextCount)
+        },
+        onResetCount = { supplication ->
+          onPersistCount(supplication.id, 0)
+        },
+        onExportAsCard = onExportAsCard,
+      )
+    }
+  } else {
+    items(
+      items = filteredSupplications,
+      key = { "hisn_${it.id}" },
+      contentType = { "hisn_supplication" },
+    ) { supplication ->
+      val currentDone = tapProgress[supplication.id] ?: 0
+      HisnSupplicationItemCard(
+        supplication = supplication,
+        language = language,
+        currentDone = currentDone,
+        onTapCount = {
+          val targetCount = supplication.targetCountInt
+          if (currentDone < targetCount) {
+            onPersistCount(supplication.id, currentDone + 1)
+          }
+        },
+        onResetCount = { onPersistCount(supplication.id, 0) },
+        onExportAsCard = { onExportAsCard(supplication) },
+      )
+    }
+  }
+}
+
+@Composable
+internal fun HisnFocusDeckPager(
+  supplications: List<HisnSupplication>,
+  language: AppLanguage,
+  tapProgress: Map<String, Int>,
+  onTapCount: (HisnSupplication, Int) -> Unit,
+  onResetCount: (HisnSupplication) -> Unit,
+  onExportAsCard: ((HisnSupplication) -> Unit)? = null,
+) {
+  val isAr = language == AppLanguage.AR || language == AppLanguage.UR
+  if (supplications.isEmpty()) {
+    Card(
+      modifier = Modifier
+        .fillMaxWidth()
+        .testTag("athkar_focus_deck_empty"),
+      shape = RoundedCornerShape(20.dp),
+      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(24.dp),
+        contentAlignment = Alignment.Center,
+      ) {
+        Text(
+          text = if (isAr) "لا توجد أذكار مطابقة" else "No matching supplications",
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          textAlign = TextAlign.Center,
+        )
+      }
+    }
+    return
+  }
+
+  val pagerState = rememberPagerState(pageCount = { supplications.size })
+  val scope = rememberCoroutineScope()
+  val haptics = LocalHapticFeedback.current
+  val deckKey = remember(supplications) { supplications.joinToString(",") { it.id } }
+  LaunchedEffect(deckKey) {
+    if (pagerState.currentPage != 0) {
+      pagerState.scrollToPage(0)
+    }
+  }
+
+  Column(
+    modifier = Modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+      ) {
+        Text(
+          text = "${pagerState.currentPage + 1} / ${supplications.size}",
+          style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+          color = MaterialTheme.colorScheme.onSecondaryContainer,
+          modifier = Modifier
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .testTag("athkar_focus_deck_progress"),
+        )
+      }
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        IconButton(
+          onClick = {
+            val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
+            scope.launch { pagerState.animateScrollToPage(prev) }
+          },
+          enabled = pagerState.currentPage > 0,
+          modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .testTag("athkar_focus_deck_prev"),
+        ) {
+          Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+            contentDescription = if (isAr) "الذكر السابق" else "Previous supplication",
           )
-          FilterChip(
-            selected = selectedPeriod == "EVENING",
-            onClick = { onSelectPeriod("EVENING") },
-            leadingIcon = { Icon(Icons.Default.NightsStay, contentDescription = null, modifier = Modifier.size(16.dp)) },
-            label = { Text(copy.athkarEveningTab) },
-            modifier = Modifier
-              .minimumInteractiveComponentSize()
-              .testTag("athkar_tab_evening"),
+        }
+        IconButton(
+          onClick = {
+            val next = (pagerState.currentPage + 1).coerceAtMost(supplications.lastIndex)
+            scope.launch { pagerState.animateScrollToPage(next) }
+          },
+          enabled = pagerState.currentPage < supplications.lastIndex,
+          modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .testTag("athkar_focus_deck_next"),
+        ) {
+          Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = if (isAr) "الذكر التالي" else "Next supplication",
           )
         }
       }
+    }
+
+    LinearProgressIndicator(
+      progress = { (pagerState.currentPage + 1).toFloat() / supplications.size.coerceAtLeast(1).toFloat() },
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(5.dp)
+        .clip(RoundedCornerShape(3.dp)),
+    )
+
+    HorizontalPager(
+      state = pagerState,
+      pageSpacing = 12.dp,
+      modifier = Modifier
+        .fillMaxWidth()
+        .testTag("athkar_focus_deck_pager"),
+    ) { page ->
+      val supplication = supplications.getOrNull(page) ?: return@HorizontalPager
+      val currentDone = tapProgress[supplication.id] ?: 0
+      val targetCount = supplication.targetCountInt
+      val isCompleted = currentDone >= targetCount
+
+      val triggerFocusTap: () -> Unit = {
+        if (!isCompleted) {
+          val willComplete = currentDone + 1 >= targetCount
+          haptics.performHapticFeedback(
+            if (willComplete) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
+          )
+          onTapCount(supplication, currentDone + 1)
+          if (currentDone + 1 == targetCount) {
+            val next = page + 1
+            if (next < supplications.size) {
+              scope.launch {
+                pagerState.animateScrollToPage(next)
+              }
+            }
+          }
+        }
+      }
+
+      Surface(
+        onClick = triggerFocusTap,
+        shape = RoundedCornerShape(24.dp),
+        color = if (isCompleted) {
+          MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+        } else {
+          MaterialTheme.colorScheme.surfaceContainer
+        },
+        border = BorderStroke(
+          width = 1.dp,
+          color = if (isCompleted) {
+            MaterialTheme.colorScheme.secondary
+          } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+          },
+        ),
+        modifier = Modifier
+          .fillMaxWidth()
+          .testTag("hisn_focus_card_${supplication.id}"),
+      ) {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(20.dp),
+          verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = if (language == AppLanguage.AR) supplication.titleAr else supplication.titleEn,
+              style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+              color = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.weight(1f),
+            )
+            HisnSupplicationActionIcons(
+              supplication = supplication,
+              exportTag = "hisn_focus_export_${supplication.id}",
+              onExportAsCard = onExportAsCard?.let { export -> { export(supplication) } },
+            )
+          }
+
+          Text(
+            text = supplication.arabicText,
+            style = MaterialTheme.typography.headlineSmall.copy(
+              fontFamily = ScheherazadeNewFontFamily,
+              fontSize = 24.sp,
+              lineHeight = 42.sp,
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+          )
+
+          if (language != AppLanguage.AR) {
+            Text(
+              text = supplication.translationEn,
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              textAlign = TextAlign.Center,
+              modifier = Modifier.fillMaxWidth(),
+            )
+          }
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = supplication.reference,
+              style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+              color = MaterialTheme.colorScheme.secondary,
+              modifier = Modifier.weight(1f),
+            )
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              IconButton(
+                onClick = { onResetCount(supplication) },
+                enabled = currentDone > 0,
+                modifier = Modifier
+                  .minimumInteractiveComponentSize()
+                  .testTag("hisn_focus_reset_${supplication.id}"),
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Refresh,
+                  contentDescription = if (isAr) "إعادة التعيين" else "Reset counter",
+                  modifier = Modifier.size(18.dp),
+                )
+              }
+              FilledTonalButton(
+                onClick = triggerFocusTap,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                modifier = Modifier
+                  .minimumInteractiveComponentSize()
+                  .testTag("hisn_focus_count_${supplication.id}"),
+              ) {
+                if (isCompleted) {
+                  Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(16.dp),
+                  )
+                  Spacer(Modifier.width(4.dp))
+                } else {
+                  Icon(
+                    imageVector = Icons.Default.TouchApp,
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                  )
+                  Spacer(Modifier.width(4.dp))
+                }
+                Text(
+                  text = if (isCompleted) {
+                    if (isAr) "تم ($currentDone/$targetCount)" else "Done ($currentDone/$targetCount)"
+                  } else {
+                    "$currentDone / $targetCount"
+                  },
+                  style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun HisnSupplicationActionIcons(
+  supplication: HisnSupplication,
+  exportTag: String,
+  onExportAsCard: (() -> Unit)? = null,
+) {
+  val context = LocalContext.current
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Surface(
+      shape = RoundedCornerShape(8.dp),
+      color = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
+      Text(
+        text = supplication.repetition,
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+      )
+    }
+    IconButton(
+      onClick = {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText(supplication.titleEn, supplication.arabicText))
+      },
+      modifier = Modifier.minimumInteractiveComponentSize(),
+    ) {
+      Icon(Icons.Default.ContentCopy, contentDescription = "Copy supplication", modifier = Modifier.size(17.dp))
+    }
+    if (onExportAsCard != null) {
+      IconButton(
+        onClick = onExportAsCard,
+        modifier = Modifier
+          .minimumInteractiveComponentSize()
+          .testTag(exportTag),
+      ) {
+        Icon(
+          imageVector = Icons.Default.Image,
+          contentDescription = "Export as Card",
+          modifier = Modifier.size(17.dp),
+        )
+      }
+    }
+    IconButton(
+      onClick = {
+        val text = "${supplication.arabicText}\n\n${supplication.translationEn}\n[${supplication.reference}]"
+        val intent = Intent(Intent.ACTION_SEND).apply {
+          type = "text/plain"
+          putExtra(Intent.EXTRA_TEXT, text)
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(Intent.createChooser(intent, supplication.titleEn)) }
+      },
+      modifier = Modifier.minimumInteractiveComponentSize(),
+    ) {
+      Icon(Icons.Default.Share, contentDescription = "Share supplication", modifier = Modifier.size(17.dp))
     }
   }
 }
@@ -606,56 +1053,11 @@ internal fun HisnSupplicationItemCard(
           color = MaterialTheme.colorScheme.primary,
           modifier = Modifier.weight(1f),
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer,
-          ) {
-            Text(
-              text = supplication.repetition,
-              style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-              color = MaterialTheme.colorScheme.onSecondaryContainer,
-              modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-          }
-          IconButton(
-            onClick = {
-              val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-              clipboard?.setPrimaryClip(ClipData.newPlainText(supplication.titleEn, supplication.arabicText))
-            },
-            modifier = Modifier.minimumInteractiveComponentSize(),
-          ) {
-            Icon(Icons.Default.ContentCopy, contentDescription = "Copy supplication", modifier = Modifier.size(17.dp))
-          }
-          if (onExportAsCard != null) {
-            IconButton(
-              onClick = onExportAsCard,
-              modifier = Modifier
-                .minimumInteractiveComponentSize()
-                .testTag("hisn_export_card_${supplication.id}"),
-            ) {
-              Icon(
-                imageVector = androidx.compose.material.icons.Icons.Default.Image,
-                contentDescription = "Export as Card",
-                modifier = Modifier.size(17.dp),
-              )
-            }
-          }
-          IconButton(
-            onClick = {
-              val text = "${supplication.arabicText}\n\n${supplication.translationEn}\n[${supplication.reference}]"
-              val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, text)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-              }
-              runCatching { context.startActivity(Intent.createChooser(intent, supplication.titleEn)) }
-            },
-            modifier = Modifier.minimumInteractiveComponentSize(),
-          ) {
-            Icon(Icons.Default.Share, contentDescription = "Share supplication", modifier = Modifier.size(17.dp))
-          }
-        }
+        HisnSupplicationActionIcons(
+          supplication = supplication,
+          exportTag = "hisn_export_card_${supplication.id}",
+          onExportAsCard = onExportAsCard,
+        )
       }
       Text(
         text = supplication.arabicText,

@@ -115,6 +115,7 @@ object MissedPrayerCatchUpHelper {
           prayerName = prayer.name,
           stage = PrayerAlertStage.AT_PRAYER.name,
           dateMillis = prayerTimeMillis,
+          timeZone = tz,
         )
         dedupPrefs.getLong(dedupKey, 0L) > 0L
       },

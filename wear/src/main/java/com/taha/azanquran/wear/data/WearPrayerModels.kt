@@ -224,4 +224,16 @@ object WearScheduleParser {
       }
     }
   }
+
+  fun formatQuickPrayedLabel(isArabic: Boolean, prayerName: String): String =
+    com.taha.azanquran.wear.data.formatQuickPrayedLabel(isArabic = isArabic, prayerName = prayerName)
+}
+
+fun formatQuickPrayedLabel(isArabic: Boolean, prayerName: String): String {
+  val trimmed = prayerName.trim()
+  return if (isArabic) {
+    if (trimmed.isEmpty()) "تمت الصلاة ✓" else "تمت صلاة $trimmed ✓"
+  } else {
+    if (trimmed.isEmpty()) "Prayed ✓" else "$trimmed Prayed ✓"
+  }
 }

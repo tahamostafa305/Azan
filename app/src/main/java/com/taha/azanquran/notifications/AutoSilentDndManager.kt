@@ -21,7 +21,12 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.taha.azanquran.R
+import com.taha.azanquran.domain.prayer.IqamaMode
+import com.taha.azanquran.domain.prayer.PrayerIqamaConfig
+import com.taha.azanquran.domain.prayer.effectiveDisplayTimeZone
+import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
 enum class AutoSilentActivationOutcome {
@@ -59,6 +64,7 @@ object AutoSilentDndManager {
   private const val KEY_PREV_RINGER_MODE = "prev_ringer_mode"
   private const val KEY_PREV_FILTER = "prev_interruption_filter"
   private const val KEY_RESTORE_AT_MILLIS = "restore_at_millis"
+  private const val KEY_START_AT_IQAMA = "auto_silent_start_at_iqama"
 
   const val WORK_NAME_RESTORE_RINGER = "noor_azan_restore_ringer_work"
   const val TAG_RESTORE_RINGER = "noor_azan_restore_ringer"
@@ -106,6 +112,46 @@ object AutoSilentDndManager {
   fun getRestoreAtMillis(context: Context): Long =
     context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       .getLong(KEY_RESTORE_AT_MILLIS, 0L)
+
+  fun isStartAtIqamaEnabled(context: Context): Boolean =
+    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .getBoolean(KEY_START_AT_IQAMA, false)
+
+  fun setStartAtIqamaEnabled(context: Context, enabled: Boolean) {
+    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .edit {
+        putBoolean(KEY_START_AT_IQAMA, enabled)
+      }
+  }
+
+  /**
+   * Computes when Auto-Silent should start: [prayerEpochMillis] when [startAtIqama] is false
+   * or [iqamaConfig] is null/OFF, or the configured Iqama timestamp when [startAtIqama] is true.
+   */
+  fun computeAutoSilentStartMillis(
+    prayerEpochMillis: Long,
+    iqamaConfig: PrayerIqamaConfig?,
+    startAtIqama: Boolean,
+    timeZone: TimeZone = TimeZone.getDefault(),
+    isSummerTimeActive: Boolean = false,
+  ): Long {
+    if (!startAtIqama || iqamaConfig == null) return prayerEpochMillis
+    val safe = iqamaConfig.sanitized()
+    return when (safe.mode) {
+      IqamaMode.OFF -> prayerEpochMillis
+      IqamaMode.AFTER_AZAN -> prayerEpochMillis + safe.offsetMinutes * 60_000L
+      IqamaMode.FIXED_TIME -> {
+        val displayTz = effectiveDisplayTimeZone(timeZone, isSummerTimeActive, prayerEpochMillis)
+        Calendar.getInstance(displayTz).apply {
+          timeInMillis = prayerEpochMillis
+          set(Calendar.HOUR_OF_DAY, safe.fixedHour)
+          set(Calendar.MINUTE, safe.fixedMinute)
+          set(Calendar.SECOND, 0)
+          set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+      }
+    }
+  }
 
   fun getRemainingMinutes(
     context: Context,

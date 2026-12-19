@@ -101,9 +101,11 @@ object AzanNotificationHelper {
     prayerName: String,
     stage: String,
     dateMillis: Long = System.currentTimeMillis(),
+    timeZone: java.util.TimeZone = java.util.TimeZone.getDefault(),
   ): String {
-    val dateKey = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-      .format(java.util.Date(dateMillis))
+    val dateKey = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
+      this.timeZone = timeZone
+    }.format(java.util.Date(dateMillis))
     val cleanPrayer = prayerName.trim().lowercase(java.util.Locale.US).replace(Regex("\\s+"), "_")
     val cleanStage = stage.trim().uppercase(java.util.Locale.US)
     return "${cleanPrayer}_${cleanStage}_${dateKey}"
@@ -597,10 +599,10 @@ object AzanNotificationHelper {
 
     // Route real Full-Adhan playback through dedicated ForegroundService (mediaPlayback) so Android
     // 13–15 Doze / OEM battery managers never cut off the Azan mid-call and audio always plays
-    // even if FullScreenAzanActivity is suppressed or demoted. Keep isTest and pre-prayer alerts
-    // on the direct notification channel path so channel configuration & test assertions remain intact.
+    // even if FullScreenAzanActivity is suppressed or demoted, including when a prayer offset is set.
+    // Keep isTest on the direct notification channel path so test assertions remain intact.
     var startedForeground = false
-    if (mode == AlertMode.FULL_ADHAN && clampedVol > 0 && !isTest && offsetMinutes == 0) {
+    if (mode == AlertMode.FULL_ADHAN && clampedVol > 0 && !isTest) {
       startedForeground = AzanPlaybackForegroundService.start(
         context = context,
         prayerDisplay = prayerName,

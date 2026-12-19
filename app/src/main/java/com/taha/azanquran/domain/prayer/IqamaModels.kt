@@ -114,8 +114,83 @@ data class IqamaPreferences(
         )
       }.getOrElse { IqamaPreferences() }
     }
+
+    fun fromPrimaryMosque(
+      fajr: String?,
+      dhuhr: String?,
+      asr: String?,
+      maghrib: String?,
+      isha: String?,
+      notifyBefore5MinEnabled: Boolean = false,
+    ): IqamaPreferences = IqamaPreferences(
+      perPrayer = mapOf(
+        PrayerName.FAJR to parseMosqueIqamaToConfig(fajr),
+        PrayerName.DHUHR to parseMosqueIqamaToConfig(dhuhr),
+        PrayerName.ASR to parseMosqueIqamaToConfig(asr),
+        PrayerName.MAGHRIB to parseMosqueIqamaToConfig(maghrib),
+        PrayerName.ISHA to parseMosqueIqamaToConfig(isha),
+      ),
+      notifyBefore5MinEnabled = notifyBefore5MinEnabled,
+    )
   }
 }
+
+private val MOSQUE_IQAMA_FIXED_REGEX = Regex("""^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$""", RegexOption.IGNORE_CASE)
+private val MOSQUE_IQAMA_OFFSET_REGEX = Regex("""^\+?(\d{1,3})\s*(?:m|min|mins|minute|minutes)?$""", RegexOption.IGNORE_CASE)
+
+fun parseMosqueIqamaToConfig(raw: String?): PrayerIqamaConfig {
+  val trimmed = raw?.trim().orEmpty()
+  if (trimmed.isEmpty()) return PrayerIqamaConfig(mode = IqamaMode.OFF)
+
+  MOSQUE_IQAMA_FIXED_REGEX.matchEntire(trimmed)?.let { match ->
+    val rawHour = match.groupValues[1].toIntOrNull() ?: return PrayerIqamaConfig(mode = IqamaMode.OFF)
+    val minute = match.groupValues[2].toIntOrNull() ?: return PrayerIqamaConfig(mode = IqamaMode.OFF)
+    val amPm = match.groupValues[3]
+    if (minute !in 0..59) return PrayerIqamaConfig(mode = IqamaMode.OFF)
+    val hour24 = if (amPm.isEmpty()) {
+      if (rawHour !in 0..23) return PrayerIqamaConfig(mode = IqamaMode.OFF)
+      rawHour
+    } else {
+      if (rawHour !in 1..12) return PrayerIqamaConfig(mode = IqamaMode.OFF)
+      when {
+        amPm.equals("AM", ignoreCase = true) -> if (rawHour == 12) 0 else rawHour
+        else -> if (rawHour == 12) 12 else rawHour + 12
+      }
+    }
+    return PrayerIqamaConfig(
+      mode = IqamaMode.FIXED_TIME,
+      fixedHour = hour24,
+      fixedMinute = minute,
+    ).sanitized()
+  }
+
+  MOSQUE_IQAMA_OFFSET_REGEX.matchEntire(trimmed)?.let { match ->
+    val offset = match.groupValues[1].toIntOrNull() ?: return PrayerIqamaConfig(mode = IqamaMode.OFF)
+    if (offset !in 1..180) return PrayerIqamaConfig(mode = IqamaMode.OFF)
+    return PrayerIqamaConfig(
+      mode = IqamaMode.AFTER_AZAN,
+      offsetMinutes = offset,
+    ).sanitized()
+  }
+
+  return PrayerIqamaConfig(mode = IqamaMode.OFF)
+}
+
+fun fromPrimaryMosque(
+  fajr: String?,
+  dhuhr: String?,
+  asr: String?,
+  maghrib: String?,
+  isha: String?,
+  notifyBefore5MinEnabled: Boolean = false,
+): IqamaPreferences = IqamaPreferences.fromPrimaryMosque(
+  fajr = fajr,
+  dhuhr = dhuhr,
+  asr = asr,
+  maghrib = maghrib,
+  isha = isha,
+  notifyBefore5MinEnabled = notifyBefore5MinEnabled,
+)
 
 data class UpcomingIqamaInfo(
   val prayerName: PrayerName,

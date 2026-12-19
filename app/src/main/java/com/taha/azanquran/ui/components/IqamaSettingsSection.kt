@@ -3,6 +3,7 @@ package com.taha.azanquran.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
@@ -27,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -44,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.taha.azanquran.domain.model.PrayerName
@@ -60,6 +64,8 @@ fun IqamaSettingsBottomSheet(
   isArabic: Boolean,
   onPrefsChange: (IqamaPreferences) -> Unit,
   onDismiss: () -> Unit,
+  primaryMosqueName: String? = null,
+  onImportFromPrimaryMosque: (() -> Unit)? = null,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   ModalBottomSheet(
@@ -73,6 +79,8 @@ fun IqamaSettingsBottomSheet(
       isArabic = isArabic,
       onPrefsChange = onPrefsChange,
       onDismiss = onDismiss,
+      primaryMosqueName = primaryMosqueName,
+      onImportFromPrimaryMosque = onImportFromPrimaryMosque,
     )
   }
 }
@@ -84,6 +92,8 @@ fun IqamaSettingsContent(
   onPrefsChange: (IqamaPreferences) -> Unit,
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
+  primaryMosqueName: String? = null,
+  onImportFromPrimaryMosque: (() -> Unit)? = null,
 ) {
   val layoutDir = if (isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
   var pickerPrayer by remember { mutableStateOf<PrayerName?>(null) }
@@ -127,6 +137,42 @@ fun IqamaSettingsContent(
             contentDescription = if (isArabic) "إغلاق" else "Close",
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
           )
+        }
+      }
+
+      if (onImportFromPrimaryMosque != null) {
+        val importLabel = if (isArabic) {
+          "استيراد من المسجد المفضّل"
+        } else {
+          "Import from Primary Mosque"
+        }
+        OutlinedButton(
+          onClick = onImportFromPrimaryMosque,
+          modifier = Modifier.fillMaxWidth(),
+          shape = RoundedCornerShape(12.dp),
+          contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+          Icon(
+            imageVector = Icons.Default.Mosque,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(modifier = Modifier.width(8.dp))
+          Text(
+            text = importLabel,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+          )
+          if (!primaryMosqueName.isNullOrBlank()) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text = "• $primaryMosqueName",
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
         }
       }
 

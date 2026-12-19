@@ -1,12 +1,17 @@
 package com.taha.azanquran.ui.theme
 
 import android.app.Activity
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,6 +19,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -410,10 +416,40 @@ val NoorShapes = Shapes(
   extraLarge = RoundedCornerShape(30.dp),
 )
 
+private const val DYNAMIC_THEME_PREFS = "taha_dynamic_theme"
+private const val KEY_DYNAMIC_COLOR_ENABLED = "dynamic_color_enabled"
+
+private fun dynamicThemePrefs(context: Context): SharedPreferences {
+  val appCtx = context.applicationContext ?: context
+  return appCtx.getSharedPreferences(DYNAMIC_THEME_PREFS, Context.MODE_PRIVATE)
+}
+
+fun isDynamicColorEnabled(context: Context): Boolean =
+  dynamicThemePrefs(context).getBoolean(KEY_DYNAMIC_COLOR_ENABLED, false)
+
+fun setDynamicColorEnabled(context: Context, enabled: Boolean) {
+  dynamicThemePrefs(context)
+    .edit()
+    .putBoolean(KEY_DYNAMIC_COLOR_ENABLED, enabled)
+    .apply()
+}
+
+fun resolveMaterialYouColorScheme(
+  context: Context,
+  darkTheme: Boolean,
+  fallback: ColorScheme,
+): ColorScheme {
+  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    return if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+  }
+  return fallback
+}
+
 @Composable
 fun NoorAzanTheme(
   themeMode: ThemeMode = ThemeMode.DARK,
   themePalette: ThemePalette = ThemePalette.TAHA_NAVY,
+  dynamicColor: Boolean? = null,
   content: @Composable () -> Unit,
 ) {
   val useDark = when (themeMode) {
@@ -421,10 +457,21 @@ fun NoorAzanTheme(
     ThemeMode.LIGHT -> false
     ThemeMode.SYSTEM -> isSystemInDarkTheme()
   }
-  val colorScheme = colorSchemeFor(themePalette, useDark)
+  val view = LocalView.current
+  val context = LocalContext.current
+  val baseScheme = colorSchemeFor(themePalette, useDark)
+  val useDynamicColor = dynamicColor ?: (!view.isInEditMode && isDynamicColorEnabled(context))
+  val colorScheme = if (useDynamicColor) {
+    resolveMaterialYouColorScheme(
+      context = context,
+      darkTheme = useDark,
+      fallback = baseScheme,
+    )
+  } else {
+    baseScheme
+  }
   val accents = paletteAccentsFor(themePalette)
 
-  val view = LocalView.current
   if (!view.isInEditMode) {
     SideEffect {
       val window = (view.context as? Activity)?.window ?: return@SideEffect

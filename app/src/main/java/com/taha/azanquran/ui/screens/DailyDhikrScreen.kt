@@ -184,6 +184,7 @@ fun DailyDhikrScreen(
 
   var selectedHisnCategory by rememberSaveable { mutableStateOf(HisnCategory.MORNING_EVENING) }
   var hisnSearchQuery by rememberSaveable { mutableStateOf("") }
+  var focusModeEnabled by rememberSaveable { mutableStateOf(false) }
   val hisnContext = androidx.compose.ui.platform.LocalContext.current
   val hisnDailyDateKey = remember {
     java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
@@ -419,45 +420,29 @@ fun DailyDhikrScreen(
             language = language,
           )
         }
-        item(key = "athkar_daily_guide", contentType = "athkar_guide_header") {
-          AthkarDailyGuideHeaderCard(
-            copy = enhancementCopy,
-            language = language,
-            selectedPeriod = selectedAthkarPeriod,
-            onSelectPeriod = { selectedAthkarPeriod = it },
-            selectedCategory = selectedHisnCategory,
-            onSelectCategory = { selectedHisnCategory = it },
-            searchQuery = hisnSearchQuery,
-            onSearchQueryChange = { hisnSearchQuery = it },
-          )
-        }
-        items(
-          items = filteredHisnSupplications,
-          key = { "hisn_${it.id}" },
-          contentType = { "hisn_supplication" },
-        ) { supplication ->
-          val currentDone = hisnTapProgress[supplication.id] ?: 0
-          HisnSupplicationItemCard(
-            supplication = supplication,
-            language = language,
-            currentDone = currentDone,
-            onTapCount = {
-              val targetCount = supplication.targetCountInt
-              if (currentDone < targetCount) {
-                persistHisnCount(supplication.id, currentDone + 1)
-              }
-            },
-            onResetCount = { persistHisnCount(supplication.id, 0) },
-            onExportAsCard = {
-              cardToExport = com.taha.azanquran.notifications.ShareCardContent(
-                arabicText = supplication.arabicText,
-                translationText = supplication.translationEn,
-                referenceLabel = supplication.reference,
-                badgeTitle = if (language == AppLanguage.AR) supplication.titleAr else supplication.titleEn,
-              )
-            },
-          )
-        }
+        hisnAthkarGuideSection(
+          copy = enhancementCopy,
+          language = language,
+          selectedPeriod = selectedAthkarPeriod,
+          onSelectPeriod = { selectedAthkarPeriod = it },
+          selectedCategory = selectedHisnCategory,
+          onSelectCategory = { selectedHisnCategory = it },
+          searchQuery = hisnSearchQuery,
+          onSearchQueryChange = { hisnSearchQuery = it },
+          focusModeEnabled = focusModeEnabled,
+          onToggleFocusMode = { focusModeEnabled = !focusModeEnabled },
+          filteredSupplications = filteredHisnSupplications,
+          tapProgress = hisnTapProgress,
+          onPersistCount = persistHisnCount,
+          onExportAsCard = { supplication ->
+            cardToExport = com.taha.azanquran.notifications.ShareCardContent(
+              arabicText = supplication.arabicText,
+              translationText = supplication.translationEn,
+              referenceLabel = supplication.reference,
+              badgeTitle = if (language == AppLanguage.AR) supplication.titleAr else supplication.titleEn,
+            )
+          },
+        )
       }
     },
     singleColumnContent = { singleModifier ->
@@ -593,46 +578,29 @@ fun DailyDhikrScreen(
           )
         }
 
-        item(key = "athkar_daily_guide", contentType = "athkar_guide_header") {
-          AthkarDailyGuideHeaderCard(
-            copy = enhancementCopy,
-            language = language,
-            selectedPeriod = selectedAthkarPeriod,
-            onSelectPeriod = { selectedAthkarPeriod = it },
-            selectedCategory = selectedHisnCategory,
-            onSelectCategory = { selectedHisnCategory = it },
-            searchQuery = hisnSearchQuery,
-            onSearchQueryChange = { hisnSearchQuery = it },
-          )
-        }
-
-        items(
-          items = filteredHisnSupplications,
-          key = { "hisn_${it.id}" },
-          contentType = { "hisn_supplication" },
-        ) { supplication ->
-          val currentDone = hisnTapProgress[supplication.id] ?: 0
-          HisnSupplicationItemCard(
-            supplication = supplication,
-            language = language,
-            currentDone = currentDone,
-            onTapCount = {
-              val targetCount = supplication.targetCountInt
-              if (currentDone < targetCount) {
-                persistHisnCount(supplication.id, currentDone + 1)
-              }
-            },
-            onResetCount = { persistHisnCount(supplication.id, 0) },
-            onExportAsCard = {
-              cardToExport = com.taha.azanquran.notifications.ShareCardContent(
-                arabicText = supplication.arabicText,
-                translationText = supplication.translationEn,
-                referenceLabel = supplication.reference,
-                badgeTitle = if (language == AppLanguage.AR) supplication.titleAr else supplication.titleEn,
-              )
-            },
-          )
-        }
+        hisnAthkarGuideSection(
+          copy = enhancementCopy,
+          language = language,
+          selectedPeriod = selectedAthkarPeriod,
+          onSelectPeriod = { selectedAthkarPeriod = it },
+          selectedCategory = selectedHisnCategory,
+          onSelectCategory = { selectedHisnCategory = it },
+          searchQuery = hisnSearchQuery,
+          onSearchQueryChange = { hisnSearchQuery = it },
+          focusModeEnabled = focusModeEnabled,
+          onToggleFocusMode = { focusModeEnabled = !focusModeEnabled },
+          filteredSupplications = filteredHisnSupplications,
+          tapProgress = hisnTapProgress,
+          onPersistCount = persistHisnCount,
+          onExportAsCard = { supplication ->
+            cardToExport = com.taha.azanquran.notifications.ShareCardContent(
+              arabicText = supplication.arabicText,
+              translationText = supplication.translationEn,
+              referenceLabel = supplication.reference,
+              badgeTitle = if (language == AppLanguage.AR) supplication.titleAr else supplication.titleEn,
+            )
+          },
+        )
 
         item(key = "dhikr_bottom_spacer", contentType = "spacer") { Spacer(Modifier.height(20.dp)) }
         }
