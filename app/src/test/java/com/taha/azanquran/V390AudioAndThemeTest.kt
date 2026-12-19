@@ -76,65 +76,64 @@ class V390AudioAndThemeTest {
     val db = Room.inMemoryDatabaseBuilder(context, NoorAzanDatabase::class.java)
       .allowMainThreadQueries()
       .build()
-    try {
-      val repo = QuranRepository(db.quranDao(), context, db.hifzProgressDao())
-      val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-      val activeNetwork = cm.activeNetwork
-      if (activeNetwork != null) {
-        val caps = ShadowNetworkCapabilities.newInstance()
-        Shadows.shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        Shadows.shadowOf(cm).setNetworkCapabilities(activeNetwork, caps)
-      }
-      val player = QuranAudioPlayerHolder.get(context)
-      player.audioBytesFetcher = { awaitCancellation() }
-
-      val store1 = ViewModelStore()
-      val factory = object : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T =
-          QuranViewModel(repository = repo, appContext = context) as T
-      }
-      ViewModelProvider(store1, factory)[QuranViewModel::class.java]
-      assertNotNull(player.onSurahCompleted)
-
-      val sampleAyah = QuranAyah(
-        globalNumber = 1,
-        numberInSurah = 1,
-        arabicText = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
-        translationText = "In the name of Allah",
-        audioUrl = "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3",
-        juz = 1,
-        page = 1,
-      )
-      player.playAyah(
-        surahNumber = 1,
-        surahName = "Al-Faatiha",
-        ayahs = listOf(sampleAyah),
-        startIndex = 0,
-        reciter = QuranReciter.ALAFASY,
-      )
-      assertTrue(player.state.value.isBuffering)
-
-      // Clearing the ViewModel while buffering/playing detaches callback but keeps playback alive.
-      store1.clear()
-      assertNull(player.onSurahCompleted)
-      assertTrue(player.state.value.isBuffering)
-
-      // Re-creating a ViewModel attaches to the same holder player.
-      val store2 = ViewModelStore()
-      ViewModelProvider(store2, factory)[QuranViewModel::class.java]
-      assertNotNull(player.onSurahCompleted)
-
-      // Once stopped (idle), clearing the ViewModel detaches cleanly without killing the holder.
-      player.stop()
-      assertFalse(player.state.value.isPlaying)
-      assertFalse(player.state.value.isBuffering)
-      store2.clear()
-      assertNull(player.onSurahCompleted)
-      assertSame(player, QuranAudioPlayerHolder.get(context))
-    } finally {
-      db.close()
+    // Keep the in-memory DB open for GC rather than closing synchronously while QuranViewModel's
+    // init Dispatchers.IO migration/sync coroutine may still be executing; closing here previously
+    // caused UncaughtExceptionsBeforeTest to leak into subsequent Compose test classes on CI.
+    val repo = QuranRepository(db.quranDao(), context, db.hifzProgressDao())
+    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val activeNetwork = cm.activeNetwork
+    if (activeNetwork != null) {
+      val caps = ShadowNetworkCapabilities.newInstance()
+      Shadows.shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+      Shadows.shadowOf(cm).setNetworkCapabilities(activeNetwork, caps)
     }
+    val player = QuranAudioPlayerHolder.get(context)
+    player.audioBytesFetcher = { awaitCancellation() }
+
+    val store1 = ViewModelStore()
+    val factory = object : ViewModelProvider.Factory {
+      @Suppress("UNCHECKED_CAST")
+      override fun <T : ViewModel> create(modelClass: Class<T>): T =
+        QuranViewModel(repository = repo, appContext = context) as T
+    }
+    ViewModelProvider(store1, factory)[QuranViewModel::class.java]
+    assertNotNull(player.onSurahCompleted)
+
+    val sampleAyah = QuranAyah(
+      globalNumber = 1,
+      numberInSurah = 1,
+      arabicText = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+      translationText = "In the name of Allah",
+      audioUrl = "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3",
+      juz = 1,
+      page = 1,
+    )
+    player.playAyah(
+      surahNumber = 1,
+      surahName = "Al-Faatiha",
+      ayahs = listOf(sampleAyah),
+      startIndex = 0,
+      reciter = QuranReciter.ALAFASY,
+    )
+    assertTrue(player.state.value.isBuffering)
+
+    // Clearing the ViewModel while buffering/playing detaches callback but keeps playback alive.
+    store1.clear()
+    assertNull(player.onSurahCompleted)
+    assertTrue(player.state.value.isBuffering)
+
+    // Re-creating a ViewModel attaches to the same holder player.
+    val store2 = ViewModelStore()
+    ViewModelProvider(store2, factory)[QuranViewModel::class.java]
+    assertNotNull(player.onSurahCompleted)
+
+    // Once stopped (idle), clearing the ViewModel detaches cleanly without killing the holder.
+    player.stop()
+    assertFalse(player.state.value.isPlaying)
+    assertFalse(player.state.value.isBuffering)
+    store2.clear()
+    assertNull(player.onSurahCompleted)
+    assertSame(player, QuranAudioPlayerHolder.get(context))
   }
 
   @Test
