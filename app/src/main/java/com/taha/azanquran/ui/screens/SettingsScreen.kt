@@ -2,6 +2,7 @@ package com.taha.azanquran.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -124,8 +125,12 @@ import com.taha.azanquran.ui.components.IqamaSettingsBottomSheet
 import com.taha.azanquran.ui.components.OfflineMadinaMushafSettingsCard
 import com.taha.azanquran.ui.components.PeriodicReminderSettingsCard
 import com.taha.azanquran.ui.components.SmartwatchBridgeSheet
+import com.taha.azanquran.ui.theme.isDynamicColorEnabled
 import com.taha.azanquran.ui.theme.paletteAccentsFor
+import com.taha.azanquran.ui.theme.setDynamicColorEnabled
 import com.taha.azanquran.update.PlayUpdateState
+import com.taha.azanquran.widget.BigNextPrayerWidget4x2Provider
+import com.taha.azanquran.widget.BigNextPrayerWidget4x4Provider
 import com.taha.azanquran.widget.WidgetStyleHelper
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -512,6 +517,56 @@ fun SettingsScreen(
                 )
               }
             }
+
+            Spacer(Modifier.height(4.dp))
+            var dynamicColorEnabled by remember { mutableStateOf(isDynamicColorEnabled(context)) }
+            val baseMaterialYouSubtitle = if (isAr) {
+              "مشاركة ألوان خلفية الجهاز مع التطبيق والودجتس (Android 12+)"
+            } else {
+              "Match app & widgets to wallpaper colors (Android 12+)"
+            }
+            val materialYouSubtitle = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+              if (isAr) {
+                "$baseMaterialYouSubtitle • يتطلب أندرويد 12 أو أحدث"
+              } else {
+                "$baseMaterialYouSubtitle • Requires Android 12 or higher"
+              }
+            } else {
+              baseMaterialYouSubtitle
+            }
+            SettingsSwitchRow(
+              title = if (isAr) {
+                "ألوان النظام الديناميكية (Material You)"
+              } else {
+                "Dynamic System Colors (Material You)"
+              },
+              subtitle = materialYouSubtitle,
+              checked = dynamicColorEnabled,
+              onCheckedChange = { enabled ->
+                dynamicColorEnabled = enabled
+                setDynamicColorEnabled(context, enabled)
+                if (enabled) {
+                  runCatching { BigNextPrayerWidget4x2Provider.updateAllWidgets(context) }
+                  runCatching { BigNextPrayerWidget4x4Provider.updateAllWidgets(context) }
+                }
+                onNotifyStatus(
+                  if (isAr) {
+                    if (enabled) {
+                      "تم تفعيل ألوان النظام الديناميكية (Material You)"
+                    } else {
+                      "تم إيقاف ألوان النظام الديناميكية"
+                    }
+                  } else {
+                    if (enabled) {
+                      "Dynamic system colors (Material You) enabled"
+                    } else {
+                      "Dynamic system colors disabled"
+                    }
+                  },
+                )
+              },
+              testTag = "settings_material_you_toggle",
+            )
 
             OutlinedButton(
               onClick = onOpenLanguageDialog,

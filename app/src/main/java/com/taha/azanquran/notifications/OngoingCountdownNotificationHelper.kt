@@ -15,12 +15,34 @@ import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.AppLanguage
+import com.taha.azanquran.domain.model.DailyPrayerSchedule
+import com.taha.azanquran.domain.model.PrayerTimeEntry
+import com.taha.azanquran.domain.prayer.IqamaMode
+import com.taha.azanquran.domain.prayer.IqamaPreferences
+import com.taha.azanquran.domain.prayer.IqamaScheduleCalculator
 import com.taha.azanquran.domain.prayer.PrayerTimesCalculator
+import com.taha.azanquran.domain.prayer.effectiveDisplayTimeZone
 import com.taha.azanquran.localization.stringsFor
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+enum class CountdownPhase {
+  ADHAN,
+  IQAMA,
+}
+
+data class ActiveCountdownTarget(
+  val todaySchedule: DailyPrayerSchedule,
+  val prayerEntry: PrayerTimeEntry,
+  val phase: CountdownPhase,
+  val targetMillis: Long,
+)
 
 /**
  * Manages the optional persistent ongoing status-bar countdown notification ("Sticky Bar")
- * showing the upcoming prayer, scheduled time, and live countdown chronometer.
+ * showing the upcoming prayer or active Iqama, scheduled time, and live countdown chronometer.
  */
 object OngoingCountdownNotificationHelper {
 
@@ -28,6 +50,69 @@ object OngoingCountdownNotificationHelper {
   const val ONGOING_NOTIFICATION_ID = 2901
 
   private val TWELVE_HOUR_REGEX = Regex("""^0?(\d{1,2}:\d{2})\s*(AM|PM)$""", RegexOption.IGNORE_CASE)
+
+  private fun resolveTimeZone(timeZoneId: String?): TimeZone =
+    if (timeZoneId.isNullOrBlank()) TimeZone.getDefault() else TimeZone.getTimeZone(timeZoneId)
+
+  private fun formatEpochWallClock(
+    epochMillis: Long,
+    settings: UserAppSettings,
+  ): String {
+    val baseTz = resolveTimeZone(settings.activeCity.timeZoneId)
+    val displayTz = effectiveDisplayTimeZone(baseTz, settings.isSummerTimeActive, epochMillis)
+    val pattern = if (settings.use24Hour) "HH:mm" else "h:mm a"
+    return SimpleDateFormat(pattern, Locale.US).apply {
+      timeZone = displayTz
+    }.format(Date(epochMillis))
+  }
+
+  internal fun resolveActiveCountdownTarget(
+    context: Context?,
+    settings: UserAppSettings,
+    nowMillis: Long,
+    iqamaPreferences: IqamaPreferences? = null,
+  ): ActiveCountdownTarget {
+    val (todaySchedule, nextEntry) = PrayerTimesCalculator.findNextFardPrayer(settings, nowMillis)
+    val effectivePrefs = iqamaPreferences
+      ?: settings.iqamaPreferences.takeIf { it.hasAnyEnabled() }
+      ?: context?.let { ctx ->
+        IqamaReminderWorker.readStoredPrefsRaw(ctx)
+          ?.takeIf { it.isNotBlank() }
+          ?.let { IqamaPreferences.fromStorageString(it) }
+      }
+      ?: settings.iqamaPreferences
+
+    if (effectivePrefs.hasAnyEnabled()) {
+      val lastPassedFard = todaySchedule.entries
+        .lastOrNull { it.prayer.isFard && it.epochMillis <= nowMillis }
+      if (lastPassedFard != null) {
+        val config = effectivePrefs.configFor(lastPassedFard.prayer)
+        if (config.mode != IqamaMode.OFF) {
+          val iqamaMillis = IqamaScheduleCalculator.computeIqamaTimeMillis(
+            entry = lastPassedFard,
+            config = config,
+            timeZone = resolveTimeZone(settings.activeCity.timeZoneId),
+            isSummerTimeActive = settings.isSummerTimeActive,
+          )
+          if (iqamaMillis != null && nowMillis in lastPassedFard.epochMillis until iqamaMillis) {
+            return ActiveCountdownTarget(
+              todaySchedule = todaySchedule,
+              prayerEntry = lastPassedFard,
+              phase = CountdownPhase.IQAMA,
+              targetMillis = iqamaMillis,
+            )
+          }
+        }
+      }
+    }
+
+    return ActiveCountdownTarget(
+      todaySchedule = todaySchedule,
+      prayerEntry = nextEntry,
+      phase = CountdownPhase.ADHAN,
+      targetMillis = nextEntry.epochMillis,
+    )
+  }
 
   internal fun formatDisplayTime(formattedTime: String, language: AppLanguage): String {
     val trimmed = formattedTime.trim()
@@ -42,15 +127,20 @@ object OngoingCountdownNotificationHelper {
     prayerLabel: String,
     remainingMillis: Long,
     language: AppLanguage,
+    phase: CountdownPhase = CountdownPhase.ADHAN,
   ): String {
     val totalMinutes = (remainingMillis.coerceAtLeast(0L) / 60_000L).toInt()
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
     val isArabicLike = language == AppLanguage.AR || language == AppLanguage.UR
+    val subject = when (phase) {
+      CountdownPhase.ADHAN -> prayerLabel
+      CountdownPhase.IQAMA -> if (isArabicLike) "إقامة $prayerLabel" else "$prayerLabel Iqama"
+    }
     return when {
-      totalMinutes == 0 -> if (isArabicLike) "$prayerLabel الآن" else "$prayerLabel now"
-      hours > 0 -> if (isArabicLike) "$prayerLabel ${hours}س ${minutes}د" else "$prayerLabel ${hours}h ${minutes}m"
-      else -> if (isArabicLike) "$prayerLabel ${minutes}د" else "$prayerLabel ${minutes}m"
+      totalMinutes == 0 -> if (isArabicLike) "$subject الآن" else "$subject now"
+      hours > 0 -> if (isArabicLike) "$subject ${hours}س ${minutes}د" else "$subject ${hours}h ${minutes}m"
+      else -> if (isArabicLike) "$subject ${minutes}د" else "$subject ${minutes}m"
     }
   }
 
@@ -85,6 +175,13 @@ object OngoingCountdownNotificationHelper {
         String::class.java,
       )
       setMethod.invoke(builder, shortText)
+      runCatching {
+        val promoteMethod = Notification.Builder::class.java.getMethod(
+          "setRequestPromotedOngoing",
+          Boolean::class.javaPrimitiveType,
+        )
+        promoteMethod.invoke(builder, true)
+      }
       builder.build()
     }.getOrDefault(notification)
   }
@@ -122,14 +219,33 @@ object OngoingCountdownNotificationHelper {
     }
 
     ensureChannel(context)
-    val (today, nextEntry) = PrayerTimesCalculator.findNextFardPrayer(settings, nowMillis)
+    val target = resolveActiveCountdownTarget(
+      context = context,
+      settings = settings,
+      nowMillis = nowMillis,
+    )
 
     val strings = stringsFor(settings.language)
-    val prayerLabel = strings.prayerLabel(nextEntry.prayer)
+    val prayerLabel = strings.prayerLabel(target.prayerEntry.prayer)
     val appBrand = strings.appName
-    val displayTime = formatDisplayTime(nextEntry.formattedTime, settings.language)
-    val title = "$appBrand • $prayerLabel ($displayTime)"
-    val subtitle = "${settings.activeCity.name} • ${today.hijriDate}"
+    val isArabicLike = settings.language == AppLanguage.AR || settings.language == AppLanguage.UR
+    val rawDisplayTime = when (target.phase) {
+      CountdownPhase.ADHAN -> target.prayerEntry.formattedTime
+      CountdownPhase.IQAMA -> formatEpochWallClock(
+        epochMillis = target.targetMillis,
+        settings = settings,
+      )
+    }
+    val displayTime = formatDisplayTime(rawDisplayTime, settings.language)
+    val title = when (target.phase) {
+      CountdownPhase.ADHAN -> "$appBrand • $prayerLabel ($displayTime)"
+      CountdownPhase.IQAMA -> if (isArabicLike) {
+        "$appBrand • إقامة $prayerLabel ($displayTime)"
+      } else {
+        "$appBrand • $prayerLabel Iqama ($displayTime)"
+      }
+    }
+    val subtitle = "${settings.activeCity.name} • ${target.todaySchedule.hijriDate}"
 
     val openIntent = PendingIntent.getActivity(
       context,
@@ -147,7 +263,7 @@ object OngoingCountdownNotificationHelper {
       .setSmallIcon(R.drawable.ic_launcher_foreground)
       .setContentTitle(title)
       .setContentText(subtitle)
-      .setWhen(nextEntry.epochMillis)
+      .setWhen(target.targetMillis)
       .setUsesChronometer(true)
       .setChronometerCountDown(true)
       .setOngoing(true)
@@ -161,8 +277,9 @@ object OngoingCountdownNotificationHelper {
 
     val shortCriticalText = formatShortCriticalCountdown(
       prayerLabel = prayerLabel,
-      remainingMillis = nextEntry.epochMillis - nowMillis,
+      remainingMillis = target.targetMillis - nowMillis,
       language = settings.language,
+      phase = target.phase,
     )
     val notification = applyShortCriticalTextIfSupported(
       context = context,

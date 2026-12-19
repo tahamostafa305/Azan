@@ -15,6 +15,13 @@ data class WordByWordEntry(
   val position: Int,
   val arabicWord: String,
   val translationEn: String,
+  val audioUrl: String? = null,
+)
+
+data class WordTimingSegment(
+  val wordPosition: Int,
+  val startMs: Long,
+  val endMs: Long,
 )
 
 sealed interface WordByWordLoadResult {
@@ -47,6 +54,23 @@ object QuranWordByWordRepository {
       .connectTimeout(8, TimeUnit.SECONDS)
       .readTimeout(10, TimeUnit.SECONDS)
       .build()
+  }
+
+  private const val WORD_AUDIO_CDN_BASE = "https://audio.qurancdn.com/"
+
+  fun normalizeWordAudioUrl(raw: String?): String? {
+    val trimmed = raw?.trim().orEmpty()
+    if (trimmed.isEmpty()) return null
+    if (trimmed.startsWith("https://", ignoreCase = true) ||
+      trimmed.startsWith("http://", ignoreCase = true)
+    ) {
+      return trimmed
+    }
+    if (trimmed.startsWith("//")) {
+      return "https:$trimmed"
+    }
+    val relative = trimmed.trimStart('/')
+    return WORD_AUDIO_CDN_BASE + relative
   }
 
   /**
@@ -99,11 +123,14 @@ object QuranWordByWordRepository {
       if (arabicWord.isBlank() || translationEn.isBlank()) return@forEachIndexed
 
       val position = wordObj.intField("position") ?: (index + 1)
+      val rawAudioUrl = wordObj.stringField("audio_url")
+        ?: wordObj.objectField("audio")?.stringField("url")
       entries.add(
         WordByWordEntry(
           position = position,
           arabicWord = arabicWord,
           translationEn = translationEn,
+          audioUrl = normalizeWordAudioUrl(rawAudioUrl),
         )
       )
     }
@@ -249,11 +276,155 @@ object QuranWordByWordRepository {
     effectiveLanguage: String = "en",
   ): String {
     val url =
-      "https://api.quran.com/api/v4/verses/by_key/$surahNumber:$ayahNumber?words=true&language=$effectiveLanguage&word_fields=text_uthmani,translation"
+      "https://api.quran.com/api/v4/verses/by_key/$surahNumber:$ayahNumber?words=true&language=$effectiveLanguage&word_fields=text_uthmani,translation,audio_url"
     val req = Request.Builder()
       .url(url)
       .header("Accept", "application/json")
       .header("User-Agent", "TahaAndroid/3.6.1")
+      .build()
+    client.newCall(req).execute().use { resp ->
+      if (!resp.isSuccessful) {
+        throw IOException("HTTP ${resp.code}")
+      }
+      val body = resp.body?.string()
+      if (body.isNullOrBlank()) {
+        throw IOException("Empty response body")
+      }
+      return body
+    }
+  }
+
+  fun segmentsCacheFileFor(
+    filesRoot: File,
+    recitationId: Int,
+    surahNumber: Int,
+    ayahNumber: Int,
+  ): File {
+    val dir = File(File(File(filesRoot, CACHE_DIR_NAME), "segments"), recitationId.toString())
+    return File(dir, "${surahNumber}_${ayahNumber}.json")
+  }
+
+  fun recitationIdFor(reciter: com.taha.azanquran.domain.model.QuranReciter): Int? = when (reciter) {
+    com.taha.azanquran.domain.model.QuranReciter.ALAFASY -> 7
+    com.taha.azanquran.domain.model.QuranReciter.ABDUL_BASIT -> 2
+    com.taha.azanquran.domain.model.QuranReciter.MINSHAWI -> 9
+    com.taha.azanquran.domain.model.QuranReciter.HUSARY -> 6
+    com.taha.azanquran.domain.model.QuranReciter.SHURAIM -> 10
+    com.taha.azanquran.domain.model.QuranReciter.SUDAIS -> 3
+    com.taha.azanquran.domain.model.QuranReciter.SHATRI -> 4
+    com.taha.azanquran.domain.model.QuranReciter.HANI_RIFAI -> 5
+    else -> null
+  }
+
+  /**
+   * Parses Quran.com API v4 `/recitations/{recitationId}/by_ayah/{surah}:{ayah}?fields=segments`
+   * responses where `audio_files[0].segments` contains `[wordIdx, wordPosition, startMs, endMs]` tuples.
+   */
+  fun parseRecitationSegmentsJson(rawJson: String): List<WordTimingSegment> {
+    if (rawJson.isBlank()) return emptyList()
+    val root = TafsirJsonCodec.parseObject(rawJson) ?: return emptyList()
+    val audioFileObj = root.listField("audio_files")
+      ?.firstOrNull() as? Map<*, *>
+      ?: root.objectField("audio_file")
+      ?: return emptyList()
+    @Suppress("UNCHECKED_CAST")
+    val rawSegments = (audioFileObj as? Map<String, Any?>)?.listField("segments") ?: return emptyList()
+
+    val segments = ArrayList<WordTimingSegment>(rawSegments.size)
+    for (item in rawSegments) {
+      val tuple = item as? List<*> ?: continue
+      if (tuple.size < 4) continue
+      val wordPosition = (tuple[1] as? Number)?.toInt() ?: continue
+      val startMs = (tuple[2] as? Number)?.toLong() ?: continue
+      val endMs = (tuple[3] as? Number)?.toLong() ?: continue
+      if (wordPosition <= 0 || startMs < 0L || endMs < startMs) continue
+      segments.add(
+        WordTimingSegment(
+          wordPosition = wordPosition,
+          startMs = startMs,
+          endMs = endMs,
+        )
+      )
+    }
+    return segments.sortedWith(compareBy<WordTimingSegment> { it.startMs }.thenBy { it.wordPosition })
+  }
+
+  fun findActiveWordPosition(segments: List<WordTimingSegment>, positionMs: Long): Int? {
+    if (positionMs < 0L || segments.isEmpty()) return null
+    return segments.firstOrNull { positionMs in it.startMs..it.endMs }?.wordPosition
+  }
+
+  suspend fun resolveWordTimingSegments(
+    context: Context,
+    recitationId: Int,
+    surahNumber: Int,
+    ayahNumber: Int,
+    allowNetwork: Boolean = true,
+  ): List<WordTimingSegment> = withContext(Dispatchers.IO) {
+    val appCtx = context.applicationContext
+    resolveWordTimingSegments(
+      filesRoot = appCtx.filesDir,
+      recitationId = recitationId,
+      surahNumber = surahNumber,
+      ayahNumber = ayahNumber,
+      allowNetwork = allowNetwork,
+      isOnline = isNetworkConnected(appCtx),
+      networkFetch = { recId, s, a -> fetchRecitationSegmentsRaw(recId, s, a) },
+    )
+  }
+
+  suspend fun resolveWordTimingSegments(
+    filesRoot: File,
+    recitationId: Int,
+    surahNumber: Int,
+    ayahNumber: Int,
+    allowNetwork: Boolean,
+    isOnline: Boolean,
+    networkFetch: suspend (Int, Int, Int) -> String,
+  ): List<WordTimingSegment> {
+    if (recitationId <= 0 || !BundledTafsirStore.isValidSurahAyah(surahNumber, ayahNumber)) {
+      return emptyList()
+    }
+    val cacheFile = segmentsCacheFileFor(filesRoot, recitationId, surahNumber, ayahNumber)
+    if (cacheFile.exists() && cacheFile.isFile && cacheFile.length() > 0L) {
+      val cachedRaw = runCatching { cacheFile.readText(Charsets.UTF_8) }.getOrNull()
+      val cachedSegments = if (!cachedRaw.isNullOrBlank()) parseRecitationSegmentsJson(cachedRaw) else emptyList()
+      if (cachedSegments.isNotEmpty()) {
+        return cachedSegments
+      } else {
+        runCatching { cacheFile.delete() }
+      }
+    }
+
+    if (!allowNetwork || !isOnline) {
+      return emptyList()
+    }
+
+    val rawJson = runCatching { networkFetch(recitationId, surahNumber, ayahNumber) }.getOrNull()
+      ?: return emptyList()
+    val parsedSegments = parseRecitationSegmentsJson(rawJson)
+    if (parsedSegments.isEmpty()) {
+      return emptyList()
+    }
+
+    runCatching {
+      cacheFile.parentFile?.mkdirs()
+      cacheFile.writeText(rawJson, Charsets.UTF_8)
+    }
+    return parsedSegments
+  }
+
+  private fun fetchRecitationSegmentsRaw(
+    recitationId: Int,
+    surahNumber: Int,
+    ayahNumber: Int,
+  ): String {
+    val url =
+      "https://api.quran.com/api/v4/recitations/$recitationId/by_ayah/$surahNumber:$ayahNumber?fields=segments"
+    val req = Request.Builder()
+      .url(url)
+      .header("Accept", "application/json")
+      .header("User-Agent", "TahaAndroid/4.0.0")
       .build()
     client.newCall(req).execute().use { resp ->
       if (!resp.isSuccessful) {

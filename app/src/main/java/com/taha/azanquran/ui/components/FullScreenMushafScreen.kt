@@ -144,6 +144,8 @@ import com.taha.azanquran.data.local.AyahNotesStore
 import com.taha.azanquran.domain.quran.BundledQuranStore
 import com.taha.azanquran.domain.quran.BundledTafsirStore
 import com.taha.azanquran.domain.quran.MadinaMushafPageCache
+import com.taha.azanquran.domain.quran.MushafEdition
+import com.taha.azanquran.domain.quran.MushafEditionPackManager
 import com.taha.azanquran.domain.quran.OnlineTafsirRepository
 import com.taha.azanquran.domain.quran.QuranCatalog
 import com.taha.azanquran.domain.quran.QuranJuzInfo
@@ -246,6 +248,10 @@ fun FullScreenMushafScreen(
   var indexSheetInitialTab by remember { mutableStateOf(0) }
   var showAudioSheet by remember { mutableStateOf(false) }
   var showOverflowMenu by remember { mutableStateOf(false) }
+  var showEditionPickerSheet by remember { mutableStateOf(false) }
+  var activeMushafEdition by remember(context) {
+    mutableStateOf(MushafEditionPackManager.resolveEffectiveEdition(context))
+  }
   var showDuaaKhatmSheet by remember { mutableStateOf(false) }
   var selectedTafsirTarget by remember { mutableStateOf<Pair<QuranSurahMeta, QuranAyah>?>(null) }
   var localHighlightedAyah by remember(highlightedSearchAyah) { mutableStateOf(highlightedSearchAyah) }
@@ -496,6 +502,25 @@ fun FullScreenMushafScreen(
                       showOverflowMenu = false
                     },
                     modifier = Modifier.testTag("mushaf_fs_audio_manager_button"),
+                  )
+                  DropdownMenuItem(
+                    text = {
+                      Text(
+                        text = if (isRtlLang) "طبعة المصحف" else "Mushaf Edition",
+                      )
+                    },
+                    leadingIcon = {
+                      Icon(
+                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                        contentDescription = null,
+                        tint = emeraldAccent,
+                      )
+                    },
+                    onClick = {
+                      showEditionPickerSheet = true
+                      showOverflowMenu = false
+                    },
+                    modifier = Modifier.testTag("mushaf_fs_edition_button"),
                   )
                   DropdownMenuItem(
                     text = {
@@ -842,6 +867,7 @@ fun FullScreenMushafScreen(
         MushafWordByWordPanel(
           pageData = activePageData,
           language = language,
+          playbackState = playbackState,
           barSurface = barSurface,
           inkColor = inkColor,
           goldAccent = goldAccent,
@@ -1294,6 +1320,31 @@ fun FullScreenMushafScreen(
     )
   }
 
+  if (showEditionPickerSheet) {
+    MushafEditionPickerSheet(
+      activeEdition = activeMushafEdition,
+      language = language,
+      onSelectEdition = { selected ->
+        if (!selected.isBundled && !MushafEditionPackManager.isPackInstalled(context, selected)) {
+          activeMushafEdition = MushafEdition.MADINA_HAFS
+          MushafEditionPackManager.setActiveEdition(context, MushafEdition.MADINA_HAFS)
+          scope.launch {
+            snackbarHostState.showSnackbar(MushafEditionPackManager.STATUS_UNAVAILABLE_AR)
+          }
+        } else {
+          activeMushafEdition = selected
+          val msg = if (language == AppLanguage.AR || language == AppLanguage.UR) {
+            "الطبعة المختارة: ${selected.titleAr}"
+          } else {
+            "Selected edition: ${selected.titleEn}"
+          }
+          scope.launch { snackbarHostState.showSnackbar(msg) }
+        }
+      },
+      onDismiss = { showEditionPickerSheet = false },
+    )
+  }
+
   val tafsirPair = selectedTafsirTarget
   if (tafsirPair != null) {
     val (surahMeta, selectedAyah) = tafsirPair
@@ -1362,6 +1413,7 @@ fun FullScreenMushafScreen(
 private fun MushafWordByWordPanel(
   pageData: MushafPageData?,
   language: AppLanguage,
+  playbackState: QuranPlaybackState,
   barSurface: Color,
   inkColor: Color,
   goldAccent: Color,
@@ -1525,36 +1577,17 @@ private fun MushafWordByWordPanel(
 
         loadResult is WordByWordLoadResult.Success -> {
           val success = loadResult as WordByWordLoadResult.Success
-          CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            FlowRow(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(6.dp),
-              verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-              success.words.forEach { entry ->
-                val isSelected = selectedWord?.position == entry.position
-                Surface(
-                  onClick = { selectedWord = entry },
-                  shape = RoundedCornerShape(12.dp),
-                  color = if (isSelected) emeraldAccent.copy(alpha = 0.22f) else goldAccent.copy(alpha = 0.10f),
-                  border = BorderStroke(
-                    if (isSelected) 1.4.dp else 0.8.dp,
-                    if (isSelected) emeraldAccent else goldAccent.copy(alpha = 0.4f),
-                  ),
-                  modifier = Modifier.testTag("mushaf_wbw_word_${entry.position}"),
-                ) {
-                  Text(
-                    text = entry.arabicWord,
-                    fontFamily = ScheherazadeNewFontFamily,
-                    fontSize = 19.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = inkColor,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                  )
-                }
-              }
-            }
-          }
+          MushafWordByWordAudioChipRow(
+            words = success.words,
+            selectedWord = selectedWord,
+            surahNumber = activeSurah?.number,
+            ayahNumber = activeAyah?.numberInSurah,
+            playbackState = playbackState,
+            inkColor = inkColor,
+            goldAccent = goldAccent,
+            emeraldAccent = emeraldAccent,
+            onSelectWord = { selectedWord = it },
+          )
 
           val activeWord = selectedWord
           val fallbackNoteText = if (isAr) {

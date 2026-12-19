@@ -8,7 +8,6 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.widget.RemoteViews
@@ -311,27 +310,19 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         schedule.cityName
       }
 
-      val resolvedFollow = if (theme == CountdownWidgetTheme.FOLLOW_SETTINGS) {
-        CountdownWidgetThemeStore.resolveFollowSettingsPalette(
-          WidgetStyleHelper.getSavedWidgetColor(context)
-        )
-      } else {
-        null
-      }
-      val primaryTextColor = resolvedFollow?.primaryTextColor ?: theme.primaryTextColor
-      val accentTextColor = resolvedFollow?.accentTextColor ?: theme.accentTextColor
-      val secondaryTextColor = resolvedFollow?.secondaryTextColor ?: theme.secondaryTextColor
-      val pillBackgroundResId = resolvedFollow?.pillBackgroundResId ?: theme.pillBackgroundResId
+      val resolvedDynamic = CountdownWidgetThemeStore.resolveDynamicPaletteOrNull(context, theme)
+      val primaryTextColor = resolvedDynamic?.primaryTextColor ?: theme.primaryTextColor
+      val accentTextColor = resolvedDynamic?.accentTextColor ?: theme.accentTextColor
+      val secondaryTextColor = resolvedDynamic?.secondaryTextColor ?: theme.secondaryTextColor
+      val pillBackgroundResId = resolvedDynamic?.pillBackgroundResId ?: theme.pillBackgroundResId
 
       val views = RemoteViews(context.packageName, R.layout.widget_big_next_prayer_4x4).apply {
-        if (theme == CountdownWidgetTheme.FOLLOW_SETTINGS) {
-          WidgetStyleHelper.applyWidgetBackground(context, this)
-        } else {
-          setInt(R.id.widget_container, "setBackgroundResource", theme.backgroundResId)
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            setColorStateList(R.id.widget_container, "setBackgroundTintList", null)
-          }
-        }
+        CountdownWidgetThemeStore.applyThemeBackground(
+          context = context,
+          views = this,
+          theme = theme,
+          resolvedPalette = resolvedDynamic,
+        )
         setInt(R.id.big4x4_brand, "setBackgroundResource", pillBackgroundResId)
         setInt(R.id.big4x4_hero_pill, "setBackgroundResource", pillBackgroundResId)
         setOnClickPendingIntent(R.id.widget_container, launchPending)

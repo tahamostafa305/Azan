@@ -1,8 +1,13 @@
 package com.taha.azanquran.widget
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.os.Build
+import android.widget.RemoteViews
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
+import androidx.core.content.ContextCompat
 import com.taha.azanquran.R
 import kotlin.math.max
 import kotlin.math.min
@@ -67,6 +72,18 @@ enum class CountdownWidgetTheme(
     pillBackgroundResId = R.drawable.widget_countdown_pill,
     previewSurfaceHex = 0xFF1E293B,
     previewAccentHex = 0xFFF5D77F,
+  ),
+  MATERIAL_YOU(
+    key = "material_you",
+    titleAr = "ألوان النظام (Material You)",
+    titleEn = "Material You (Dynamic)",
+    backgroundResId = R.drawable.widget_bg_emerald,
+    primaryTextColor = 0xFF162B24.toInt(),
+    accentTextColor = 0xFF2F4578.toInt(),
+    secondaryTextColor = 0xFF3D4F49.toInt(),
+    pillBackgroundResId = R.drawable.widget_countdown_pill_light,
+    previewSurfaceHex = 0xFFF1F0F7,
+    previewAccentHex = 0xFF2F4578,
   );
 
   companion object {
@@ -100,6 +117,106 @@ object CountdownWidgetThemeStore {
    */
   fun resolveFollowSettingsPalette(@ColorInt savedBackgroundArgb: Int?): ResolvedWidgetPalette {
     val cardBg = savedBackgroundArgb ?: DEFAULT_EMERALD_LIGHTEST_STOP
+    return buildAccessiblePalette(cardBg = cardBg)
+  }
+
+  /**
+   * Computes high-contrast foreground and pill colors for [CountdownWidgetTheme.MATERIAL_YOU]
+   * from system dynamic colors on API 31+ (matching [isDark]), falling back to [CountdownWidgetTheme.EMERALD_GOLD]
+   * on API < 31. Always guarantees at least 4.5:1 WCAG contrast on both the card and pill backgrounds.
+   */
+  fun resolveMaterialYouPalette(
+    context: Context,
+    isDark: Boolean = true,
+  ): ResolvedWidgetPalette {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+      val emeraldCardBg = CountdownWidgetTheme.EMERALD_GOLD.previewSurfaceHex.toInt()
+      return ResolvedWidgetPalette(
+        primaryTextColor = CountdownWidgetTheme.EMERALD_GOLD.primaryTextColor,
+        accentTextColor = CountdownWidgetTheme.EMERALD_GOLD.accentTextColor,
+        secondaryTextColor = CountdownWidgetTheme.EMERALD_GOLD.secondaryTextColor,
+        pillBackgroundResId = CountdownWidgetTheme.EMERALD_GOLD.pillBackgroundResId,
+        effectiveCardBackgroundArgb = emeraldCardBg,
+        effectivePillBackgroundArgb = blendOver(DARK_PILL_OVERLAY_ARGB, emeraldCardBg),
+      )
+    }
+
+    val defaultSurface = if (isDark) 0xFF1A1B20.toInt() else 0xFFF1F0F7.toInt()
+    val defaultAccent = if (isDark) 0xFFB0C6FF.toInt() else 0xFF2F4578.toInt()
+    val rawSurface = runCatching {
+      ContextCompat.getColor(
+        context,
+        if (isDark) android.R.color.system_neutral1_900 else android.R.color.system_neutral1_50,
+      )
+    }.getOrElse { defaultSurface }
+    val rawAccent = runCatching {
+      ContextCompat.getColor(
+        context,
+        if (isDark) android.R.color.system_accent1_200 else android.R.color.system_accent1_700,
+      )
+    }.getOrElse { defaultAccent }
+
+    val cardBg = (0xFF shl 24) or (rawSurface and 0x00FFFFFF)
+    val dynamicAccent = (0xFF shl 24) or (rawAccent and 0x00FFFFFF)
+    return buildAccessiblePalette(cardBg = cardBg, preferredAccent = dynamicAccent)
+  }
+
+  internal fun resolveDynamicPaletteOrNull(
+    context: Context,
+    theme: CountdownWidgetTheme,
+  ): ResolvedWidgetPalette? = when (theme) {
+    CountdownWidgetTheme.FOLLOW_SETTINGS ->
+      resolveFollowSettingsPalette(WidgetStyleHelper.getSavedWidgetColor(context))
+    CountdownWidgetTheme.MATERIAL_YOU -> {
+      val isDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+      resolveMaterialYouPalette(context, isDark = isDark)
+    }
+    else -> null
+  }
+
+  internal fun applyThemeBackground(
+    context: Context,
+    views: RemoteViews,
+    theme: CountdownWidgetTheme,
+    resolvedPalette: ResolvedWidgetPalette?,
+  ) {
+    when (theme) {
+      CountdownWidgetTheme.FOLLOW_SETTINGS -> {
+        WidgetStyleHelper.applyWidgetBackground(context, views)
+      }
+      CountdownWidgetTheme.MATERIAL_YOU -> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && resolvedPalette != null) {
+          views.setInt(R.id.widget_container, "setBackgroundResource", R.drawable.widget_bg_settings_custom)
+          views.setColorStateList(
+            R.id.widget_container,
+            "setBackgroundTintList",
+            ColorStateList.valueOf(resolvedPalette.effectiveCardBackgroundArgb),
+          )
+        } else {
+          views.setInt(
+            R.id.widget_container,
+            "setBackgroundResource",
+            CountdownWidgetTheme.EMERALD_GOLD.backgroundResId,
+          )
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColorStateList(R.id.widget_container, "setBackgroundTintList", null)
+          }
+        }
+      }
+      else -> {
+        views.setInt(R.id.widget_container, "setBackgroundResource", theme.backgroundResId)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+          views.setColorStateList(R.id.widget_container, "setBackgroundTintList", null)
+        }
+      }
+    }
+  }
+
+  private fun buildAccessiblePalette(
+    @ColorInt cardBg: Int,
+    @ColorInt preferredAccent: Int? = null,
+  ): ResolvedWidgetPalette {
     val lightBg = isLightColor(cardBg)
     val pillResId = if (lightBg) R.drawable.widget_countdown_pill_light else R.drawable.widget_countdown_pill
     val pillBg = if (lightBg) LIGHT_PILL_FILL_ARGB else blendOver(DARK_PILL_OVERLAY_ARGB, cardBg)
@@ -109,10 +226,15 @@ object CountdownWidgetThemeStore {
     } else {
       listOf(0xFFE2F0EC.toInt(), 0xFFF8FAFC.toInt(), 0xFFFFFFFF.toInt())
     }
-    val accentCandidates = if (lightBg) {
+    val baseAccentCandidates = if (lightBg) {
       listOf(0xFF6E4700.toInt(), 0xFF5C3D00.toInt(), 0xFF0F172A.toInt(), 0xFF000000.toInt())
     } else {
       listOf(0xFFF5D77F.toInt(), 0xFFFDE68A.toInt(), 0xFFFFFFFF.toInt())
+    }
+    val accentCandidates = if (preferredAccent != null) {
+      listOf(preferredAccent) + baseAccentCandidates
+    } else {
+      baseAccentCandidates
     }
     val secondaryCandidates = if (lightBg) {
       listOf(0xFF3D4F49.toInt(), 0xFF1F2937.toInt(), 0xFF000000.toInt())

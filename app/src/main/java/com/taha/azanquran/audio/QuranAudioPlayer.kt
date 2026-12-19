@@ -686,6 +686,9 @@ class QuranAudioPlayer(
     scope.cancel()
   }
 
+  fun getCurrentPositionMs(): Long =
+    runCatching { mediaPlayer?.currentPosition?.toLong() ?: 0L }.getOrDefault(0L)
+
   fun clearError() {
     _state.value = _state.value.copy(errorMessage = null)
   }

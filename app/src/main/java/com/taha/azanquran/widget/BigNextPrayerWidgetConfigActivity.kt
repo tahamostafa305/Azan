@@ -2,6 +2,7 @@ package com.taha.azanquran.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -47,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
@@ -216,6 +218,7 @@ internal data class WidgetPreviewColors(
 internal fun resolveWidgetPreviewColors(
   theme: CountdownWidgetTheme,
   savedWidgetColorArgb: Int?,
+  materialYouPalette: ResolvedWidgetPalette? = null,
 ): WidgetPreviewColors {
   if (theme == CountdownWidgetTheme.FOLLOW_SETTINGS) {
     val palette = CountdownWidgetThemeStore.resolveFollowSettingsPalette(savedWidgetColorArgb)
@@ -230,6 +233,32 @@ internal fun resolveWidgetPreviewColors(
       accentTextArgb = palette.accentTextColor,
       secondaryTextArgb = palette.secondaryTextColor,
       swatchAccentArgb = palette.accentTextColor,
+    )
+  }
+
+  if (theme == CountdownWidgetTheme.MATERIAL_YOU) {
+    if (materialYouPalette != null) {
+      val isLight = CountdownWidgetThemeStore.isLightColor(materialYouPalette.effectiveCardBackgroundArgb)
+      val border = if (isLight) 0x990F4C3A.toInt() else 0x80F59E0B.toInt()
+      return WidgetPreviewColors(
+        cardSurfaceArgb = materialYouPalette.effectiveCardBackgroundArgb,
+        cardBorderArgb = border,
+        pillBackgroundArgb = materialYouPalette.effectivePillBackgroundArgb,
+        primaryTextArgb = materialYouPalette.primaryTextColor,
+        accentTextArgb = materialYouPalette.accentTextColor,
+        secondaryTextArgb = materialYouPalette.secondaryTextColor,
+        swatchAccentArgb = materialYouPalette.accentTextColor,
+      )
+    }
+    val isLight = CountdownWidgetThemeStore.isLightColor(theme.previewSurfaceHex.toInt())
+    return WidgetPreviewColors(
+      cardSurfaceArgb = theme.previewSurfaceHex.toInt(),
+      cardBorderArgb = if (isLight) 0x990F4C3A.toInt() else 0x80F59E0B.toInt(),
+      pillBackgroundArgb = if (isLight) 0xFFE6D9BD.toInt() else 0xCC14110E.toInt(),
+      primaryTextArgb = theme.primaryTextColor,
+      accentTextArgb = theme.accentTextColor,
+      secondaryTextArgb = theme.secondaryTextColor,
+      swatchAccentArgb = theme.previewAccentHex.toInt(),
     )
   }
 
@@ -261,8 +290,18 @@ private fun ThemeOptionCard(
   isArabic: Boolean,
   onClick: () -> Unit,
 ) {
-  val preview = remember(theme, savedWidgetColorArgb) {
-    resolveWidgetPreviewColors(theme, savedWidgetColorArgb)
+  val context = LocalContext.current
+  val isDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+    Configuration.UI_MODE_NIGHT_YES
+  val materialYouPalette = remember(theme, isDark) {
+    if (theme == CountdownWidgetTheme.MATERIAL_YOU) {
+      CountdownWidgetThemeStore.resolveMaterialYouPalette(context, isDark)
+    } else {
+      null
+    }
+  }
+  val preview = remember(theme, savedWidgetColorArgb, materialYouPalette) {
+    resolveWidgetPreviewColors(theme, savedWidgetColorArgb, materialYouPalette)
   }
   val surfaceColor = Color(preview.cardSurfaceArgb)
   val cardBorderColor = Color(preview.cardBorderArgb)
