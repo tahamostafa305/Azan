@@ -82,6 +82,11 @@ class IqamaReminderWorker(
         ?: System.currentTimeMillis()
       firedIqamaMillis = inputData.getLong(KEY_IQAMA_TIME_MILLIS, -1L)
 
+      // لا تعرض تذكير الإقامة لو وقت الإقامة عدّى (الجهاز كان مقفول أو التنفيذ اتأخر)
+      if (firedIqamaMillis > 0L && effectiveNowMillis >= firedIqamaMillis) {
+        return@runCatching
+      }
+
       // Respect Auto-Silent / Mosque Quiet Mode
       if (AutoSilentDndManager.isAutoSilentCurrentlyActive(appCtx)) {
         return@runCatching

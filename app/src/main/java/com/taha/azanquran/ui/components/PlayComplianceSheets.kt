@@ -189,7 +189,7 @@ fun AboutAndPrivacyBottomSheet(
         }
         Column {
           Text(
-            text = if (isAr) "طه • أذان وقرآن" else "Taha • Azan & Quran",
+            text = if (isAr) "طه أذان" else "Taha Azan",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
           )
