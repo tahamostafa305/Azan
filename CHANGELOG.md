@@ -1,5 +1,14 @@
 # Changelog — Taha Azan
 
+## [4.0.3] — Hardware-Button Adhan Silence on the Lock Screen, Screen-Timeout Guard & Smart-Fajr Respect
+
+- **Volume-Key Silence With the Screen Off**: Replaced the legacy `Settings.System` `volume_music` / `volume_alarm` reads with a dynamic `android.media.VOLUME_CHANGED_ACTION` receiver plus a 500 ms `AudioManager` poll over the ALARM / MUSIC / RING streams, so pressing a volume key now stops the Adhan while the phone is locked (`AzanPlaybackForegroundService.kt`).
+- **Screen-Timeout Guard**: Kept the power-button stop but no longer silence the Adhan when the display times out on its own, using the system screen-off timeout as the reference where Android exposes no DIM display state (`AzanPlaybackForegroundService.kt`).
+- **Smart-Fajr Challenge Respected by the Service**: Passed the challenge flag into `startAzanPlayback` so a hardware volume key cannot bypass the locked Fajr challenge (`AzanPlaybackForegroundService.kt`, `FullScreenAzanActivity.kt`).
+- **One Idempotent Listener Pair**: Registered and unregistered the silence listeners through a single pair used by both stop paths, leaving nothing registered once the Adhan stops (`AzanPlaybackForegroundService.kt`).
+- **Full-Screen Adhan Key Handling Hardened**: Consumed both volume keys on key-down and key-up so the system volume panel never opens over the full-screen Adhan screen (`FullScreenAzanActivity.kt`).
+- **Version 4.0.3**: Bumped to `versionCode 31` / `versionName "4.0.3"` on the phone app and `versionCode 100031` / `versionName "4.0.3-wear"` on Wear OS (`app/build.gradle.kts`, `wear/build.gradle.kts`, `ExampleRobolectricTest.kt`).
+
 ## [4.0.2] — Noor Al-Fajr Theme, Prayer-Aware Sky Gradient, Calmer Schedule & Hardware-Button Adhan Silence
 
 - **New «نور الفجر» (Noor Al-Fajr) Theme (Dark & Light)**: Added the new Noor Al-Fajr theme with dark and light palettes and settings integration (`PrayerModels.kt`, `Color.kt`, `Theme.kt`, `SettingsScreen.kt`, `MultiThemePalettesTest.kt`).

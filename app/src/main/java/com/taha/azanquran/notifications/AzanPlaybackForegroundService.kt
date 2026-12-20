@@ -10,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
-import android.database.ContentObserver
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -24,6 +23,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -67,9 +67,13 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private var activePrayerDisplay: String = ""
   private var activeFormattedTime: String = ""
   private var wearAlertActive: Boolean = false
-  private var silenceContentObserver: ContentObserver? = null
   private var screenOffReceiver: BroadcastReceiver? = null
+  private var volumeKeyReceiver: BroadcastReceiver? = null
+  private var volumeBaselineRunnable: Runnable? = null
+  private var volumePollRunnable: Runnable? = null
   private var volumeBaseline: Map<Int, Int> = emptyMap()
+  private var ringerModeAtBaseline: Int = -1
+  private var screenOnAtElapsed: Long = 0L
 
   private val safetyTimeoutRunnable = Runnable {
     stopPlaybackAndSelf()
@@ -184,7 +188,8 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
           customUri = customAzanUri,
           volumePercent = volumePercent,
           fadeInEnabled = fadeInEnabled,
-          flipToSilenceEnabled = flipToSilenceEnabled && !enforceFajrChallenge,
+          flipToSilenceEnabled = flipToSilenceEnabled,
+          smartFajrChallengeLocked = enforceFajrChallenge,
         )
       }
       else -> {
@@ -274,6 +279,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     volumePercent: Int,
     fadeInEnabled: Boolean,
     flipToSilenceEnabled: Boolean,
+    smartFajrChallengeLocked: Boolean,
   ) {
     releaseMediaOnly()
     cancelFade()
@@ -290,12 +296,15 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
 
     requestAudioFocus()
     acquireWakeLock()
-    if (flipToSilenceEnabled) {
+    if (flipToSilenceEnabled && !smartFajrChallengeLocked) {
       registerFlipSensor()
     } else {
       unregisterFlipSensor()
     }
-    registerSilenceOnHardwareKeys()
+    // The smart-Fajr challenge must not be bypassed with a hardware volume key, so the volume
+    // listeners are only registered once the challenge is unlocked (the power button still stops
+    // playback, exactly as before).
+    registerAzanSilenceListeners(hardwareKeySilenceEnabled = !smartFajrChallengeLocked)
 
     if (!customUri.isNullOrBlank()) {
       val startedCustom = runCatching {
@@ -614,45 +623,78 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   }
 
   private fun watchedVolumeStreams(): List<Int> =
-    listOf(AudioManager.STREAM_ALARM, AudioManager.STREAM_MUSIC)
+    listOf(AudioManager.STREAM_ALARM, AudioManager.STREAM_MUSIC, AudioManager.STREAM_RING)
 
-  private fun systemVolumeKey(stream: Int): String =
-    if (stream == AudioManager.STREAM_MUSIC) "volume_music" else "volume_alarm"
+  private fun audioManager(): AudioManager? =
+    getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
   private fun currentStreamVolume(stream: Int): Int =
-    runCatching {
-      Settings.System.getInt(contentResolver, systemVolumeKey(stream), -1)
-    }.getOrDefault(-1)
+    runCatching { audioManager()?.getStreamVolume(stream) ?: -1 }.getOrDefault(-1)
 
-  private fun registerSilenceOnHardwareKeys() {
-    unregisterSilenceOnHardwareKeys()
-    volumeBaseline = watchedVolumeStreams().associateWith { currentStreamVolume(it) }
-    val observer = object : ContentObserver(handler) {
-      override fun onChange(selfChange: Boolean) {
-        val changed = watchedVolumeStreams().any { stream ->
-          azanShouldStopForVolumeChange(
-            volumeBaseline[stream] ?: -1,
-            currentStreamVolume(stream),
-          )
-        }
-        if (changed) {
-          volumeBaseline = watchedVolumeStreams().associateWith { currentStreamVolume(it) }
-          stopPlaybackAndSelf()
-        }
-      }
+  /**
+   * One idempotent pair for everything that lets the user silence the Azan with a hardware key.
+   *
+   * [registerAzanSilenceListeners] runs once from [startAzanPlayback];
+   * [unregisterAzanSilenceListeners] runs from both stop paths ([stopPlaybackAndSelf] and
+   * [onDestroy]). Registering first unregisters, so calling either twice is harmless and no
+   * listener survives a stopped Azan.
+   *
+   * `hardwareKeySilenceEnabled` is false while the smart-Fajr challenge is locked: the challenge
+   * must not be bypassed with a volume key, so the volume listeners are never registered then.
+   */
+  private fun registerAzanSilenceListeners(hardwareKeySilenceEnabled: Boolean) {
+    unregisterAzanSilenceListeners()
+    registerScreenOffListener()
+    if (!hardwareKeySilenceEnabled) return
+    registerVolumeKeyReceiver()
+    // The legacy Settings.System "volume_music" / "volume_alarm" keys are no longer updated by
+    // Android (the real keys are per output device), which is why the old content-observer check
+    // never fired while the screen was off. AudioManager.getStreamVolume is the reliable source,
+    // so the baseline is captured once the fade-in has settled and a light poll backs up the
+    // broadcast for devices and OEM skins that do not deliver VOLUME_CHANGED_ACTION to a
+    // background service.
+    val baselineRunnable = Runnable {
+      volumeBaselineRunnable = null
+      if (!isActivePlayback) return@Runnable
+      captureVolumeBaseline()
+      scheduleVolumePoll()
     }
-    runCatching {
-      contentResolver.registerContentObserver(
-        Settings.System.CONTENT_URI,
-        true,
-        observer,
-      )
-      silenceContentObserver = observer
-    }
+    volumeBaselineRunnable = baselineRunnable
+    handler.postDelayed(baselineRunnable, VOLUME_BASELINE_DELAY_MILLIS)
+  }
+
+  private fun unregisterAzanSilenceListeners() {
+    volumeBaselineRunnable?.let { handler.removeCallbacks(it) }
+    volumeBaselineRunnable = null
+    cancelVolumePoll()
+    volumeBaseline = emptyMap()
+    ringerModeAtBaseline = -1
+    screenOnAtElapsed = 0L
+    screenOffReceiver?.let { receiver -> runCatching { unregisterReceiver(receiver) } }
+    screenOffReceiver = null
+    volumeKeyReceiver?.let { receiver -> runCatching { unregisterReceiver(receiver) } }
+    volumeKeyReceiver = null
+  }
+
+  /**
+   * `android.media.VOLUME_CHANGED_ACTION` is a protected system broadcast, so it is registered
+   * dynamically and not exported. It arrives even while the screen is off and locked, which is
+   * exactly the case where the Azan used to keep playing after a volume press.
+   */
+  private fun registerVolumeKeyReceiver() {
     val receiver = object : BroadcastReceiver() {
       override fun onReceive(context: Context?, intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SCREEN_OFF) {
-          stopPlaybackAndSelf()
+        when (intent?.action) {
+          // The app's own prayer silent mode, Do Not Disturb or an incoming call can move the ring
+          // stream volume without any key press, so that only refreshes the baseline.
+          AudioManager.RINGER_MODE_CHANGED_ACTION -> captureVolumeBaseline()
+          VOLUME_CHANGED_ACTION -> {
+            val streamType = intent.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, -1)
+            if (streamType >= 0 && streamType !in watchedVolumeStreams()) return
+            if (volumeChangedFromBaseline()) {
+              stopPlaybackAndSelf()
+            }
+          }
         }
       }
     }
@@ -660,26 +702,129 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
       ContextCompat.registerReceiver(
         this,
         receiver,
-        IntentFilter(Intent.ACTION_SCREEN_OFF),
+        IntentFilter().apply {
+          addAction(VOLUME_CHANGED_ACTION)
+          addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
+        },
+        ContextCompat.RECEIVER_NOT_EXPORTED,
+      )
+      volumeKeyReceiver = receiver
+    }
+  }
+
+  private fun captureVolumeBaseline() {
+    volumeBaseline = watchedVolumeStreams().associateWith { currentStreamVolume(it) }
+    ringerModeAtBaseline = currentRingerMode()
+  }
+
+  private fun currentRingerMode(): Int =
+    runCatching { audioManager()?.ringerMode ?: -1 }.getOrDefault(-1)
+
+  private fun scheduleVolumePoll() {
+    cancelVolumePoll()
+    val runnable = object : Runnable {
+      override fun run() {
+        volumePollRunnable = null
+        if (!isActivePlayback) return
+        if (volumeChangedFromBaseline()) {
+          stopPlaybackAndSelf()
+          return
+        }
+        volumePollRunnable = this
+        handler.postDelayed(this, VOLUME_POLL_INTERVAL_MILLIS)
+      }
+    }
+    volumePollRunnable = runnable
+    handler.postDelayed(runnable, VOLUME_POLL_INTERVAL_MILLIS)
+  }
+
+  private fun cancelVolumePoll() {
+    volumePollRunnable?.let { handler.removeCallbacks(it) }
+    volumePollRunnable = null
+  }
+
+  private fun volumeChangedFromBaseline(): Boolean {
+    val baseline = volumeBaseline
+    if (baseline.isEmpty()) return false
+    // A ringer-mode change (prayer silent mode, Do Not Disturb, an incoming call) can move the ring
+    // stream volume with no key press at all; refresh the baseline instead of stopping the Azan.
+    if (ringerModeAtBaseline != currentRingerMode()) {
+      captureVolumeBaseline()
+      return false
+    }
+    val changed = watchedVolumeStreams().any { stream ->
+      azanShouldStopForVolumeChange(
+        baseline[stream] ?: -1,
+        currentStreamVolume(stream),
+      )
+    }
+    if (changed) {
+      captureVolumeBaseline()
+    }
+    return changed
+  }
+
+  private fun registerScreenOffListener() {
+    val receiver = object : BroadcastReceiver() {
+      override fun onReceive(context: Context?, intent: Intent?) {
+        when (intent?.action) {
+          Intent.ACTION_SCREEN_ON -> screenOnAtElapsed = SystemClock.elapsedRealtime()
+          Intent.ACTION_USER_PRESENT -> screenOnAtElapsed = SystemClock.elapsedRealtime()
+          Intent.ACTION_SCREEN_OFF -> handleScreenOff()
+        }
+      }
+    }
+    runCatching {
+      ContextCompat.registerReceiver(
+        this,
+        receiver,
+        IntentFilter().apply {
+          addAction(Intent.ACTION_SCREEN_ON)
+          addAction(Intent.ACTION_SCREEN_OFF)
+          addAction(Intent.ACTION_USER_PRESENT)
+        },
         ContextCompat.RECEIVER_NOT_EXPORTED,
       )
       screenOffReceiver = receiver
     }
+    // The Azan can also start while the screen is already on, so the reference point is set here
+    // too; otherwise every power press would look like a timeout.
+    screenOnAtElapsed = if (isScreenInteractive()) SystemClock.elapsedRealtime() else 0L
   }
 
-  private fun unregisterSilenceOnHardwareKeys() {
-    val observer = silenceContentObserver
-    silenceContentObserver = null
-    if (observer != null) {
-      runCatching { contentResolver.unregisterContentObserver(observer) }
-    }
-    val receiver = screenOffReceiver
-    screenOffReceiver = null
-    if (receiver != null) {
-      runCatching { unregisterReceiver(receiver) }
-    }
-    volumeBaseline = emptyMap()
+  private fun isScreenInteractive(): Boolean =
+    runCatching {
+      (getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive ?: false
+    }.getOrDefault(false)
+
+  /**
+   * `ACTION_SCREEN_OFF` also fires when the display times out on its own, so a timeout must not
+   * silence the Azan. Android does not expose the dim phase to apps (`android.view.Display` has no
+   * `STATE_DIM`), so the closest available signal is the system screen-off timeout: the system's
+   * own timer can only fire after that much idle time, while a power-button press almost always
+   * comes earlier. When the timeout cannot be read, or the screen was already off when the Azan
+   * started (no reference point), a press and a timeout cannot be told apart and the Azan keeps
+   * playing: a press that fails to silence is less harmful than a call to prayer cut off by a
+   * screen timeout. The notification's «كتم الأذان» action, the full-screen Azan screen,
+   * flip-to-silence, snooze and the 5-minute safety timeout still stop playback.
+   */
+  private fun handleScreenOff() {
+    val timeoutMillis = screenOffTimeoutMillis()
+    val referenceElapsed = screenOnAtElapsed
+    if (timeoutMillis <= 0L || referenceElapsed <= 0L) return
+    val screenOnFor = SystemClock.elapsedRealtime() - referenceElapsed
+    if (screenOnFor >= timeoutMillis - SCREEN_OFF_TIMEOUT_MARGIN_MILLIS) return
+    stopPlaybackAndSelf()
   }
+
+  private fun screenOffTimeoutMillis(): Long =
+    runCatching {
+      Settings.System.getInt(
+        contentResolver,
+        Settings.System.SCREEN_OFF_TIMEOUT,
+        -1,
+      ).toLong()
+    }.getOrDefault(-1L)
 
   override fun onSensorChanged(event: SensorEvent?) {
     if (event?.sensor?.type != Sensor.TYPE_ACCELEROMETER) return
@@ -785,7 +930,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     handler.removeCallbacks(safetyTimeoutRunnable)
     cancelFade()
     unregisterFlipSensor()
-    unregisterSilenceOnHardwareKeys()
+    unregisterAzanSilenceListeners()
     releaseMediaOnly()
     releaseWakeLock()
     clearWearAzanAlertIfNeeded()
@@ -798,7 +943,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     handler.removeCallbacks(safetyTimeoutRunnable)
     cancelFade()
     unregisterFlipSensor()
-    unregisterSilenceOnHardwareKeys()
+    unregisterAzanSilenceListeners()
     releaseMediaOnly()
     releaseWakeLock()
     clearWearAzanAlertIfNeeded()
@@ -817,6 +962,11 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     const val NOTIFICATION_ID = 3201
     private const val FALLBACK_NOTIFICATION_ID = 3299
     private const val MAX_AZAN_DURATION_MILLIS = 5L * 60L * 1000L
+    private const val VOLUME_BASELINE_DELAY_MILLIS = 500L
+    private const val VOLUME_POLL_INTERVAL_MILLIS = 500L
+    private const val SCREEN_OFF_TIMEOUT_MARGIN_MILLIS = 2_000L
+    private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
+    private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
 
     const val ACTION_START_AZAN = "com.taha.azanquran.notifications.ACTION_START_AZAN"
     const val ACTION_STOP_AZAN = "com.taha.azanquran.notifications.ACTION_STOP_AZAN"
