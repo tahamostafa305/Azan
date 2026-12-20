@@ -518,8 +518,11 @@ class FullScreenAzanActivity : ComponentActivity(), SensorEventListener {
     abandonAudioFocus()
   }
 
+  private fun isHardwareSilenceKey(keyCode: Int): Boolean =
+    keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP
+
   override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-    if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
+    if (isHardwareSilenceKey(keyCode)) {
       if (!challengeLocked) {
         wearAlertActive = false
         AzanNotificationHelper.silenceAllAzanAlerts(
@@ -529,9 +532,18 @@ class FullScreenAzanActivity : ComponentActivity(), SensorEventListener {
           cancelNotificationId = activeNotificationId,
         )
       }
+      // Swallowed either way: while the smart-Fajr challenge is locked the volume panel must not
+      // open over the challenge and the Azan must keep playing.
       return true
     }
     return super.onKeyDown(keyCode, event)
+  }
+
+  override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+    // Both volume keys are consumed on the way up as well, so releasing the key does not change
+    // the stream volume or open the system volume panel under the Azan screen.
+    if (isHardwareSilenceKey(keyCode)) return true
+    return super.onKeyUp(keyCode, event)
   }
 
   override fun onDestroy() {
