@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -71,6 +72,7 @@ import com.taha.azanquran.R
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.DailyPrayerSchedule
 import com.taha.azanquran.domain.model.PrayerReminderConfig
+import com.taha.azanquran.domain.model.ThemePalette
 import com.taha.azanquran.domain.prayer.HijriDateConverter
 import com.taha.azanquran.domain.prayer.IqamaScheduleCalculator
 import com.taha.azanquran.localization.AppStrings
@@ -78,7 +80,9 @@ import com.taha.azanquran.localization.OptimizationGuideCopy
 import com.taha.azanquran.ui.components.TahaMihrabArchHeader
 import com.taha.azanquran.ui.components.TahaSoundwaveOnPill
 import com.taha.azanquran.ui.components.todayGregorianDateFallback
+import com.taha.azanquran.ui.theme.LocalActiveThemePalette
 import com.taha.azanquran.ui.theme.LocalTahaPaletteColors
+import com.taha.azanquran.ui.theme.nurAlFajrSkyGradient
 import com.taha.azanquran.ui.viewmodel.PrayerDashboardUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -100,6 +104,14 @@ internal fun HeroCountdownCard(
   onCustomizeNextPrayer: () -> Unit = {},
 ) {
   val paletteAccents = LocalTahaPaletteColors.current
+  val activePalette = LocalActiveThemePalette.current
+  val isNurAlFajr = activePalette == ThemePalette.NUR_ALFAJR
+  val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
+  val skyStops = if (isNurAlFajr) {
+    nurAlFajrSkyGradient(uiState.nextPrayer?.prayer, darkTheme = !isLightTheme)
+  } else {
+    emptyList()
+  }
   val isAr = uiState.settings.language == AppLanguage.AR || uiState.settings.language == AppLanguage.UR
   val nextPrayerReminder = uiState.nextPrayer?.prayer?.let {
     uiState.settings.reminderConfigs[it] ?: PrayerReminderConfig(it)
@@ -112,7 +124,7 @@ internal fun HeroCountdownCard(
     verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     // Signature Islamic Mihrab Arch header with cerulean sky top corners and metallic gold trim
-    TahaMihrabArchHeader {
+    TahaMihrabArchHeader(skyGradient = if (isNurAlFajr) skyStops else null) {
       Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -263,25 +275,67 @@ internal fun HeroCountdownCard(
         )
       )
     }
-    val heroBgBrush = remember(paletteAccents.heroGradient) {
-      Brush.verticalGradient(colors = paletteAccents.heroGradient)
+    val heroBgBrush = remember(isNurAlFajr, skyStops, paletteAccents.heroGradient) {
+      if (isNurAlFajr) {
+        Brush.verticalGradient(colors = skyStops)
+      } else {
+        Brush.verticalGradient(colors = paletteAccents.heroGradient)
+      }
     }
-    val heroScrimBrush = remember(paletteAccents.heroGradient) {
-      Brush.verticalGradient(
-        colors = listOf(
-          Color(0xB8080605),
-          Color(0x7A3D1D06),
-          Color(0x9E78350F),
-          Color(0xCC0D0A08),
+    val heroScrimBrush = remember(isNurAlFajr, isLightTheme, paletteAccents.heroGradient) {
+      if (isNurAlFajr) {
+        if (isLightTheme) {
+          Brush.verticalGradient(
+            colors = listOf(
+              Color(0x00F7F3EA),
+              Color(0x0FF2C879),
+              Color(0x1AF7F3EA),
+              Color(0x00F7F3EA),
+            )
+          )
+        } else {
+          Brush.verticalGradient(
+            colors = listOf(
+              Color(0xB80E1A26),
+              Color(0x7A16283D),
+              Color(0x9E1E3A56),
+              Color(0xCC0E1A26),
+            )
+          )
+        }
+      } else {
+        Brush.verticalGradient(
+          colors = listOf(
+            Color(0xB8080605),
+            Color(0x7A3D1D06),
+            Color(0x9E78350F),
+            Color(0xCC0D0A08),
+          )
         )
-      )
+      }
     }
-    val countdownGlowShadow = remember {
-      Shadow(
-        color = Color(0xB8F59E0B),
-        offset = Offset(0f, 0f),
-        blurRadius = 18f,
-      )
+    val countdownGlowShadow = remember(isNurAlFajr, isLightTheme) {
+      if (isNurAlFajr) {
+        if (isLightTheme) {
+          Shadow(
+            color = Color.Transparent,
+            offset = Offset(0f, 0f),
+            blurRadius = 0f,
+          )
+        } else {
+          Shadow(
+            color = Color(0xB8F2C879),
+            offset = Offset(0f, 0f),
+            blurRadius = 18f,
+          )
+        }
+      } else {
+        Shadow(
+          color = Color(0xB8F59E0B),
+          offset = Offset(0f, 0f),
+          blurRadius = 18f,
+        )
+      }
     }
 
     // Warm Amber Sunset Horizon Hero Countdown Card with Centered Luminous Mihrab Silhouette Arch
@@ -289,10 +343,17 @@ internal fun HeroCountdownCard(
       modifier = Modifier.fillMaxWidth(),
       shape = RoundedCornerShape(24.dp),
       elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-      border = BorderStroke(
-        width = 1.4.dp,
-        brush = goldBorderBrush,
-      ),
+      border = if (isNurAlFajr) {
+        BorderStroke(
+          width = 1.4.dp,
+          color = if (isLightTheme) Color(0x66B4893C) else Color(0xFFF2C879),
+        )
+      } else {
+        BorderStroke(
+          width = 1.4.dp,
+          brush = goldBorderBrush,
+        )
+      },
     ) {
       Box(
         modifier = Modifier
@@ -372,7 +433,11 @@ internal fun HeroCountdownCard(
               fontWeight = FontWeight.Bold,
               fontSize = 30.sp,
             ),
-            color = Color(0xFFFAF7F2),
+            color = if (isNurAlFajr) {
+              if (isLightTheme) Color(0xFF16283D) else Color(0xFFF7F3EA)
+            } else {
+              Color(0xFFFAF7F2)
+            },
             textAlign = TextAlign.Center,
           )
 
@@ -381,7 +446,11 @@ internal fun HeroCountdownCard(
           Text(
             text = if (isAr) "الوقت المتبقي" else strings.startsIn,
             style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFFE7D8C5),
+            color = if (isNurAlFajr) {
+              if (isLightTheme) Color(0xFF3E4E5E) else Color(0xFFC9D6E2)
+            } else {
+              Color(0xFFE7D8C5)
+            },
             textAlign = TextAlign.Center,
           )
 
@@ -398,7 +467,11 @@ internal fun HeroCountdownCard(
               fontFeatureSettings = "tnum",
               shadow = countdownGlowShadow,
             ),
-            color = Color(0xFFFCD34D),
+            color = if (isNurAlFajr) {
+              if (isLightTheme) Color(0xFF16283D) else Color(0xFFF2C879)
+            } else {
+              Color(0xFFFCD34D)
+            },
           )
 
           if (uiState.settings.iqamaPreferences.hasAnyEnabled() && schedule != null) {
@@ -435,8 +508,16 @@ internal fun HeroCountdownCard(
               Spacer(Modifier.height(6.dp))
               Surface(
                 shape = RoundedCornerShape(50),
-                color = Color(0xCC1E140A),
-                border = BorderStroke(1.dp, Color(0xFFFCD34D).copy(alpha = 0.85f)),
+                color = if (isNurAlFajr) {
+                  if (isLightTheme) Color(0xF2FBEECB) else Color(0xCC16283D)
+                } else {
+                  Color(0xCC1E140A)
+                },
+                border = if (isNurAlFajr) {
+                  BorderStroke(1.dp, if (isLightTheme) Color(0x99B4893C) else Color(0xFFF2C879))
+                } else {
+                  BorderStroke(1.dp, Color(0xFFFCD34D).copy(alpha = 0.85f))
+                },
                 modifier = Modifier
                   .semantics(mergeDescendants = true) {}
                   .testTag("hero_iqama_countdown_pill"),
@@ -449,7 +530,11 @@ internal fun HeroCountdownCard(
                   Icon(
                     imageVector = Icons.Default.Schedule,
                     contentDescription = null,
-                    tint = Color(0xFFFCD34D),
+                    tint = if (isNurAlFajr) {
+                      if (isLightTheme) Color(0xFF16283D) else Color(0xFFF2C879)
+                    } else {
+                      Color(0xFFFCD34D)
+                    },
                     modifier = Modifier.size(14.dp),
                   )
                   Text(
@@ -458,7 +543,11 @@ internal fun HeroCountdownCard(
                       fontWeight = FontWeight.Bold,
                       fontFeatureSettings = "tnum",
                     ),
-                    color = Color(0xFFFEF3C7),
+                    color = if (isNurAlFajr) {
+                      if (isLightTheme) Color(0xFF16283D) else Color(0xFFF7F3EA)
+                    } else {
+                      Color(0xFFFEF3C7)
+                    },
                     maxLines = 1,
                   )
                 }
@@ -491,7 +580,7 @@ internal fun HeroCountdownCard(
               verticalAlignment = Alignment.CenterVertically,
               modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(Color(0x33F59E0B))
+                .background(if (isNurAlFajr) Color(0x33F2C879) else Color(0x33F59E0B))
                 .clickable(onClick = onOpenHijriConverter)
                 .padding(horizontal = 12.dp, vertical = 5.dp)
                 .testTag("dashboard_hijri_date_badge"),
@@ -499,14 +588,22 @@ internal fun HeroCountdownCard(
               Icon(
                 imageVector = Icons.Default.CalendarMonth,
                 contentDescription = strings.hijriCalendarTitle,
-                tint = Color(0xFFFCD34D),
+                tint = if (isNurAlFajr) {
+                  if (isLightTheme) Color(0xFF8A6524) else Color(0xFFF2C879)
+                } else {
+                  Color(0xFFFCD34D)
+                },
                 modifier = Modifier.size(13.dp),
               )
               Spacer(Modifier.width(5.dp))
               Text(
                 text = schedule?.hijriDate.orEmpty(),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color(0xFFFAF7F2),
+                color = if (isNurAlFajr) {
+                  if (isLightTheme) Color(0xFF8A6524) else Color(0xFFF2C879)
+                } else {
+                  Color(0xFFFAF7F2)
+                },
                 maxLines = 1,
               )
             }
@@ -516,7 +613,11 @@ internal fun HeroCountdownCard(
                 localizePrayerTimeForDisplay(it, isArabicUi)
               } ?: "--:--",
               style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-              color = Color(0xFFFCD34D),
+              color = if (isNurAlFajr) {
+                if (isLightTheme) Color(0xFF8A6524) else Color(0xFFF2C879)
+              } else {
+                Color(0xFFFCD34D)
+              },
             )
           }
         }

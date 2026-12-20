@@ -266,6 +266,13 @@ enum class ThemePalette(
     titleEn = "Fajr & Dusk",
     subtitleAr = "بنفسجي وذهبي شروقي",
     subtitleEn = "Royal Twilight",
+  ),
+  NUR_ALFAJR(
+    key = "NUR_ALFAJR",
+    titleAr = "نور الفجر",
+    titleEn = "Nur al-Fajr",
+    subtitleAr = "سماء الفجر وذهب الشروق",
+    subtitleEn = "Dawn Sky & Sunrise Gold",
   );
 
   companion object {

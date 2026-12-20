@@ -13,17 +13,22 @@ import com.taha.azanquran.data.local.SettingsRepository
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.data.local.WorshipBackupManager
 import com.taha.azanquran.domain.model.AppLanguage
+import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.ThemeMode
 import com.taha.azanquran.domain.model.ThemePalette
 import com.taha.azanquran.localization.LocalAppStrings
 import com.taha.azanquran.localization.stringsFor
+import com.taha.azanquran.notifications.AzanPlaybackForegroundService
 import com.taha.azanquran.ui.screens.SettingsScreen
 import com.taha.azanquran.ui.theme.NoorAzanTheme
 import com.taha.azanquran.ui.theme.colorSchemeFor
+import com.taha.azanquran.ui.theme.nurAlFajrSkyGradient
 import com.taha.azanquran.ui.theme.paletteAccentsFor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -39,16 +44,16 @@ class MultiThemePalettesTest {
   val composeRule = createComposeRule()
 
   @Test
-  fun allFivePalettesHaveDistinctSchemesAndMakkahDarkIsPureAmoledBlack() {
-    assertEquals(5, ThemePalette.entries.size)
+  fun allSixPalettesHaveDistinctSchemesAndMakkahDarkIsPureAmoledBlack() {
+    assertEquals(6, ThemePalette.entries.size)
 
     val lightPrimaries = ThemePalette.entries.map { colorSchemeFor(it, darkTheme = false).primary }.toSet()
     val darkPrimaries = ThemePalette.entries.map { colorSchemeFor(it, darkTheme = true).primary }.toSet()
     val heroGradients = ThemePalette.entries.map { paletteAccentsFor(it).heroGradient }.toSet()
 
-    assertEquals(5, lightPrimaries.size)
-    assertEquals(5, darkPrimaries.size)
-    assertEquals(5, heroGradients.size)
+    assertEquals(6, lightPrimaries.size)
+    assertEquals(6, darkPrimaries.size)
+    assertEquals(6, heroGradients.size)
 
     val makkahDark = colorSchemeFor(ThemePalette.MAKKAH_AMOLED, darkTheme = true)
     assertEquals(Color(0xFF000000), makkahDark.background)
@@ -57,6 +62,35 @@ class MultiThemePalettesTest {
       assertEquals(palette, ThemePalette.fromKey(palette.key))
     }
     assertEquals(ThemePalette.TAHA_NAVY, ThemePalette.fromKey("unknown_key"))
+  }
+
+  @Test
+  fun nurAlFajrSkyGradient_returnsValidStopsAndDiffersAcrossPrayersAndModes() {
+    val allTargets: List<PrayerName?> = PrayerName.entries + null
+    allTargets.forEach { prayer ->
+      val darkStops = nurAlFajrSkyGradient(prayer, darkTheme = true)
+      val lightStops = nurAlFajrSkyGradient(prayer, darkTheme = false)
+      assertTrue("Expected 3 or 4 dark stops for $prayer", darkStops.size in 3..4)
+      assertTrue("Expected 3 or 4 light stops for $prayer", lightStops.size in 3..4)
+      assertNotEquals("Expected dark/light first stop to differ for $prayer", darkStops.first(), lightStops.first())
+    }
+
+    assertNotEquals(
+      nurAlFajrSkyGradient(PrayerName.ISHA, darkTheme = true),
+      nurAlFajrSkyGradient(PrayerName.FAJR, darkTheme = true),
+    )
+    assertNotEquals(
+      nurAlFajrSkyGradient(PrayerName.ISHA, darkTheme = false),
+      nurAlFajrSkyGradient(PrayerName.FAJR, darkTheme = false),
+    )
+  }
+
+  @Test
+  fun azanShouldStopForVolumeChange_handlesBoundaryCases() {
+    assertFalse(AzanPlaybackForegroundService.azanShouldStopForVolumeChange(5, 5))
+    assertTrue(AzanPlaybackForegroundService.azanShouldStopForVolumeChange(5, 6))
+    assertFalse(AzanPlaybackForegroundService.azanShouldStopForVolumeChange(-1, 4))
+    assertFalse(AzanPlaybackForegroundService.azanShouldStopForVolumeChange(0, 0))
   }
 
   @Test
@@ -144,5 +178,8 @@ class MultiThemePalettesTest {
 
     composeRule.onNodeWithTag("settings_palette_fajr_dusk").performScrollTo().performClick()
     assertEquals(ThemePalette.FAJR_DUSK, selectedPalette)
+
+    composeRule.onNodeWithTag("settings_palette_nur_alfajr").performScrollTo().performClick()
+    assertEquals(ThemePalette.NUR_ALFAJR, selectedPalette)
   }
 }

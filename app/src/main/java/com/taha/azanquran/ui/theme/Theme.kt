@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.ThemeMode
 import com.taha.azanquran.domain.model.ThemePalette
 
@@ -314,12 +315,67 @@ private val FajrDuskLightScheme = lightColorScheme(
   error = ErrorRedLight,
 )
 
+private val NurAlFajrDarkScheme = darkColorScheme(
+  primary = NurAlFajrDarkPrimary,
+  onPrimary = NurAlFajrDarkOnPrimary,
+  primaryContainer = NurAlFajrDarkPrimaryContainer,
+  onPrimaryContainer = NurAlFajrDarkOnPrimaryContainer,
+  secondary = NurAlFajrDarkSecondary,
+  onSecondary = NurAlFajrDarkOnSecondary,
+  secondaryContainer = NurAlFajrDarkSecondaryContainer,
+  onSecondaryContainer = NurAlFajrDarkOnSecondaryContainer,
+  tertiary = NurAlFajrDarkTertiary,
+  onTertiary = NurAlFajrDarkOnTertiary,
+  tertiaryContainer = NurAlFajrDarkTertiaryContainer,
+  onTertiaryContainer = NurAlFajrDarkOnTertiaryContainer,
+  background = NurAlFajrDarkBackground,
+  onBackground = NurAlFajrDarkOnBackground,
+  surface = NurAlFajrDarkSurface,
+  onSurface = NurAlFajrDarkOnBackground,
+  surfaceVariant = NurAlFajrDarkSurfaceVariant,
+  onSurfaceVariant = NurAlFajrDarkOnSurfaceVariant,
+  surfaceContainerLow = NurAlFajrDarkSurface,
+  surfaceContainer = NurAlFajrDarkSurfaceHigh,
+  surfaceContainerHigh = NurAlFajrDarkSurfaceVariant,
+  outline = NurAlFajrDarkOutline,
+  outlineVariant = NurAlFajrDarkOutlineVariant,
+  error = ErrorRedDark,
+)
+
+private val NurAlFajrLightScheme = lightColorScheme(
+  primary = NurAlFajrLightPrimary,
+  onPrimary = NurAlFajrLightOnPrimary,
+  primaryContainer = NurAlFajrLightPrimaryContainer,
+  onPrimaryContainer = NurAlFajrLightOnPrimaryContainer,
+  secondary = NurAlFajrLightSecondary,
+  onSecondary = NurAlFajrLightOnSecondary,
+  secondaryContainer = NurAlFajrLightSecondaryContainer,
+  onSecondaryContainer = NurAlFajrLightOnSecondaryContainer,
+  tertiary = NurAlFajrLightTertiary,
+  onTertiary = NurAlFajrLightOnTertiary,
+  tertiaryContainer = NurAlFajrLightTertiaryContainer,
+  onTertiaryContainer = NurAlFajrLightOnTertiaryContainer,
+  background = NurAlFajrLightBackground,
+  onBackground = NurAlFajrLightOnBackground,
+  surface = NurAlFajrLightSurface,
+  onSurface = NurAlFajrLightOnBackground,
+  surfaceVariant = NurAlFajrLightSurfaceVariant,
+  onSurfaceVariant = NurAlFajrLightOnSurfaceVariant,
+  surfaceContainerLow = NurAlFajrLightSurface,
+  surfaceContainer = NurAlFajrLightSurfaceContainer,
+  surfaceContainerHigh = NurAlFajrLightSurfaceVariant,
+  outline = NurAlFajrLightOutline,
+  outlineVariant = NurAlFajrLightOutlineVariant,
+  error = ErrorRedLight,
+)
+
 fun colorSchemeFor(palette: ThemePalette, darkTheme: Boolean): ColorScheme = when (palette) {
   ThemePalette.TAHA_NAVY -> if (darkTheme) TahaNavyDarkScheme else TahaNavyLightScheme
   ThemePalette.TURQUOISE_PEARL -> if (darkTheme) TurquoiseDarkScheme else TurquoiseLightScheme
   ThemePalette.MAKKAH_AMOLED -> if (darkTheme) MakkahAmoledDarkScheme else MakkahLightScheme
   ThemePalette.ANDALUSIAN_EMERALD -> if (darkTheme) EmeraldDarkScheme else EmeraldLightScheme
   ThemePalette.FAJR_DUSK -> if (darkTheme) FajrDuskDarkScheme else FajrDuskLightScheme
+  ThemePalette.NUR_ALFAJR -> if (darkTheme) NurAlFajrDarkScheme else NurAlFajrLightScheme
 }
 
 fun paletteAccentsFor(palette: ThemePalette): TahaPaletteAccents = when (palette) {
@@ -403,11 +459,52 @@ fun paletteAccentsFor(palette: ThemePalette): TahaPaletteAccents = when (palette
     previewSecondary = Color(0xFFF0BE74),
     previewAccent = Color(0xFFBBA8FF),
   )
+  ThemePalette.NUR_ALFAJR -> TahaPaletteAccents(
+    heroGradient = listOf(Color(0xFF0E1A26), Color(0xFF16283D), Color(0xFF1E3A56)),
+    cardGradient = listOf(Color(0xFF16283D), Color(0xFF1C3348), Color(0xFF24405A)),
+    mapBackdropGradient = listOf(Color(0xFF16283D), Color(0xFF0E1A26)),
+    archSkyGradient = listOf(Color(0xFF16283D), Color(0xFF1E3A56), Color(0xFF2A4A69)),
+    prayerRowBg = Color(0xFF13212F),
+    prayerRowActiveBg = Color(0xFF1E3348),
+    navBarBg = Color(0xFF0B1520),
+    goldAccent = Color(0xFFF2C879),
+    brandPillBg = Color(0x33F2C879),
+    brandPillBorder = Color(0x99F2C879),
+    brandPillText = Color(0xFFF7E3BE),
+    previewPrimary = Color(0xFF16283D),
+    previewSecondary = Color(0xFFF2C879),
+    previewAccent = Color(0xFFF7F3EA),
+  )
 }
 
 val LocalTahaPaletteColors = staticCompositionLocalOf {
   paletteAccentsFor(ThemePalette.TAHA_NAVY)
 }
+
+val LocalActiveThemePalette = staticCompositionLocalOf { ThemePalette.TAHA_NAVY }
+
+fun nurAlFajrSkyGradient(prayer: PrayerName?, darkTheme: Boolean): List<Color> =
+  if (darkTheme) {
+    when (prayer) {
+      PrayerName.FAJR -> listOf(Color(0xFF0E1A26), Color(0xFF1B3A5C), Color(0xFF3E5A78), Color(0xFFF2C879))
+      PrayerName.SUNRISE -> listOf(Color(0xFF16283D), Color(0xFF2E4E6E), Color(0xFF9A6A4A), Color(0xFFF2C879))
+      PrayerName.DHUHR -> listOf(Color(0xFF16283D), Color(0xFF1F4A6E), Color(0xFF2F6F9A), Color(0xFF9FB6C6))
+      PrayerName.ASR -> listOf(Color(0xFF16283D), Color(0xFF244A66), Color(0xFF6E6A72), Color(0xFFE8B87A))
+      PrayerName.MAGHRIB -> listOf(Color(0xFF141C30), Color(0xFF3A2C48), Color(0xFF7A4232), Color(0xFFE8A26A))
+      PrayerName.ISHA -> listOf(Color(0xFF060C14), Color(0xFF0A1420), Color(0xFF14243A), Color(0xFF2A3B52))
+      null -> listOf(Color(0xFF0E1A26), Color(0xFF1B3A5C), Color(0xFF3E5A78), Color(0xFFF2C879))
+    }
+  } else {
+    when (prayer) {
+      PrayerName.FAJR -> listOf(Color(0xFFDCE9F4), Color(0xFFEFE3C8), Color(0xFFF2C879))
+      PrayerName.SUNRISE -> listOf(Color(0xFFFBEAD3), Color(0xFFF7D9A8), Color(0xFFF2C879))
+      PrayerName.DHUHR -> listOf(Color(0xFFE9F1F8), Color(0xFFFBF5E6), Color(0xFFF3E3BC))
+      PrayerName.ASR -> listOf(Color(0xFFF7EFDF), Color(0xFFF2DDB0), Color(0xFFE9B96F))
+      PrayerName.MAGHRIB -> listOf(Color(0xFFF7DCC4), Color(0xFFF0C39B), Color(0xFFE8A26A))
+      PrayerName.ISHA -> listOf(Color(0xFFDDE5EE), Color(0xFFC6D2DE), Color(0xFFA9B8C6))
+      null -> listOf(Color(0xFFDCE9F4), Color(0xFFEFE3C8), Color(0xFFF2C879))
+    }
+  }
 
 val NoorShapes = Shapes(
   small = RoundedCornerShape(12.dp),
@@ -481,7 +578,10 @@ fun NoorAzanTheme(
     }
   }
 
-  CompositionLocalProvider(LocalTahaPaletteColors provides accents) {
+  CompositionLocalProvider(
+    LocalTahaPaletteColors provides accents,
+    LocalActiveThemePalette provides themePalette,
+  ) {
     MaterialTheme(
       colorScheme = colorScheme,
       typography = NoorAzanTypography,

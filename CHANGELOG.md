@@ -1,5 +1,13 @@
 # Changelog — Taha Azan
 
+## [4.0.2] — Noor Al-Fajr Theme, Prayer-Aware Sky Gradient, Calmer Schedule & Hardware-Button Adhan Silence
+
+- **New «نور الفجر» (Noor Al-Fajr) Theme (Dark & Light)**: Added the new Noor Al-Fajr theme with dark and light palettes and settings integration (`PrayerModels.kt`, `Color.kt`, `Theme.kt`, `SettingsScreen.kt`, `MultiThemePalettesTest.kt`).
+- **Prayer-Aware Hero Sky Gradient**: Added an automatic sky gradient on the countdown hero card that adapts to the upcoming prayer (`TahaMihrabDesign.kt`, `PrayersDashboardHeroSection.kt`).
+- **Calmer Prayer Schedule Rows & Theme-Matched Bottom Bar**: Simplified prayer schedule rows without separate fragmented cards and matched the bottom bar to the active theme (`PrayersDashboardScheduleSection.kt`, `Theme.kt`).
+- **Preserved Existing Themes & User Selection**: Kept all five previous themes and saved user theme preferences unchanged (`PrayerModels.kt`, `Color.kt`, `Theme.kt`).
+- **Immediate Hardware-Button Adhan Silence**: Stopped Adhan playback immediately when pressing a volume button or turning the screen off via the power button (`AzanPlaybackForegroundService.kt`).
+
 ## [4.0.1] — Unified Branding, Primary Mosque Iqama Import, Honest Offline/Mushaf Copy & Cleanup
 
 - **Unified App Name («طه أذان» / Taha Azan)**: Unified the app name across all screens, share cards, notifications, and privacy pages.

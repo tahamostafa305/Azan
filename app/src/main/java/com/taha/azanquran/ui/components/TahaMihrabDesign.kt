@@ -62,7 +62,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.taha.azanquran.R
+import com.taha.azanquran.domain.model.ThemePalette
 import com.taha.azanquran.ui.theme.AmiriFontFamily
+import com.taha.azanquran.ui.theme.LocalActiveThemePalette
 import com.taha.azanquran.ui.theme.LocalTahaPaletteColors
 import kotlinx.coroutines.delay
 
@@ -207,6 +209,7 @@ fun TahaBrandSplashOverlay(
 @Composable
 fun TahaMihrabArchHeader(
   modifier: Modifier = Modifier,
+  skyGradient: List<Color>? = null,
   content: @Composable () -> Unit,
 ) {
   val palette = LocalTahaPaletteColors.current
@@ -223,7 +226,8 @@ fun TahaMihrabArchHeader(
         .drawWithCache {
           val w = size.width
           val h = size.height
-          val skyBrush = Brush.verticalGradient(colors = palette.archSkyGradient)
+          val sky = skyGradient ?: palette.archSkyGradient
+          val skyBrush = Brush.verticalGradient(colors = sky)
           val archPath = Path().apply {
             moveTo(0f, h)
             lineTo(0f, h * 0.70f)
@@ -415,26 +419,49 @@ fun TahaFloatingGlassNavBar(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalTahaPaletteColors.current
+  val isNurAlFajr = LocalActiveThemePalette.current == ThemePalette.NUR_ALFAJR
   val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
 
-  val glassSurface = if (isLightTheme) {
+  val glassSurface = if (isNurAlFajr) {
+    if (isLightTheme) Color(0xF5F7F3EA) else Color(0xF216283D)
+  } else if (isLightTheme) {
     Color(0xF5FFFFFF)
   } else {
     Color(0xF212110F)
   }
-  val glassBorder = if (isLightTheme) {
+  val glassBorder = if (isNurAlFajr) {
+    if (isLightTheme) Color(0x66B4893C) else Color(0x66F2C879)
+  } else if (isLightTheme) {
     Color(0x66D97706)
   } else {
     Color(0xFF3D2E18)
   }
-  val inactiveColor = if (isLightTheme) {
+  val inactiveColor = if (isNurAlFajr) {
+    if (isLightTheme) Color(0xFF4E5B69) else Color(0xFFA9B8C6)
+  } else if (isLightTheme) {
     Color(0xFF6B6258)
   } else {
     Color(0xFFA8A29E)
   }
 
-  val activePillBrush = remember(isLightTheme, palette.goldAccent) {
-    if (isLightTheme) {
+  val activePillBrush = remember(isLightTheme, isNurAlFajr, palette.goldAccent) {
+    if (isNurAlFajr) {
+      if (isLightTheme) {
+        Brush.linearGradient(
+          colors = listOf(
+            Color(0x33F2C879),
+            Color(0x22B4893C),
+          )
+        )
+      } else {
+        Brush.linearGradient(
+          colors = listOf(
+            Color(0x3DF2C879),
+            Color(0x28E8A26A),
+          )
+        )
+      }
+    } else if (isLightTheme) {
       Brush.linearGradient(
         colors = listOf(
           Color(0x28D97706),
@@ -485,7 +512,13 @@ fun TahaFloatingGlassNavBar(
       ) {
         items.forEach { tab ->
           val selected = currentRoute == tab.route
-          val activeAccent = if (isLightTheme) Color(0xFFD97706) else Color(0xFFFCD34D)
+          val activeAccent = if (isNurAlFajr) {
+            if (isLightTheme) Color(0xFF16283D) else Color(0xFFF2C879)
+          } else if (isLightTheme) {
+            Color(0xFFD97706)
+          } else {
+            Color(0xFFFCD34D)
+          }
           val labelColor = if (selected) activeAccent else inactiveColor
 
           Column(

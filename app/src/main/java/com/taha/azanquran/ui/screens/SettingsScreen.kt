@@ -386,7 +386,11 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(4.dp))
             Text(
-              text = if (isAr) "لوحة ألوان التطبيق (5 ثيمات)" else "Color Theme Palette (5 Themes)",
+              text = if (isAr) {
+                "لوحة ألوان التطبيق (${ThemePalette.entries.size} ثيمات)"
+              } else {
+                "Color Theme Palette (${ThemePalette.entries.size} Themes)"
+              },
               style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
               color = MaterialTheme.colorScheme.onSurface,
             )

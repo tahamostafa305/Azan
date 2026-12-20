@@ -5,9 +5,12 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.database.ContentObserver
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -21,6 +24,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -63,6 +67,9 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private var activePrayerDisplay: String = ""
   private var activeFormattedTime: String = ""
   private var wearAlertActive: Boolean = false
+  private var silenceContentObserver: ContentObserver? = null
+  private var screenOffReceiver: BroadcastReceiver? = null
+  private var volumeBaseline: Map<Int, Int> = emptyMap()
 
   private val safetyTimeoutRunnable = Runnable {
     stopPlaybackAndSelf()
@@ -288,6 +295,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     } else {
       unregisterFlipSensor()
     }
+    registerSilenceOnHardwareKeys()
 
     if (!customUri.isNullOrBlank()) {
       val startedCustom = runCatching {
@@ -605,6 +613,74 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     }
   }
 
+  private fun watchedVolumeStreams(): List<Int> =
+    listOf(AudioManager.STREAM_ALARM, AudioManager.STREAM_MUSIC)
+
+  private fun systemVolumeKey(stream: Int): String =
+    if (stream == AudioManager.STREAM_MUSIC) "volume_music" else "volume_alarm"
+
+  private fun currentStreamVolume(stream: Int): Int =
+    runCatching {
+      Settings.System.getInt(contentResolver, systemVolumeKey(stream), -1)
+    }.getOrDefault(-1)
+
+  private fun registerSilenceOnHardwareKeys() {
+    unregisterSilenceOnHardwareKeys()
+    volumeBaseline = watchedVolumeStreams().associateWith { currentStreamVolume(it) }
+    val observer = object : ContentObserver(handler) {
+      override fun onChange(selfChange: Boolean) {
+        val changed = watchedVolumeStreams().any { stream ->
+          azanShouldStopForVolumeChange(
+            volumeBaseline[stream] ?: -1,
+            currentStreamVolume(stream),
+          )
+        }
+        if (changed) {
+          volumeBaseline = watchedVolumeStreams().associateWith { currentStreamVolume(it) }
+          stopPlaybackAndSelf()
+        }
+      }
+    }
+    runCatching {
+      contentResolver.registerContentObserver(
+        Settings.System.CONTENT_URI,
+        true,
+        observer,
+      )
+      silenceContentObserver = observer
+    }
+    val receiver = object : BroadcastReceiver() {
+      override fun onReceive(context: Context?, intent: Intent?) {
+        if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+          stopPlaybackAndSelf()
+        }
+      }
+    }
+    runCatching {
+      ContextCompat.registerReceiver(
+        this,
+        receiver,
+        IntentFilter(Intent.ACTION_SCREEN_OFF),
+        ContextCompat.RECEIVER_NOT_EXPORTED,
+      )
+      screenOffReceiver = receiver
+    }
+  }
+
+  private fun unregisterSilenceOnHardwareKeys() {
+    val observer = silenceContentObserver
+    silenceContentObserver = null
+    if (observer != null) {
+      runCatching { contentResolver.unregisterContentObserver(observer) }
+    }
+    val receiver = screenOffReceiver
+    screenOffReceiver = null
+    if (receiver != null) {
+      runCatching { unregisterReceiver(receiver) }
+    }
+    volumeBaseline = emptyMap()
+  }
+
   override fun onSensorChanged(event: SensorEvent?) {
     if (event?.sensor?.type != Sensor.TYPE_ACCELEROMETER) return
     val z = event.values.getOrNull(2) ?: return
@@ -709,6 +785,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     handler.removeCallbacks(safetyTimeoutRunnable)
     cancelFade()
     unregisterFlipSensor()
+    unregisterSilenceOnHardwareKeys()
     releaseMediaOnly()
     releaseWakeLock()
     clearWearAzanAlertIfNeeded()
@@ -721,6 +798,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     handler.removeCallbacks(safetyTimeoutRunnable)
     cancelFade()
     unregisterFlipSensor()
+    unregisterSilenceOnHardwareKeys()
     releaseMediaOnly()
     releaseWakeLock()
     clearWearAzanAlertIfNeeded()
@@ -728,6 +806,9 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   }
 
   companion object {
+    internal fun azanShouldStopForVolumeChange(before: Int, now: Int): Boolean =
+      before >= 0 && now >= 0 && now != before
+
     @Volatile
     var isActivePlayback: Boolean = false
       private set
