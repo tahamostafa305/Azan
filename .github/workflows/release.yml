@@ -93,12 +93,24 @@ jobs:
             fi
           done
 
+      - name: Build release body (install block + what's new)
+        run: |
+          set -euo pipefail
+          if head -n 1 RELEASE_NOTES.md | grep -qF 'قبل التحميل'; then
+            echo "RELEASE_NOTES.md already starts with the install block; using it as is."
+            cp RELEASE_NOTES.md .release-body.md
+          else
+            { cat RELEASE_INSTALL_AR.md; printf '\n---\n\n'; cat RELEASE_NOTES.md; } > .release-body.md
+          fi
+          test -s .release-body.md
+          echo "Release body lines: $(wc -l < .release-body.md)"
+
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
-          body_path: RELEASE_NOTES.md
+          body_path: .release-body.md
           generate_release_notes: false
           overwrite_files: false
           fail_on_unmatched_files: true
