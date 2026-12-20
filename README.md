@@ -1,6 +1,22 @@
-# Taha Azan (طه أذان) — v3.9.0
+# Taha Azan (طه أذان) — v4.0.3
 
 An offline-first, ad-free Islamic companion for **Android (API 24–36)**, **Wear OS (API 30–36)**, and **Android Auto**, built with **Kotlin**, **Jetpack Compose (Material 3)**, **Room**, **DataStore**, **Media3**, and **Firebase**.
+
+## التنزيل والتثبيت (Download & Install)
+
+التطبيق مش منزّل على Google Play، وبيتوزّع من صفحة الإصدارات على GitHub، عشان كده أول تثبيت بيطلب منك تسمح بالتثبيت من مصدر غير معروف.
+
+**تطبيق الموبايل:** نزّل [`app-release.apk`](https://github.com/tahamostafa305/Azan/releases/latest/download/app-release.apk) — حوالي 19 ميجابايت. ده ملف تطبيق الأندرويد العادي، وبيتثبّت على الموبايل والتابلت.
+
+> **مش ده ملف الساعة:** الملف التاني في نفس صفحة الإصدار، `wear-release.apk`، هو تطبيق **Wear OS** للساعة بس، ومش بيتثبّت على الموبايل.
+
+خطوات التثبيت لأول مرة:
+1. نزّل `app-release.apk` من اللينك اللي فوق، أو من صفحة [أحدث إصدار](https://github.com/tahamostafa305/Azan/releases/latest).
+2. لو ظهرت رسالة «تثبيت تطبيقات غير معروفة» أو «من مصدر غير معروف»: اضغط **الإعدادات** اللي في الرسالة، وفعّل السماح للمتصفح أو مدير الملفات اللي بتنزّل منه، وبعدين ارجع واضغط **تثبيت**.
+3. لو ظهر Play Protect وقال إن التطبيق «مش معروف» أو «غير آمن»: اضغط **More details** ← **Install anyway** (التفاصيل ← تثبيت على أي حال). الرسالة دي بتظهر مع أي تطبيق مش من Google Play.
+4. لو ظهر «التطبيق لم يتم تثبيته» أو خطأ في التوقيع: معناها عندك نسخة قديمة موقّعة بمفتاح مختلف. شيلها الأول (الإعدادات ← التطبيقات ← طه أذان ← إلغاء التثبيت)، وبعدها ثبّت الملف الجديد. وتقدر ترجّع بياناتك بعد التثبيت من ملف النسخة الاحتياطية `taha_azan_backup.json` (الإعدادات ← النسخ الاحتياطي).
+
+بعد التثبيت مش محتاج تنزّل الملفات يدويًا كل مرة: التطبيق بيدوّر على التحديث على GitHub، وبيعرض «الجديد في التحديث»، وبعد ما يحمّل التحديث بيطلب منك موافقة على التثبيت.
 
 ## Core Features
 - **Offline Prayer Times & High-Latitude Support**: Powered by `com.batoulapps.adhan` across 8 calculation methods (MWL, ISNA, Egypt, Umm al-Qura/Makkah, Karachi, Tehran, Singapore, Gulf), Shafi'i & Hanafi Asr juristic methods, DST wall-clock handling, and transparent polar-day/polar-night fallback estimation.
