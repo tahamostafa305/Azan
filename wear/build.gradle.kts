@@ -16,8 +16,8 @@ android {
     applicationId = "com.taha.azanquran"
     minSdk = 30
     targetSdk = 36
-    versionCode = 100030
-    versionName = "4.0.2-wear"
+    versionCode = 100031
+    versionName = "4.0.3-wear"
   }
 
   val keystoreProps = Properties().apply {
