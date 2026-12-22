@@ -16,6 +16,9 @@ import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.ThemeMode
 import com.taha.azanquran.domain.model.ThemePalette
 import com.taha.azanquran.domain.prayer.IqamaPreferences
+import com.taha.azanquran.ui.theme.isDynamicColorEnabled
+import com.taha.azanquran.ui.theme.setDynamicColorEnabled
+import com.taha.azanquran.widget.WidgetStyleHelper
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -77,6 +80,7 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
     private const val ENTRY_WORSHIP_BACKUP = "worship_backup.json"
     private const val ENTRY_SEARCH_HISTORY = "search_history.json"
     private const val ENTRY_UNIFIED_USER_CONTENT = "unified_user_content.json"
+    private const val PREFS_PRAYER_LOG_STATUS = "taha_prayer_log_status"
     private val ALLOWED_ZIP_ENTRIES = setOf(
       ENTRY_PRAYER_SETTINGS,
       ENTRY_ALARM_CONFIGS,
@@ -378,6 +382,8 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
         put("ramadanPreviewModeEnabled", settings.ramadanPreviewModeEnabled)
         put("ramadanMusaharatiEnabled", settings.ramadanMusaharatiEnabled)
         put("ramadanLaylatAlQadrEnabled", settings.ramadanLaylatAlQadrEnabled)
+        put("dynamicColorEnabled", isDynamicColorEnabled(appContext))
+        put("widgetBackgroundColor", WidgetStyleHelper.getSavedWidgetColor(appContext) ?: JSONObject.NULL)
         put("prayerVolumes", JSONObject().apply {
           settings.reminderConfigs.forEach { (prayer, cfg) ->
             put(prayer.name, cfg.volumePercent)
@@ -523,6 +529,20 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
 
       put("ayahNotes", serializeAyahNotes(ayahNotes))
       put("personalDuas", serializePersonalDuas(personalDuas))
+
+      val statusEntries = appContext.getSharedPreferences(PREFS_PRAYER_LOG_STATUS, Context.MODE_PRIVATE).all
+      if (statusEntries.isNotEmpty()) {
+        val statusesObj = JSONObject()
+        statusEntries.forEach { (key, value) ->
+          val strVal = value as? String
+          if (key.isNotBlank() && !strVal.isNullOrBlank()) {
+            statusesObj.put(key, strVal)
+          }
+        }
+        if (statusesObj.length() > 0) {
+          put("prayerLogStatuses", statusesObj)
+        }
+      }
     }.toString(2)
   }
 
@@ -534,6 +554,8 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
         "Invalid backup file format"
       }
 
+      var hasSettingsDynamicColor = false
+      var hasSettingsWidgetColor = false
       root.optJSONObject("settings")?.let { s ->
         s.optString("language").takeIf { it.isNotBlank() }?.let {
           settingsRepository.setLanguage(AppLanguage.fromCode(it))
@@ -623,6 +645,15 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
         if (s.has("ramadanLaylatAlQadrEnabled")) {
           settingsRepository.setRamadanLaylatAlQadrEnabled(s.optBoolean("ramadanLaylatAlQadrEnabled"))
         }
+        if (s.has("dynamicColorEnabled") && !s.isNull("dynamicColorEnabled")) {
+          hasSettingsDynamicColor = true
+          setDynamicColorEnabled(appContext, s.optBoolean("dynamicColorEnabled", false))
+        }
+        if (s.has("widgetBackgroundColor")) {
+          hasSettingsWidgetColor = true
+          val widgetColor = parseOptionalWidgetColor(s)
+          runCatching { WidgetStyleHelper.setWidgetColor(appContext, widgetColor) }
+        }
         s.optJSONObject("prayerVolumes")?.let { volumesObj ->
           PrayerName.entries.forEach { prayer ->
             if (volumesObj.has(prayer.name)) {
@@ -630,6 +661,27 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
             }
           }
         }
+      }
+
+      if (!hasSettingsDynamicColor && root.has("dynamicColorEnabled") && !root.isNull("dynamicColorEnabled")) {
+        setDynamicColorEnabled(appContext, root.optBoolean("dynamicColorEnabled", false))
+      }
+      if (!hasSettingsWidgetColor && root.has("widgetBackgroundColor")) {
+        val widgetColor = parseOptionalWidgetColor(root)
+        runCatching { WidgetStyleHelper.setWidgetColor(appContext, widgetColor) }
+      }
+
+      root.optJSONObject("prayerLogStatuses")?.let { statusesObj ->
+        val editor = appContext.getSharedPreferences(PREFS_PRAYER_LOG_STATUS, Context.MODE_PRIVATE).edit()
+        val keys = statusesObj.keys()
+        while (keys.hasNext()) {
+          val key = keys.next()
+          val value = statusesObj.opt(key) as? String
+          if (key.isNotBlank() && !value.isNullOrBlank()) {
+            editor.putString(key, value)
+          }
+        }
+        editor.apply()
       }
 
       var bookmarksRestored = 0
@@ -1178,6 +1230,15 @@ class BackupRepository(private val context: Context) : UnifiedBackupGateway {
         )
       }
     }
+
+  private fun parseOptionalWidgetColor(obj: JSONObject): Int? {
+    if (obj.isNull("widgetBackgroundColor")) return null
+    return when (val raw = obj.opt("widgetBackgroundColor")) {
+      is Number -> raw.toInt()
+      is String -> raw.toIntOrNull()
+      else -> null
+    }
+  }
 
   private fun serializeAyahNotes(notes: List<AyahNoteEntity>): JSONArray = JSONArray().apply {
     notes.forEach { n ->

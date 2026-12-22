@@ -280,7 +280,7 @@ object QuranWordByWordRepository {
     val req = Request.Builder()
       .url(url)
       .header("Accept", "application/json")
-      .header("User-Agent", "TahaAndroid/3.6.1")
+      .header("User-Agent", "TahaAzan/4.0.4")
       .build()
     client.newCall(req).execute().use { resp ->
       if (!resp.isSuccessful) {
@@ -424,7 +424,7 @@ object QuranWordByWordRepository {
     val req = Request.Builder()
       .url(url)
       .header("Accept", "application/json")
-      .header("User-Agent", "TahaAndroid/4.0.0")
+      .header("User-Agent", "TahaAzan/4.0.4")
       .build()
     client.newCall(req).execute().use { resp ->
       if (!resp.isSuccessful) {

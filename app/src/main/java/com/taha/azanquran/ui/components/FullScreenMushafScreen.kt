@@ -878,6 +878,19 @@ fun FullScreenMushafScreen(
           inkColor = inkColor,
           goldAccent = goldAccent,
           emeraldAccent = emeraldAccent,
+          onWordAudioError = { errorMsg ->
+            val fallbackMsg = if (language == AppLanguage.AR || language == AppLanguage.UR) {
+              "تعذّر تشغيل صوت الكلمة، تحقق من الاتصال"
+            } else {
+              "Unable to play word audio. Check your connection."
+            }
+            val displayMsg = if (language == AppLanguage.AR || language == AppLanguage.UR) {
+              fallbackMsg
+            } else {
+              errorMsg.ifBlank { fallbackMsg }
+            }
+            scope.launch { snackbarHostState.showSnackbar(displayMsg) }
+          },
           onDismiss = { wbwModeEnabled = false },
         )
       }
@@ -1424,6 +1437,7 @@ private fun MushafWordByWordPanel(
   inkColor: Color,
   goldAccent: Color,
   emeraldAccent: Color,
+  onWordAudioError: ((String) -> Unit)? = null,
   onDismiss: () -> Unit,
 ) {
   val context = LocalContext.current
@@ -1593,6 +1607,7 @@ private fun MushafWordByWordPanel(
             goldAccent = goldAccent,
             emeraldAccent = emeraldAccent,
             onSelectWord = { selectedWord = it },
+            onWordAudioError = onWordAudioError,
           )
 
           val activeWord = selectedWord

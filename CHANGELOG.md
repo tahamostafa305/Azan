@@ -1,5 +1,14 @@
 # Changelog — Taha Azan
 
+## [4.0.4] — Smart-Fajr Power-Button Guard, Alarm-Only Volume Silence, Word Pronunciation Coordination, Instant Material You & Late-Isha Iqama Continuity
+
+- **Smart-Fajr Power-Button Guard**: Prevented the hardware power button from silencing the Adhan while the Smart-Fajr challenge is locked on the lock screen, while keeping power-button silence available once the challenge is solved (`AzanPlaybackForegroundService.kt`).
+- **Alarm-Only Hardware Volume Monitoring**: Restricted `watchedVolumeStreams()` to `AudioManager.STREAM_ALARM` so adjusting media (`STREAM_MUSIC`) or ringtone (`STREAM_RING`) volume no longer stops the Adhan unexpectedly (`AzanPlaybackForegroundService.kt`).
+- **Word Pronunciation & Recitation Coordination**: Automatically paused ongoing Quran recitation when tapping a word to hear its pronunciation and surfaced a clear error message if word audio playback fails (`MushafWordByWordAudioUi.kt`, `WordPronunciationPlayer.kt`).
+- **Instant Material You Updates, Widgets & Backups**: Added reactive `dynamicColorFlow(context)` so toggling Material You dynamic colors applies immediately without restarting the app, and kept home widgets and backup/restore in sync (`Theme.kt`, `BackupRepository.kt`).
+- **Noor Al-Fajr Light Contrast & Post-Midnight / DST Iqama Fixes**: Improved light-mode contrast on the «نور الفجر» (Noor Al-Fajr) theme, preserved yesterday's late Isha Iqama countdown across midnight, and respected Summer Time (DST) when computing Iqama times (`Color.kt`, `OngoingCountdownNotificationHelper.kt`, `IqamaScheduleCalculator.kt`).
+- **Version 4.0.4 & Regression Tests**: Bumped to `versionCode 32` / `versionName "4.0.4"` on the phone app and `versionCode 100032` / `versionName "4.0.4-wear"` on Wear OS, and added regression coverage in `V404FixesRegressionTest.kt` (`app/build.gradle.kts`, `wear/build.gradle.kts`, `ExampleRobolectricTest.kt`, `V404FixesRegressionTest.kt`).
+
 ## [4.0.3] — Hardware-Button Adhan Silence on the Lock Screen, Screen-Timeout Guard & Smart-Fajr Respect
 
 - **Volume-Key Silence With the Screen Off**: Replaced the legacy `Settings.System` `volume_music` / `volume_alarm` reads with a dynamic `android.media.VOLUME_CHANGED_ACTION` receiver plus a 500 ms `AudioManager` poll over the ALARM / MUSIC / RING streams, so pressing a volume key now stops the Adhan while the phone is locked (`AzanPlaybackForegroundService.kt`).

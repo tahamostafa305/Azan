@@ -67,6 +67,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private var activePrayerDisplay: String = ""
   private var activeFormattedTime: String = ""
   private var wearAlertActive: Boolean = false
+  private var smartFajrChallengeLocked: Boolean = false
   private var screenOffReceiver: BroadcastReceiver? = null
   private var volumeKeyReceiver: BroadcastReceiver? = null
   private var volumeBaselineRunnable: Runnable? = null
@@ -283,6 +284,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   ) {
     releaseMediaOnly()
     cancelFade()
+    this.smartFajrChallengeLocked = smartFajrChallengeLocked
     QuranMediaPlaybackService.pauseAllQuranPlayback()
     handler.removeCallbacks(safetyTimeoutRunnable)
     handler.postDelayed(safetyTimeoutRunnable, MAX_AZAN_DURATION_MILLIS)
@@ -301,9 +303,8 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     } else {
       unregisterFlipSensor()
     }
-    // The smart-Fajr challenge must not be bypassed with a hardware volume key, so the volume
-    // listeners are only registered once the challenge is unlocked (the power button still stops
-    // playback, exactly as before).
+    // The smart-Fajr challenge must not be bypassed with hardware keys (volume or power button),
+    // so the silence listeners are only registered once the challenge is unlocked.
     registerAzanSilenceListeners(hardwareKeySilenceEnabled = !smartFajrChallengeLocked)
 
     if (!customUri.isNullOrBlank()) {
@@ -622,8 +623,8 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     }
   }
 
-  private fun watchedVolumeStreams(): List<Int> =
-    listOf(AudioManager.STREAM_ALARM, AudioManager.STREAM_MUSIC, AudioManager.STREAM_RING)
+  internal fun watchedVolumeStreams(): List<Int> =
+    listOf(AudioManager.STREAM_ALARM)
 
   private fun audioManager(): AudioManager? =
     getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -644,8 +645,8 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
    */
   private fun registerAzanSilenceListeners(hardwareKeySilenceEnabled: Boolean) {
     unregisterAzanSilenceListeners()
-    registerScreenOffListener()
     if (!hardwareKeySilenceEnabled) return
+    registerScreenOffListener()
     registerVolumeKeyReceiver()
     // The legacy Settings.System "volume_music" / "volume_alarm" keys are no longer updated by
     // Android (the real keys are per output device), which is why the old content-observer check
@@ -809,6 +810,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
    * flip-to-silence, snooze and the 5-minute safety timeout still stop playback.
    */
   private fun handleScreenOff() {
+    if (smartFajrChallengeLocked) return
     val timeoutMillis = screenOffTimeoutMillis()
     val referenceElapsed = screenOnAtElapsed
     if (timeoutMillis <= 0L || referenceElapsed <= 0L) return
@@ -927,6 +929,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
 
   private fun stopPlaybackAndSelf() {
     isActivePlayback = false
+    smartFajrChallengeLocked = false
     handler.removeCallbacks(safetyTimeoutRunnable)
     cancelFade()
     unregisterFlipSensor()
@@ -940,6 +943,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
 
   override fun onDestroy() {
     isActivePlayback = false
+    smartFajrChallengeLocked = false
     handler.removeCallbacks(safetyTimeoutRunnable)
     cancelFade()
     unregisterFlipSensor()

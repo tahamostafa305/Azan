@@ -26,6 +26,9 @@ import androidx.core.view.WindowCompat
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.ThemeMode
 import com.taha.azanquran.domain.model.ThemePalette
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 
 @Immutable
 data class TahaPaletteAccents(
@@ -516,9 +519,18 @@ val NoorShapes = Shapes(
 private const val DYNAMIC_THEME_PREFS = "taha_dynamic_theme"
 private const val KEY_DYNAMIC_COLOR_ENABLED = "dynamic_color_enabled"
 
+private val dynamicColorState = MutableStateFlow<Boolean?>(null)
+
 private fun dynamicThemePrefs(context: Context): SharedPreferences {
   val appCtx = context.applicationContext ?: context
   return appCtx.getSharedPreferences(DYNAMIC_THEME_PREFS, Context.MODE_PRIVATE)
+}
+
+fun dynamicColorFlow(context: Context): Flow<Boolean> {
+  if (dynamicColorState.value == null) {
+    dynamicColorState.value = isDynamicColorEnabled(context)
+  }
+  return dynamicColorState.filterNotNull()
 }
 
 fun isDynamicColorEnabled(context: Context): Boolean =
@@ -529,6 +541,7 @@ fun setDynamicColorEnabled(context: Context, enabled: Boolean) {
     .edit()
     .putBoolean(KEY_DYNAMIC_COLOR_ENABLED, enabled)
     .apply()
+  dynamicColorState.value = enabled
 }
 
 fun resolveMaterialYouColorScheme(

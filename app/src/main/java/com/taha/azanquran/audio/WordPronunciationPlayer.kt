@@ -2,7 +2,10 @@ package com.taha.azanquran.audio
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
+import android.os.Build
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
@@ -43,6 +46,10 @@ object WordPronunciationPlayer {
   private val playbackToken = AtomicLong(0L)
   private var mediaPlayer: MediaPlayer? = null
   private var fetchJob: Job? = null
+  private var appContext: Context? = null
+  private var audioFocusRequest: AudioFocusRequest? = null
+  private var hasAudioFocus: Boolean = false
+  private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { _ -> }
 
   private val _playingWordPosition = MutableStateFlow<Int?>(null)
   val playingWordPosition: StateFlow<Int?> = _playingWordPosition.asStateFlow()
@@ -78,13 +85,14 @@ object WordPronunciationPlayer {
     }
 
     val appCtx = context.applicationContext ?: context
+    appContext = appCtx
     stop()
     val token = playbackToken.incrementAndGet()
     _playingWordPosition.value = wordPosition
 
     val cacheFile = cacheFileFor(appCtx.filesDir, normalizedUrl)
     if (cacheFile.exists() && cacheFile.isFile && cacheFile.length() > 128L) {
-      playFromFile(cacheFile, token, onError)
+      playFromFile(appCtx, cacheFile, token, onError)
       return
     }
 
@@ -113,7 +121,7 @@ object WordPronunciationPlayer {
       }
       if (playbackToken.get() != token) return@launch
       if (downloaded != null && downloaded.exists() && downloaded.length() > 128L) {
-        playFromFile(downloaded, token, onError)
+        playFromFile(appCtx, downloaded, token, onError)
       } else {
         _playingWordPosition.value = null
         onError?.invoke("Unable to play word pronunciation.")
@@ -127,24 +135,69 @@ object WordPronunciationPlayer {
     fetchJob = null
     _playingWordPosition.value = null
     releasePlayerOnly()
+    abandonAudioFocus()
+  }
+
+  private fun wordAudioAttributes(): AudioAttributes =
+    AudioAttributes.Builder()
+      .setUsage(AudioAttributes.USAGE_MEDIA)
+      .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+      .build()
+
+  private fun requestAudioFocus(context: Context) {
+    runCatching {
+      val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+      if (hasAudioFocus) return
+      val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+          .setAudioAttributes(wordAudioAttributes())
+          .setOnAudioFocusChangeListener(audioFocusChangeListener)
+          .build()
+          .also { audioFocusRequest = it }
+        am.requestAudioFocus(req)
+      } else {
+        @Suppress("DEPRECATION")
+        am.requestAudioFocus(
+          audioFocusChangeListener,
+          AudioManager.STREAM_MUSIC,
+          AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
+        )
+      }
+      hasAudioFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+    }
+  }
+
+  private fun abandonAudioFocus() {
+    runCatching {
+      val ctx = appContext ?: return
+      val am = ctx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+      val req = audioFocusRequest
+      if (!hasAudioFocus && req == null) return
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        req?.let { am.abandonAudioFocusRequest(it) }
+      } else {
+        @Suppress("DEPRECATION")
+        am.abandonAudioFocus(audioFocusChangeListener)
+      }
+      audioFocusRequest = null
+      hasAudioFocus = false
+    }
   }
 
   private fun playFromFile(
+    context: Context,
     file: File,
     token: Long,
     onError: ((String) -> Unit)?,
   ) {
     if (playbackToken.get() != token) return
+    runCatching { QuranMediaPlaybackService.pauseAllQuranPlayback() }
+    requestAudioFocus(context)
     val started = runCatching {
       val player = MediaPlayer()
       mediaPlayer = player
       player.apply {
-        setAudioAttributes(
-          AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .build()
-        )
+        setAudioAttributes(wordAudioAttributes())
         runCatching {
           setDataSource(file.absolutePath)
         }.onFailure {
@@ -155,6 +208,7 @@ object WordPronunciationPlayer {
             runCatching { mp.start() }.onFailure {
               _playingWordPosition.value = null
               releasePlayerOnly()
+              abandonAudioFocus()
               onError?.invoke("Unable to play word pronunciation.")
             }
           }
@@ -163,12 +217,14 @@ object WordPronunciationPlayer {
           if (mediaPlayer === mp && playbackToken.get() == token) {
             _playingWordPosition.value = null
             releasePlayerOnly()
+            abandonAudioFocus()
           }
         }
         setOnErrorListener { mp, _, _ ->
           if (mediaPlayer === mp && playbackToken.get() == token) {
             _playingWordPosition.value = null
             releasePlayerOnly()
+            abandonAudioFocus()
             onError?.invoke("Unable to play word pronunciation.")
           }
           true
@@ -179,6 +235,7 @@ object WordPronunciationPlayer {
     }.getOrElse {
       _playingWordPosition.value = null
       releasePlayerOnly()
+      abandonAudioFocus()
       false
     }
 

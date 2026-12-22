@@ -319,6 +319,7 @@ class PrayerDashboardViewModel(
       schedule = snapshot.schedule,
       prefs = snapshot.settings.iqamaPreferences,
       timeZone = tz,
+      isSummerTimeActive = snapshot.settings.isSummerTimeActive,
     )
   }.flowOn(Dispatchers.Default)
 
@@ -434,12 +435,14 @@ class PrayerDashboardViewModel(
     viewModelScope.launch {
       settingsRepository.updateIqamaPreferences(prefs)
       val curSchedule = uiState.value.schedule
-      val tz = TimeZone.getTimeZone(latestSettings().activeCity.timeZoneId)
+      val currentSettings = latestSettings()
+      val tz = TimeZone.getTimeZone(currentSettings.activeCity.timeZoneId)
       IqamaReminderWorker.scheduleOrCancel(
         context = appContext,
         schedule = curSchedule,
         prefs = prefs,
         timeZone = tz,
+        isSummerTimeActive = currentSettings.isSummerTimeActive,
       )
     }
   }

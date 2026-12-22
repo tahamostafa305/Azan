@@ -587,12 +587,35 @@ fun TahaSoundwaveOnPill(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val isNurAlFajrLight = LocalActiveThemePalette.current == ThemePalette.NUR_ALFAJR &&
+    MaterialTheme.colorScheme.background.luminance() > 0.5f
+  val containerColor = if (isNurAlFajrLight) {
+    if (enabled) Color(0x33F2C879) else Color(0x1416283D)
+  } else {
+    if (enabled) Color(0x38F59E0B) else Color.White.copy(alpha = 0.08f)
+  }
+  val borderColor = if (isNurAlFajrLight) {
+    if (enabled) Color(0x88B4893C) else Color(0x4416283D)
+  } else {
+    if (enabled) Color(0xCCFCD34D) else Color.White.copy(alpha = 0.22f)
+  }
+  val iconTint = if (isNurAlFajrLight) {
+    Color(0xFF16283D)
+  } else {
+    if (enabled) Color(0xFFFCD34D) else Color(0xFFA8A29E)
+  }
+  val labelColor = if (isNurAlFajrLight) {
+    Color(0xFF16283D)
+  } else {
+    if (enabled) Color(0xFFFAF7F2) else Color(0xFFA8A29E)
+  }
+
   Surface(
     shape = RoundedCornerShape(50),
-    color = if (enabled) Color(0x38F59E0B) else Color.White.copy(alpha = 0.08f),
+    color = containerColor,
     border = BorderStroke(
       width = 1.dp,
-      color = if (enabled) Color(0xCCFCD34D) else Color.White.copy(alpha = 0.22f),
+      color = borderColor,
     ),
     modifier = modifier
       .clip(RoundedCornerShape(50))
@@ -606,13 +629,13 @@ fun TahaSoundwaveOnPill(
       Icon(
         imageVector = if (enabled) Icons.Default.GraphicEq else Icons.Default.NotificationsOff,
         contentDescription = label,
-        tint = if (enabled) Color(0xFFFCD34D) else Color(0xFFA8A29E),
+        tint = iconTint,
         modifier = Modifier.size(16.dp),
       )
       Text(
         text = label,
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-        color = if (enabled) Color(0xFFFAF7F2) else Color(0xFFA8A29E),
+        color = labelColor,
       )
     }
   }

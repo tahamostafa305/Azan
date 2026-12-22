@@ -16,6 +16,7 @@ import com.taha.azanquran.R
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.DailyPrayerSchedule
+import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.PrayerTimeEntry
 import com.taha.azanquran.domain.prayer.IqamaMode
 import com.taha.azanquran.domain.prayer.IqamaPreferences
@@ -83,6 +84,7 @@ object OngoingCountdownNotificationHelper {
       ?: settings.iqamaPreferences
 
     if (effectivePrefs.hasAnyEnabled()) {
+      val timeZone = resolveTimeZone(settings.activeCity.timeZoneId)
       val lastPassedFard = todaySchedule.entries
         .lastOrNull { it.prayer.isFard && it.epochMillis <= nowMillis }
       if (lastPassedFard != null) {
@@ -91,7 +93,7 @@ object OngoingCountdownNotificationHelper {
           val iqamaMillis = IqamaScheduleCalculator.computeIqamaTimeMillis(
             entry = lastPassedFard,
             config = config,
-            timeZone = resolveTimeZone(settings.activeCity.timeZoneId),
+            timeZone = timeZone,
             isSummerTimeActive = settings.isSummerTimeActive,
           )
           if (iqamaMillis != null && nowMillis in lastPassedFard.epochMillis until iqamaMillis) {
@@ -101,6 +103,32 @@ object OngoingCountdownNotificationHelper {
               phase = CountdownPhase.IQAMA,
               targetMillis = iqamaMillis,
             )
+          }
+        }
+      } else {
+        val ishaConfig = effectivePrefs.configFor(PrayerName.ISHA)
+        if (ishaConfig.mode != IqamaMode.OFF) {
+          val yesterdaySchedule = PrayerTimesCalculator.calculateDailySchedule(
+            settings = settings,
+            targetDate = Date(nowMillis - 24L * 60L * 60_000L),
+          )
+          val yesterdayIsha = yesterdaySchedule.entries
+            .firstOrNull { it.prayer == PrayerName.ISHA }
+          if (yesterdayIsha != null) {
+            val yesterdayIshaIqamaMillis = IqamaScheduleCalculator.computeIqamaTimeMillis(
+              entry = yesterdayIsha,
+              config = ishaConfig,
+              timeZone = timeZone,
+              isSummerTimeActive = settings.isSummerTimeActive,
+            )
+            if (yesterdayIshaIqamaMillis != null && nowMillis in yesterdayIsha.epochMillis until yesterdayIshaIqamaMillis) {
+              return ActiveCountdownTarget(
+                todaySchedule = todaySchedule,
+                prayerEntry = yesterdayIsha,
+                phase = CountdownPhase.IQAMA,
+                targetMillis = yesterdayIshaIqamaMillis,
+              )
+            }
           }
         }
       }

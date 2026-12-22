@@ -135,6 +135,8 @@ import com.taha.azanquran.ui.screens.SettingsScreen
 import com.taha.azanquran.ui.screens.WorshipProfileScreen
 import com.taha.azanquran.ui.theme.LocalTahaPaletteColors
 import com.taha.azanquran.ui.theme.NoorAzanTheme
+import com.taha.azanquran.ui.theme.dynamicColorFlow
+import com.taha.azanquran.ui.theme.isDynamicColorEnabled
 import com.taha.azanquran.ui.viewmodel.PrayerDashboardViewModel
 import com.taha.azanquran.ui.viewmodel.QuranViewModel
 import com.taha.azanquran.ui.viewmodel.UiState
@@ -540,9 +542,14 @@ fun AzanAppRoot(
   val layoutDirection = if (appSettings.language.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
   var showLanguageDialog by remember { mutableStateOf(false) }
 
+  val dynamicColorEnabled by remember(rootContext) {
+    dynamicColorFlow(rootContext)
+  }.collectAsStateWithLifecycle(initialValue = isDynamicColorEnabled(rootContext))
+
   NoorAzanTheme(
     themeMode = appSettings.themeMode,
     themePalette = appSettings.themePalette,
+    dynamicColor = dynamicColorEnabled,
   ) {
     CompositionLocalProvider(
       LocalAppStrings provides strings,

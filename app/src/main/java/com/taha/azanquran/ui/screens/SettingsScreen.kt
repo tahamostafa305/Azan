@@ -552,10 +552,8 @@ fun SettingsScreen(
               onCheckedChange = { enabled ->
                 dynamicColorEnabled = enabled
                 setDynamicColorEnabled(context, enabled)
-                if (enabled) {
-                  runCatching { BigNextPrayerWidget4x2Provider.updateAllWidgets(context) }
-                  runCatching { BigNextPrayerWidget4x4Provider.updateAllWidgets(context) }
-                }
+                runCatching { BigNextPrayerWidget4x2Provider.updateAllWidgets(context) }
+                runCatching { BigNextPrayerWidget4x4Provider.updateAllWidgets(context) }
                 onNotifyStatus(
                   if (isAr) {
                     if (enabled) {

@@ -493,6 +493,7 @@ internal fun HeroCountdownCard(
               prefs = uiState.settings.iqamaPreferences,
               nowMillis = iqamaNowMillis,
               timeZone = iqamaTimeZone,
+              isSummerTimeActive = uiState.settings.isSummerTimeActive,
             )
             if (upcomingIqama != null) {
               val iqamaPrayerLabel = strings.prayerLabel(upcomingIqama.prayerName)
@@ -589,7 +590,7 @@ internal fun HeroCountdownCard(
                 imageVector = Icons.Default.CalendarMonth,
                 contentDescription = strings.hijriCalendarTitle,
                 tint = if (isNurAlFajr) {
-                  if (isLightTheme) Color(0xFF8A6524) else Color(0xFFF2C879)
+                  if (isLightTheme) Color(0xFF16283D) else Color(0xFFF2C879)
                 } else {
                   Color(0xFFFCD34D)
                 },
@@ -600,7 +601,7 @@ internal fun HeroCountdownCard(
                 text = schedule?.hijriDate.orEmpty(),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (isNurAlFajr) {
-                  if (isLightTheme) Color(0xFF8A6524) else Color(0xFFF2C879)
+                  if (isLightTheme) Color(0xFF16283D) else Color(0xFFF2C879)
                 } else {
                   Color(0xFFFAF7F2)
                 },
@@ -614,7 +615,7 @@ internal fun HeroCountdownCard(
               } ?: "--:--",
               style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
               color = if (isNurAlFajr) {
-                if (isLightTheme) Color(0xFF8A6524) else Color(0xFFF2C879)
+                if (isLightTheme) Color(0xFF16283D) else Color(0xFFF2C879)
               } else {
                 Color(0xFFFCD34D)
               },
