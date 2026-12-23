@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.database.ContentObserver
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -31,6 +32,7 @@ import androidx.core.net.toUri
 import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
 import com.taha.azanquran.audio.QuranMediaPlaybackService
+import com.taha.azanquran.audio.WordPronunciationPlayer
 import com.taha.azanquran.diagnostics.AppCrashReporter
 import com.taha.azanquran.domain.model.AdhanSound
 import com.taha.azanquran.domain.model.AppLanguage
@@ -56,7 +58,9 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private var wakeLock: PowerManager.WakeLock? = null
   private var audioFocusRequest: AudioFocusRequest? = null
   private var hasAudioFocus: Boolean = false
-  private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { _ -> }
+  internal val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+    handleAudioFocusChange(focusChange)
+  }
   private var sensorManager: SensorManager? = null
   private var flipListenerRegistered: Boolean = false
   private var sawNonFaceDown: Boolean = false
@@ -70,11 +74,13 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private var smartFajrChallengeLocked: Boolean = false
   private var screenOffReceiver: BroadcastReceiver? = null
   private var volumeKeyReceiver: BroadcastReceiver? = null
+  private var volumeContentObserver: ContentObserver? = null
   private var volumeBaselineRunnable: Runnable? = null
   private var volumePollRunnable: Runnable? = null
   private var volumeBaseline: Map<Int, Int> = emptyMap()
   private var ringerModeAtBaseline: Int = -1
   private var screenOnAtElapsed: Long = 0L
+  private var wasScreenOffAtStart: Boolean = false
 
   private val safetyTimeoutRunnable = Runnable {
     stopPlaybackAndSelf()
@@ -285,7 +291,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     releaseMediaOnly()
     cancelFade()
     this.smartFajrChallengeLocked = smartFajrChallengeLocked
-    QuranMediaPlaybackService.pauseAllQuranPlayback()
+    stopInternalAppAudio()
     handler.removeCallbacks(safetyTimeoutRunnable)
     handler.postDelayed(safetyTimeoutRunnable, MAX_AZAN_DURATION_MILLIS)
 
@@ -438,10 +444,21 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     fadeOutRunnable = null
   }
 
-  private fun alarmAudioAttributes(): AudioAttributes =
+  internal fun stopInternalAppAudio() {
+    runCatching { QuranMediaPlaybackService.pauseAllQuranPlayback() }
+    runCatching { WordPronunciationPlayer.stop() }
+  }
+
+  internal fun handleAudioFocusChange(focusChange: Int) {
+    if (shouldStopForAudioFocusChange(focusChange)) {
+      stopPlaybackAndSelf()
+    }
+  }
+
+  internal fun alarmAudioAttributes(): AudioAttributes =
     AudioAttributes.Builder()
       .setUsage(AudioAttributes.USAGE_ALARM)
-      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+      .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
       .build()
 
   private fun buildAzanNotification(
@@ -648,12 +665,10 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     if (!hardwareKeySilenceEnabled) return
     registerScreenOffListener()
     registerVolumeKeyReceiver()
-    // The legacy Settings.System "volume_music" / "volume_alarm" keys are no longer updated by
-    // Android (the real keys are per output device), which is why the old content-observer check
-    // never fired while the screen was off. AudioManager.getStreamVolume is the reliable source,
-    // so the baseline is captured once the fade-in has settled and a light poll backs up the
-    // broadcast for devices and OEM skins that do not deliver VOLUME_CHANGED_ACTION to a
-    // background service.
+    registerVolumeContentObserver()
+    // AudioManager.getStreamVolume is the reliable source for STREAM_ALARM changes (including
+    // while locked), backed by VOLUME_CHANGED_ACTION, a Settings.System ContentObserver checking
+    // AudioManager.getStreamVolume, and a light poll for OEM skins that drop broadcasts.
     val baselineRunnable = Runnable {
       volumeBaselineRunnable = null
       if (!isActivePlayback) return@Runnable
@@ -671,10 +686,32 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     volumeBaseline = emptyMap()
     ringerModeAtBaseline = -1
     screenOnAtElapsed = 0L
+    wasScreenOffAtStart = false
+    volumeContentObserver?.let { obs -> runCatching { contentResolver.unregisterContentObserver(obs) } }
+    volumeContentObserver = null
     screenOffReceiver?.let { receiver -> runCatching { unregisterReceiver(receiver) } }
     screenOffReceiver = null
     volumeKeyReceiver?.let { receiver -> runCatching { unregisterReceiver(receiver) } }
     volumeKeyReceiver = null
+  }
+
+  private fun registerVolumeContentObserver() {
+    val observer = object : ContentObserver(handler) {
+      override fun onChange(selfChange: Boolean) {
+        if (!isActivePlayback || smartFajrChallengeLocked) return
+        if (volumeChangedFromBaseline()) {
+          stopPlaybackAndSelf()
+        }
+      }
+    }
+    runCatching {
+      contentResolver.registerContentObserver(
+        Settings.System.CONTENT_URI,
+        true,
+        observer,
+      )
+      volumeContentObserver = observer
+    }
   }
 
   /**
@@ -769,7 +806,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     val receiver = object : BroadcastReceiver() {
       override fun onReceive(context: Context?, intent: Intent?) {
         when (intent?.action) {
-          Intent.ACTION_SCREEN_ON -> screenOnAtElapsed = SystemClock.elapsedRealtime()
+          Intent.ACTION_SCREEN_ON -> handleScreenOn()
           Intent.ACTION_USER_PRESENT -> screenOnAtElapsed = SystemClock.elapsedRealtime()
           Intent.ACTION_SCREEN_OFF -> handleScreenOff()
         }
@@ -788,9 +825,23 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
       )
       screenOffReceiver = receiver
     }
+    val interactive = isScreenInteractive()
+    wasScreenOffAtStart = !interactive
     // The Azan can also start while the screen is already on, so the reference point is set here
     // too; otherwise every power press would look like a timeout.
-    screenOnAtElapsed = if (isScreenInteractive()) SystemClock.elapsedRealtime() else 0L
+    screenOnAtElapsed = if (interactive) SystemClock.elapsedRealtime() else 0L
+  }
+
+  private fun handleScreenOn() {
+    if (shouldStopForScreenOn(
+        smartFajrChallengeLocked = smartFajrChallengeLocked,
+        wasScreenOffAtStart = wasScreenOffAtStart,
+      )
+    ) {
+      stopPlaybackAndSelf()
+      return
+    }
+    screenOnAtElapsed = SystemClock.elapsedRealtime()
   }
 
   private fun isScreenInteractive(): Boolean =
@@ -957,6 +1008,14 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   companion object {
     internal fun azanShouldStopForVolumeChange(before: Int, now: Int): Boolean =
       before >= 0 && now >= 0 && now != before
+
+    internal fun shouldStopForAudioFocusChange(focusChange: Int): Boolean =
+      focusChange == AudioManager.AUDIOFOCUS_LOSS
+
+    internal fun shouldStopForScreenOn(
+      smartFajrChallengeLocked: Boolean,
+      wasScreenOffAtStart: Boolean,
+    ): Boolean = !smartFajrChallengeLocked && wasScreenOffAtStart
 
     @Volatile
     var isActivePlayback: Boolean = false

@@ -1,5 +1,12 @@
 # Changelog — Taha Azan
 
+## [4.0.5] — Azan Audio Focus Priority, Internal Audio Silence & Locked-Screen Hardware Stop
+
+- **Audio Focus Priority & Loss Handling**: Switched Azan `AudioAttributes` to `USAGE_ALARM` + `CONTENT_TYPE_SPEECH` with `AUDIOFOCUS_GAIN_TRANSIENT`, kept playback running if audio focus is denied, stopped Azan immediately on `AUDIOFOCUS_LOSS`, and released focus via `abandonAudioFocus` on stop/destroy (`AzanPlaybackForegroundService.kt`).
+- **Stop All Internal App Audio**: Explicitly stopped `WordPronunciationPlayer` alongside `QuranAudioPlayer` and `QuranRadioPlayer` before starting Azan playback (`AzanPlaybackForegroundService.kt`).
+- **Locked-Screen Hardware Stop**: Added a `Settings.System` `ContentObserver` backed by `AudioManager.getStreamVolume(STREAM_ALARM)` alongside `VOLUME_CHANGED_ACTION`/polling, and treated `ACTION_SCREEN_ON` (when the screen was off at Azan start) as a power-button silence gesture while respecting `smartFajrChallengeLocked` (`AzanPlaybackForegroundService.kt`).
+- **Version 4.0.5 & Unit Tests**: Bumped to `versionCode 33` / `versionName "4.0.5"` (Wear `100033` / `"4.0.5-wear"`) and added `V405AudioFocusAndHardwareStopTest.kt` (`app/build.gradle.kts`, `wear/build.gradle.kts`, `ExampleRobolectricTest.kt`).
+
 ## [4.0.4] — Smart-Fajr Power-Button Guard, Alarm-Only Volume Silence, Word Pronunciation Coordination, Instant Material You & Late-Isha Iqama Continuity
 
 - **Smart-Fajr Power-Button Guard**: Prevented the hardware power button from silencing the Adhan while the Smart-Fajr challenge is locked on the lock screen, while keeping power-button silence available once the challenge is solved (`AzanPlaybackForegroundService.kt`).
