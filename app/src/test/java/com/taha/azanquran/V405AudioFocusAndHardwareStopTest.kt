@@ -25,7 +25,42 @@ class V405AudioFocusAndHardwareStopTest {
   }
 
   @Test
-  fun shouldStopForAudioFocusChange_stopsOnlyOnPermanentLoss() {
+  fun actionForAudioFocusChange_pausesOnTransient_resumesOnGain_stopsOnPermanentLoss() {
+    assertEquals(
+      AzanPlaybackForegroundService.AudioFocusAction.PAUSE,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(
+        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+        pausedForTransientLoss = false,
+      ),
+    )
+    assertEquals(
+      AzanPlaybackForegroundService.AudioFocusAction.RESUME,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(
+        AudioManager.AUDIOFOCUS_GAIN,
+        pausedForTransientLoss = true,
+      ),
+    )
+    assertEquals(
+      AzanPlaybackForegroundService.AudioFocusAction.NONE,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(
+        AudioManager.AUDIOFOCUS_GAIN,
+        pausedForTransientLoss = false,
+      ),
+    )
+    assertEquals(
+      AzanPlaybackForegroundService.AudioFocusAction.STOP,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(
+        AudioManager.AUDIOFOCUS_LOSS,
+        pausedForTransientLoss = false,
+      ),
+    )
+    assertEquals(
+      AzanPlaybackForegroundService.AudioFocusAction.NONE,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(
+        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
+        pausedForTransientLoss = false,
+      ),
+    )
     assertTrue(AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS))
     assertFalse(AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT))
     assertFalse(AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK))

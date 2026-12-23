@@ -1,5 +1,10 @@
 # Changelog — Taha Azan
 
+## [4.0.6] — Transient Audio Focus Pause & Resume for Incoming Calls
+
+- **Pause & Resume on Calls**: Paused Azan playback and saved its position on `AUDIOFOCUS_LOSS_TRANSIENT` (incoming calls or navigation prompts), resumed from the same position on subsequent `AUDIOFOCUS_GAIN`, and continued stopping + abandoning focus on permanent `AUDIOFOCUS_LOSS` (`AzanPlaybackForegroundService.kt`).
+- **Tests & Release Notes**: Updated `V405AudioFocusAndHardwareStopTest.kt` to cover transient pause, resume on gain, and permanent stop; corrected `RELEASE_NOTES.md`; bumped to `versionCode 34` / `versionName "4.0.6"` (Wear `100034` / `"4.0.6-wear"`).
+
 ## [4.0.5] — Azan Audio Focus Priority, Internal Audio Silence & Locked-Screen Hardware Stop
 
 - **Audio Focus Priority & Loss Handling**: Switched Azan `AudioAttributes` to `USAGE_ALARM` + `CONTENT_TYPE_SPEECH` with `AUDIOFOCUS_GAIN_TRANSIENT`, kept playback running if audio focus is denied, stopped Azan immediately on `AUDIOFOCUS_LOSS`, and released focus via `abandonAudioFocus` on stop/destroy (`AzanPlaybackForegroundService.kt`).

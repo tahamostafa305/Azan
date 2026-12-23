@@ -58,6 +58,8 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private var wakeLock: PowerManager.WakeLock? = null
   private var audioFocusRequest: AudioFocusRequest? = null
   private var hasAudioFocus: Boolean = false
+  private var pausedForTransientFocusLoss: Boolean = false
+  private var pausedPositionMs: Int = 0
   internal val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
     handleAudioFocusChange(focusChange)
   }
@@ -290,6 +292,8 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   ) {
     releaseMediaOnly()
     cancelFade()
+    pausedForTransientFocusLoss = false
+    pausedPositionMs = 0
     this.smartFajrChallengeLocked = smartFajrChallengeLocked
     stopInternalAppAudio()
     handler.removeCallbacks(safetyTimeoutRunnable)
@@ -450,8 +454,28 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   }
 
   internal fun handleAudioFocusChange(focusChange: Int) {
-    if (shouldStopForAudioFocusChange(focusChange)) {
-      stopPlaybackAndSelf()
+    when (actionForAudioFocusChange(focusChange, pausedForTransientFocusLoss)) {
+      AudioFocusAction.STOP -> stopPlaybackAndSelf()
+      AudioFocusAction.PAUSE -> {
+        val player = mediaPlayer ?: return
+        val wasPlaying = runCatching { player.isPlaying }.getOrDefault(false)
+        if (!wasPlaying && pausedForTransientFocusLoss) return
+        pausedPositionMs = runCatching { player.currentPosition }.getOrDefault(0).coerceAtLeast(0)
+        cancelFade()
+        runCatching { if (wasPlaying) player.pause() }
+        pausedForTransientFocusLoss = true
+      }
+      AudioFocusAction.RESUME -> {
+        pausedForTransientFocusLoss = false
+        val player = mediaPlayer ?: return
+        val resumeAt = pausedPositionMs
+        pausedPositionMs = 0
+        runCatching {
+          if (resumeAt > 0) player.seekTo(resumeAt)
+          if (!player.isPlaying) player.start()
+        }
+      }
+      AudioFocusAction.NONE -> Unit
     }
   }
 
@@ -981,6 +1005,8 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private fun stopPlaybackAndSelf() {
     isActivePlayback = false
     smartFajrChallengeLocked = false
+    pausedForTransientFocusLoss = false
+    pausedPositionMs = 0
     handler.removeCallbacks(safetyTimeoutRunnable)
     cancelFade()
     unregisterFlipSensor()
@@ -995,6 +1021,8 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   override fun onDestroy() {
     isActivePlayback = false
     smartFajrChallengeLocked = false
+    pausedForTransientFocusLoss = false
+    pausedPositionMs = 0
     handler.removeCallbacks(safetyTimeoutRunnable)
     cancelFade()
     unregisterFlipSensor()
@@ -1005,12 +1033,24 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     super.onDestroy()
   }
 
+  internal enum class AudioFocusAction { STOP, PAUSE, RESUME, NONE }
+
   companion object {
     internal fun azanShouldStopForVolumeChange(before: Int, now: Int): Boolean =
       before >= 0 && now >= 0 && now != before
 
+    internal fun actionForAudioFocusChange(
+      focusChange: Int,
+      pausedForTransientLoss: Boolean,
+    ): AudioFocusAction = when (focusChange) {
+      AudioManager.AUDIOFOCUS_LOSS -> AudioFocusAction.STOP
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> AudioFocusAction.PAUSE
+      AudioManager.AUDIOFOCUS_GAIN -> if (pausedForTransientLoss) AudioFocusAction.RESUME else AudioFocusAction.NONE
+      else -> AudioFocusAction.NONE
+    }
+
     internal fun shouldStopForAudioFocusChange(focusChange: Int): Boolean =
-      focusChange == AudioManager.AUDIOFOCUS_LOSS
+      actionForAudioFocusChange(focusChange, pausedForTransientLoss = false) == AudioFocusAction.STOP
 
     internal fun shouldStopForScreenOn(
       smartFajrChallengeLocked: Boolean,
