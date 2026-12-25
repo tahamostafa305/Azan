@@ -85,10 +85,24 @@ jobs:
         run: |
           if [ -f config/detekt/baseline.xml ]; then
             echo "baseline_exists=true" >> "$GITHUB_OUTPUT"
-            ./gradlew :app:detekt --no-daemon
+            for attempt in 1 2 3; do
+              set +e
+              ./gradlew :app:detekt --no-daemon --no-configuration-cache 2>&1 | tee /tmp/detekt.log
+              rc=${PIPESTATUS[0]}
+              set -e
+              if [ "$rc" -eq 0 ]; then
+                exit 0
+              fi
+              if grep -q "Could not find io.gitlab.arturbosch.detekt" /tmp/detekt.log && [ "$attempt" -lt 3 ]; then
+                echo "Transient Maven resolution failure for detekt-cli (attempt $attempt/3); retrying in 20s..."
+                sleep 20
+                continue
+              fi
+              exit "$rc"
+            done
           else
             echo "baseline_exists=false" >> "$GITHUB_OUTPUT"
-            ./gradlew :app:detektBaseline --no-daemon
+            ./gradlew :app:detektBaseline --no-daemon --no-configuration-cache
             echo "Generated config/detekt/baseline.xml — download artifact and commit to enforce zero new issues."
           fi
 
