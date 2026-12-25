@@ -682,7 +682,7 @@ fun paletteAccentsFor(palette: ThemePalette): TahaPaletteAccents = when (palette
 }
 
 fun dynamicSkyAccents(prayer: PrayerName?, isDark: Boolean): TahaPaletteAccents {
-  val (heroTop, heroMid, heroBottom, accent) = when (prayer) {
+  val skyStops = when (prayer) {
     PrayerName.FAJR, null -> if (isDark) {
       listOf(Color(0xFF171430), Color(0xFF322854), Color(0xFF6D4464), Color(0xFFF4B6C2))
     } else {
@@ -714,6 +714,10 @@ fun dynamicSkyAccents(prayer: PrayerName?, isDark: Boolean): TahaPaletteAccents 
       listOf(Color(0xFF111938), Color(0xFF1E2D61), Color(0xFF2F448A), Color(0xFF818CF8))
     }
   }
+  val heroTop = skyStops[0]
+  val heroMid = skyStops[1]
+  val heroBottom = skyStops[2]
+  val accent = skyStops[3]
   val rowBg = if (isDark) Color(0xFF101B2E) else Color(0xFFEAF0FA)
   val rowActiveBg = if (isDark) Color(0xFF1A2D4A) else Color(0xFFD8E4F7)
   val navBg = if (isDark) Color(0xFF0B1424) else Color(0xFFF4F7FC)

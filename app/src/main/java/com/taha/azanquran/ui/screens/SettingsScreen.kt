@@ -97,9 +97,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -435,7 +437,6 @@ fun SettingsScreen(
                       palette = palette,
                       isSelected = settings.themePalette == palette,
                       isDarkPreview = isDarkPreview,
-                      isAr = isAr,
                       onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onThemePaletteChange(palette)
@@ -1499,10 +1500,10 @@ private fun ThemePalettePreviewCard(
   palette: ThemePalette,
   isSelected: Boolean,
   isDarkPreview: Boolean,
-  isAr: Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val isAr = LocalLayoutDirection.current == LayoutDirection.Rtl
   val previewScheme = remember(palette, isDarkPreview) { colorSchemeFor(palette, isDarkPreview) }
   val accents = remember(palette) { paletteAccentsFor(palette) }
   val activeOutlineColor by animateColorAsState(
