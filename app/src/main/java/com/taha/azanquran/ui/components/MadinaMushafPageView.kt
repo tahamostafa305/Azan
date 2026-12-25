@@ -171,6 +171,8 @@ internal fun MadinaMushafPageView(
   highlightedSearchAyah: Pair<Int, Int>? = null,
   onSelectAyah: ((QuranSurahMeta, QuranAyah) -> Unit)? = null,
   onTurnPage: ((Int) -> Unit)? = null,
+  hifzOverlayState: MushafHifzOverlayState = MushafHifzOverlayState(),
+  onToggleHifzAyah: ((surah: Int, ayah: Int) -> Unit)? = null,
 ) {
   val context = LocalContext.current
   val strings = LocalAppStrings.current
@@ -367,14 +369,7 @@ internal fun MadinaMushafPageView(
               },
             contentAlignment = Alignment.Center,
           ) {
-            MadinaMushafBitmapWithHighlights(
-              bitmap = state.bitmap,
-              pageBounds = pageBounds,
-              frameColors = frameColors,
-              activeRecitedAyah = activeRecitedAyah,
-              isRecitationPlaying = isRecitationActivelyPlaying,
-              highlightedSearchAyah = highlightedSearchAyah,
-              contentDescription = "${pageData.primarySurah.arabicName} — ${strings.mushafPageLabel} $pageNumber",
+            Box(
               modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
@@ -383,7 +378,29 @@ internal fun MadinaMushafPageView(
                   translationX = panOffset.x
                   translationY = panOffset.y
                 },
-            )
+            ) {
+              MadinaMushafBitmapWithHighlights(
+                bitmap = state.bitmap,
+                pageBounds = pageBounds,
+                frameColors = frameColors,
+                activeRecitedAyah = activeRecitedAyah,
+                isRecitationPlaying = isRecitationActivelyPlaying,
+                highlightedSearchAyah = highlightedSearchAyah,
+                contentDescription = "${pageData.primarySurah.arabicName} — ${strings.mushafPageLabel} $pageNumber",
+                modifier = Modifier.fillMaxSize(),
+              )
+              if (hifzOverlayState.enabled) {
+                MushafHifzPageOverlayLayer(
+                  pageBounds = pageBounds,
+                  bitmapWidth = state.bitmap.width,
+                  bitmapHeight = state.bitmap.height,
+                  hifzOverlayState = hifzOverlayState,
+                  readingTheme = readingTheme,
+                  onToggleAyah = onToggleHifzAyah,
+                  modifier = Modifier.fillMaxSize(),
+                )
+              }
+            }
           }
 
           // Authentic centered Arabic-Indic Page Number Footer BELOW the ornate border
@@ -671,14 +688,14 @@ internal fun MadinaMushafBitmapWithHighlights(
   }
 }
 
-private data class FittedImageRect(
+internal data class FittedImageRect(
   val left: Float,
   val top: Float,
   val width: Float,
   val height: Float,
 )
 
-private fun computeFitRect(
+internal fun computeFitRect(
   canvasWidth: Float,
   canvasHeight: Float,
   bitmapWidth: Float,

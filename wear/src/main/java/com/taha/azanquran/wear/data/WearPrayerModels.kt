@@ -11,6 +11,8 @@ object WearSyncProtocol {
   const val PATH_AZAN_ALERT = "/taha/azan_alert"
   const val PATH_SILENCE_AZAN = "/taha/silence_azan"
   const val PATH_REQUEST_SYNC = "/taha/request_sync"
+  const val PATH_MARK_PRAYER_DONE = "/taha/mark_prayer_done"
+  const val PATH_TASBEEH_SYNC = "/taha/tasbeeh_sync"
   const val CAPABILITY_WATCH_APP = "taha_wear_app"
   const val CAPABILITY_PHONE_APP = "taha_phone_app"
 
@@ -25,6 +27,12 @@ object WearSyncProtocol {
   const val KEY_SCHEDULE_JSON = "schedule_json"
   const val KEY_UPDATED_AT = "updated_at_millis"
   const val KEY_AZAN_ACTIVE = "azan_active"
+
+  fun buildMarkPrayerDonePayload(prayerKey: String, dateKey: String): ByteArray =
+    "${prayerKey.trim()}|${dateKey.trim()}".toByteArray(Charsets.UTF_8)
+
+  fun buildTasbeehSyncPayload(delta: Int): ByteArray =
+    delta.toString().toByteArray(Charsets.UTF_8)
 }
 
 data class WearPrayerEntry(

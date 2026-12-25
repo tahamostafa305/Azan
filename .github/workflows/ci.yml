@@ -80,6 +80,25 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest :app:lintDebug :wear:lintDebug --stacktrace
 
+      - name: Run Detekt static analysis
+        id: detekt
+        run: |
+          if [ -f config/detekt/baseline.xml ]; then
+            echo "baseline_exists=true" >> "$GITHUB_OUTPUT"
+            ./gradlew :app:detekt --no-daemon
+          else
+            echo "baseline_exists=false" >> "$GITHUB_OUTPUT"
+            ./gradlew :app:detektBaseline --no-daemon
+            echo "Generated config/detekt/baseline.xml — download artifact and commit to enforce zero new issues."
+          fi
+
+      - name: Upload generated Detekt baseline
+        if: steps.detekt.outputs.baseline_exists == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: detekt-baseline
+          path: config/detekt/baseline.xml
+
       - name: Verify R8 release build & packaging (:app & :wear)
         env:
           KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH }}
@@ -103,6 +122,7 @@ jobs:
           path: |
             app/build/reports/tests/
             app/build/reports/lint-results-debug.html
+            app/build/reports/detekt/
             wear/build/reports/tests/
 
   firestore-rules-tests:

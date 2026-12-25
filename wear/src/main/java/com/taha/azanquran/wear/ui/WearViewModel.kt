@@ -3,15 +3,25 @@ package com.taha.azanquran.wear.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
+import com.google.android.gms.wearable.CapabilityClient
+import com.google.android.gms.wearable.Node
+import com.google.android.gms.wearable.Wearable
 import com.taha.azanquran.wear.data.WearDataSyncListenerService
 import com.taha.azanquran.wear.data.WearPrayerSnapshot
 import com.taha.azanquran.wear.data.WearPrayerStore
+import com.taha.azanquran.wear.data.WearSyncProtocol
 import com.taha.azanquran.wear.tile.NextPrayerTileService
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 
 data class WearTasbeehPhrase(
   val arabic: String,
@@ -83,6 +93,57 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  fun sendMarkPrayerDone(prayerKey: String, dateKey: String) {
+    val cleanPrayer = prayerKey.trim()
+    val cleanDate = dateKey.trim()
+    if (cleanPrayer.isEmpty() || cleanDate.isEmpty()) return
+    val payload = WearSyncProtocol.buildMarkPrayerDonePayload(cleanPrayer, cleanDate)
+    sendMessageToPhoneAsync(WearSyncProtocol.PATH_MARK_PRAYER_DONE, payload)
+  }
+
+  fun syncTasbeehDelta(delta: Int) {
+    if (delta !in 1..MAX_TASBEEH_DELTA) return
+    val payload = WearSyncProtocol.buildTasbeehSyncPayload(delta)
+    sendMessageToPhoneAsync(WearSyncProtocol.PATH_TASBEEH_SYNC, payload)
+  }
+
+  private fun sendMessageToPhoneAsync(path: String, payload: ByteArray) {
+    viewModelScope.launch {
+      withContext(Dispatchers.IO) {
+        val hasGms = runCatching {
+          GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(appContext) ==
+            ConnectionResult.SUCCESS
+        }.onFailure { if (it is CancellationException) throw it }.getOrDefault(false)
+        if (!hasGms) return@withContext
+
+        val nodesById = LinkedHashMap<String, Node>()
+        runCatching {
+          for (node in Wearable.getNodeClient(appContext).connectedNodes.await()) {
+            nodesById[node.id] = node
+          }
+        }.onFailure { if (it is CancellationException) throw it }
+
+        runCatching {
+          val capInfo = Wearable.getCapabilityClient(appContext)
+            .getCapability(WearSyncProtocol.CAPABILITY_PHONE_APP, CapabilityClient.FILTER_REACHABLE)
+            .await()
+          for (node in capInfo.nodes) {
+            nodesById[node.id] = node
+          }
+        }.onFailure { if (it is CancellationException) throw it }
+
+        if (nodesById.isEmpty()) return@withContext
+
+        val msgClient = Wearable.getMessageClient(appContext)
+        for (node in nodesById.values) {
+          runCatching {
+            msgClient.sendMessage(node.id, path, payload).await()
+          }.onFailure { if (it is CancellationException) throw it }
+        }
+      }
+    }
+  }
+
   /**
    * Increments the Tasbeeh counter and returns `true` when the user completes a 33-count cycle.
    */
@@ -124,5 +185,9 @@ class WearViewModel(application: Application) : AndroidViewModel(application) {
     WearPrayerStore.saveTasbeehState(appContext, 0, 0, current.tasbeehPhraseIndex)
     NextPrayerTileService.requestUpdate(appContext)
     _uiState.update { it.copy(tasbeehCount = 0, tasbeehTotal = 0) }
+  }
+
+  private companion object {
+    const val MAX_TASBEEH_DELTA = 10_000
   }
 }

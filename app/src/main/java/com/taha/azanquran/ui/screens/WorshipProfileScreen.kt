@@ -67,6 +67,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -93,6 +94,9 @@ import com.taha.azanquran.domain.dhikr.PeriodicReminderScheduleWindow
 import com.taha.azanquran.domain.model.AchievementBadge
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.PrayerName
+import com.taha.azanquran.domain.worship.ExemptionQadaHelper
+import com.taha.azanquran.domain.worship.PrayerLogStatus
+import com.taha.azanquran.domain.worship.PrayerLogStatusStore
 import com.taha.azanquran.domain.worship.PrayerStreakCalculator
 import com.taha.azanquran.domain.worship.PrayerStreakSummary
 import com.taha.azanquran.localization.LocalAppStrings
@@ -102,9 +106,11 @@ import com.taha.azanquran.ui.components.AsmaUlHusnaBottomSheet
 import com.taha.azanquran.ui.components.CloudSyncSection
 import com.taha.azanquran.ui.components.DailyDhikrSection
 import com.taha.azanquran.ui.components.GreetingCardStudioBottomSheet
+import com.taha.azanquran.ui.components.WorshipAnalyticsCalculator
 import com.taha.azanquran.ui.components.WorshipAnalyticsCard
 import com.taha.azanquran.ui.components.ZakatCalculatorBottomSheet
 import com.taha.azanquran.ui.share.PrayerStreakShareHelper
+import com.taha.azanquran.ui.share.WorshipReportShareHelper
 import com.taha.azanquran.ui.viewmodel.UiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -160,6 +166,20 @@ fun WorshipProfileScreen(
   val logs = remember(logsState) { (logsState as? UiState.Success)?.data.orEmpty() }
   val todayLog = remember(logs, todayDateKey) {
     logs.firstOrNull { it.dateKey == todayDateKey } ?: WorshipLog(dateKey = todayDateKey)
+  }
+  LaunchedEffect(todayDateKey, exemptionPauseEnabled, storedSettings.hijriDayAdjustment) {
+    if (exemptionPauseEnabled) {
+      val hijriMonth = ExemptionQadaHelper.resolveHijriMonthFromDateKey(
+        dateKey = todayDateKey,
+        dayAdjustment = storedSettings.hijriDayAdjustment,
+      )
+      ExemptionQadaHelper.syncRamadanQadaForDate(
+        context = context,
+        dateKey = todayDateKey,
+        hijriMonth = hijriMonth,
+        isExemptionActive = true,
+      )
+    }
   }
   val resolvedStreakSummary = prayerStreakSummary ?: remember(logs, todayDateKey, storedSettings.excusedDateKeys) {
     PrayerStreakCalculator.compute(
@@ -527,6 +547,63 @@ fun WorshipProfileScreen(
         )
       }
 
+      item(key = "worship_share_report", contentType = "share_report") {
+        FilledTonalButton(
+          onClick = {
+            val analytics = WorshipAnalyticsCalculator.compute(
+              logs = logs,
+              periodDays = 7,
+              isArabic = isAr,
+            )
+            var onTimeCount = 0
+            var jamaahCount = 0
+            var qadaCount = 0
+            analytics.dailyBars.forEach { bar ->
+              PrayerLogStatusStore.statusesForDate(context, bar.dateKey).values.forEach { status ->
+                when (status) {
+                  PrayerLogStatus.ON_TIME -> onTimeCount++
+                  PrayerLogStatus.JAMA_AH -> jamaahCount++
+                  PrayerLogStatus.LATE_QADA -> qadaCount++
+                }
+              }
+            }
+            val ok = WorshipReportShareHelper.shareWorshipReportCard(
+              context = context,
+              periodLabel = if (isAr) "آخر 7 أيام" else "Last 7 Days",
+              prayersLogged = analytics.totalFardPrayers,
+              currentStreak = resolvedStreakSummary.currentStreakDays,
+              onTimeCount = onTimeCount,
+              jamaahCount = jamaahCount,
+              qadaCount = qadaCount,
+              dhikrTotal = analytics.totalDhikr.coerceAtLeast(dailyDhikrTotal),
+              quranPages = analytics.totalQuranPages,
+              isArabic = isAr,
+              displayName = displayName,
+            )
+            if (!ok) {
+              onStatusMessage(
+                if (isAr) "تعذّرت مشاركة تقرير العبادة" else "Could not share worship report"
+              )
+            }
+          },
+          modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .testTag("worship_share_report_button"),
+        ) {
+          Icon(
+            imageVector = Icons.Default.Share,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(Modifier.width(8.dp))
+          Text(
+            text = if (isAr) "مشاركة التقرير" else "Share Report",
+            maxLines = 1,
+          )
+        }
+      }
+
       // Stats Cards Row
       item(key = "stats_row", contentType = "stats") {
         Row(
@@ -731,6 +808,59 @@ fun WorshipProfileScreen(
                 }
               }
             }
+            val selectedDateKey = todayDateKey
+            var statusRefreshTick by remember { mutableStateOf(0) }
+            val prayerStatuses = remember(context, selectedDateKey, todayLog, statusRefreshTick) {
+              PrayerLogStatusStore.statusesForDate(context, selectedDateKey)
+            }
+            if (prayerStatuses.isNotEmpty()) {
+              Spacer(Modifier.height(10.dp))
+              FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.testTag("prayer_status_chips_row"),
+              ) {
+                prayerStatuses.forEach { (prayer, status) ->
+                  val statusText = when (status) {
+                    PrayerLogStatus.ON_TIME -> if (isAr) "في وقتها" else status.labelEn
+                    PrayerLogStatus.JAMA_AH -> if (isAr) "جماعة" else status.labelEn
+                    PrayerLogStatus.LATE_QADA -> if (isAr) "قضاء" else status.labelEn
+                  }
+                  val chipColor = when (status) {
+                    PrayerLogStatus.ON_TIME -> MaterialTheme.colorScheme.primaryContainer
+                    PrayerLogStatus.JAMA_AH -> MaterialTheme.colorScheme.secondaryContainer
+                    PrayerLogStatus.LATE_QADA -> MaterialTheme.colorScheme.tertiaryContainer
+                  }
+                  val contentColor = when (status) {
+                    PrayerLogStatus.ON_TIME -> MaterialTheme.colorScheme.onPrimaryContainer
+                    PrayerLogStatus.JAMA_AH -> MaterialTheme.colorScheme.onSecondaryContainer
+                    PrayerLogStatus.LATE_QADA -> MaterialTheme.colorScheme.onTertiaryContainer
+                  }
+                  Surface(
+                    shape = RoundedCornerShape(50),
+                    color = chipColor,
+                    modifier = Modifier
+                      .clickable {
+                        val nextStatus = when (status) {
+                          PrayerLogStatus.ON_TIME -> PrayerLogStatus.JAMA_AH
+                          PrayerLogStatus.JAMA_AH -> PrayerLogStatus.LATE_QADA
+                          PrayerLogStatus.LATE_QADA -> PrayerLogStatus.ON_TIME
+                        }
+                        PrayerLogStatusStore.setStatus(context, selectedDateKey, prayer, nextStatus)
+                        statusRefreshTick++
+                      }
+                      .testTag("prayer_status_chip_${prayer.key.lowercase()}"),
+                  ) {
+                    Text(
+                      text = "${strings.prayerLabel(prayer)} • $statusText",
+                      style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                      color = contentColor,
+                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -927,6 +1057,60 @@ fun WorshipProfileScreen(
                 onCheckedChange = onToggleExemptionPause,
                 modifier = Modifier.testTag("exemption_pause_switch"),
               )
+            }
+
+            var muteAzanDuringExemption by remember(context) {
+              mutableStateOf(ExemptionQadaHelper.isMuteAzanDuringExemptionEnabled(context))
+            }
+            val autoRamadanQadaDays = remember(storedSettings.excusedDateKeys, storedSettings.hijriDayAdjustment) {
+              ExemptionQadaHelper.computeAutoRamadanQadaDays(storedSettings.excusedDateKeys) { dateKey ->
+                ExemptionQadaHelper.resolveHijriMonthFromDateKey(
+                  dateKey = dateKey,
+                  dayAdjustment = storedSettings.hijriDayAdjustment,
+                )
+              }
+            }
+
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = if (isAr) "كتم الأذان أثناء العذر الشرعي" else "Mute Azan during exemption",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+              )
+              Switch(
+                checked = muteAzanDuringExemption,
+                onCheckedChange = { enabled ->
+                  muteAzanDuringExemption = enabled
+                  ExemptionQadaHelper.setMuteAzanDuringExemptionEnabled(context, enabled)
+                },
+                modifier = Modifier.testTag("exemption_mute_azan_toggle"),
+              )
+            }
+
+            if (autoRamadanQadaDays > 0) {
+              Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .testTag("exemption_auto_ramadan_qada_badge"),
+              ) {
+                Text(
+                  text = if (isAr) {
+                    "قضاء رمضان المحسوب تلقائياً: $autoRamadanQadaDays يوم"
+                  } else {
+                    "Auto Ramadan Qada days: $autoRamadanQadaDays"
+                  },
+                  style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                  color = MaterialTheme.colorScheme.onTertiaryContainer,
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+              }
             }
 
             if (exemptionPauseEnabled) {

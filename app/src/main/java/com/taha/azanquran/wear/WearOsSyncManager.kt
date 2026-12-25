@@ -8,6 +8,7 @@ import com.google.android.gms.wearable.Wearable
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.DailyPrayerSchedule
+import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.PrayerTimeEntry
 import com.taha.azanquran.domain.prayer.PrayerTimeDisplayFormatter
 import com.taha.azanquran.domain.prayer.PrayerTimesCalculator
@@ -61,6 +62,8 @@ object WearOsSyncManager {
   const val PATH_AZAN_ALERT = "/taha/azan_alert"
   const val PATH_SILENCE_AZAN = "/taha/silence_azan"
   const val PATH_REQUEST_SYNC = "/taha/request_sync"
+  const val PATH_MARK_PRAYER_DONE = "/taha/mark_prayer_done"
+  const val PATH_TASBEEH_SYNC = "/taha/tasbeeh_sync"
   const val CAPABILITY_WATCH_APP = "taha_wear_app"
   const val CAPABILITY_PHONE_APP = "taha_phone_app"
 
@@ -77,6 +80,15 @@ object WearOsSyncManager {
   const val KEY_AZAN_ACTIVE = "azan_active"
 
   private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+  private const val MAX_TASBEEH_DELTA = 10_000
+  private const val DATE_KEY_MONTH_START = 5
+  private const val DATE_KEY_MONTH_END = 7
+  private const val DATE_KEY_DAY_START = 8
+  private const val DATE_KEY_DAY_END = 10
+  private const val MAX_MONTH = 12
+  private const val MAX_DAY = 31
+  private val DATE_KEY_REGEX = Regex("""^\d{4}-\d{2}-\d{2}$""")
 
   private fun hasPlayServices(context: Context): Boolean = runCatching {
     GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context.applicationContext) ==
@@ -520,6 +532,44 @@ object WearOsSyncManager {
         else -> "${mins}m left"
       }
     }
+  }
+
+  /**
+   * Parses a watch-originated `/taha/mark_prayer_done` payload (`"<prayerKey>|<yyyy-MM-dd>"`)
+   * into `(canonicalPrayerKey, dateKey)`, or returns `null` when malformed or invalid.
+   */
+  fun parseMarkPrayerDonePayload(raw: ByteArray): Pair<String, String>? {
+    if (raw.isEmpty()) return null
+    val text = raw.toString(Charsets.UTF_8).trim()
+    val parts = text.split("|")
+    if (parts.size != 2) return null
+
+    val rawPrayerKey = parts[0].trim()
+    val dateKey = parts[1].trim()
+    if (rawPrayerKey.isEmpty() || !isValidDateKey(dateKey)) return null
+
+    val matchedPrayer = PrayerName.entries.firstOrNull {
+      it.isFard && it.key.equals(rawPrayerKey, ignoreCase = true)
+    } ?: return null
+
+    return matchedPrayer.key to dateKey
+  }
+
+  private fun isValidDateKey(dateKey: String): Boolean {
+    if (!DATE_KEY_REGEX.matches(dateKey)) return false
+    val month = dateKey.substring(DATE_KEY_MONTH_START, DATE_KEY_MONTH_END).toIntOrNull() ?: return false
+    val day = dateKey.substring(DATE_KEY_DAY_START, DATE_KEY_DAY_END).toIntOrNull() ?: return false
+    return month in 1..MAX_MONTH && day in 1..MAX_DAY
+  }
+
+  /**
+   * Parses a watch-originated `/taha/tasbeeh_sync` payload into a positive count delta in `1..10_000`,
+   * or returns `null` when malformed or out of bounds.
+   */
+  fun parseTasbeehSyncPayload(raw: ByteArray): Int? {
+    if (raw.isEmpty()) return null
+    val delta = raw.toString(Charsets.UTF_8).trim().toIntOrNull() ?: return null
+    return delta.takeIf { it in 1..MAX_TASBEEH_DELTA }
   }
 
   /**

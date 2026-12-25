@@ -1,5 +1,13 @@
 # Changelog — Taha Azan
 
+## [4.1.0] — Women's Excused Mode Upgrades, Mushaf Hifz Overlay, Worship & Wear OS Sync, Shareable Report, Zakat Hawl & Detekt CI
+
+- **Women's Excused Mode**: Added automatic detection of Ramadan Qada days during excused periods and an optional setting to mute Azan playback while excused.
+- **Mushaf Hifz Overlay**: Added a touch-to-hide/reveal verse memorization layer directly over Madina Mushaf pages.
+- **Prayer Status & Wear OS Sync**: Surfaced prayer performance status (on time, congregation, Qada) in the Worship screen with Tasbih and prayer-logging sync from Wear OS.
+- **Shareable Worship Report & Zakat Hawl**: Added a shareable image report card for worship tracking and annual Zakat Hawl countdown calculation.
+- **Detekt Static Analysis & Version 4.1.0**: Configured Detekt (`1.23.8`) with an Android/Compose-friendly ruleset (`config/detekt/detekt.yml`) and CI step (`./gradlew :app:detekt --no-daemon` in `.github/workflows/ci.yml`), and bumped versions to `versionCode 35` / `versionName "4.1.0"` on `:app` and `100035` / `"4.1.0-wear"` on `:wear` (`build.gradle.kts`, `app/build.gradle.kts`, `wear/build.gradle.kts`, `ExampleRobolectricTest.kt`, `RELEASE_NOTES.md`).
+
 ## [4.0.6] — Transient Audio Focus Pause & Resume for Incoming Calls
 
 - **Pause & Resume on Calls**: Paused Azan playback and saved its position on `AUDIOFOCUS_LOSS_TRANSIENT` (incoming calls or navigation prompts), resumed from the same position on subsequent `AUDIOFOCUS_GAIN`, and continued stopping + abandoning focus on permanent `AUDIOFOCUS_LOSS` (`AzanPlaybackForegroundService.kt`).
