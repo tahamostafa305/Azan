@@ -22,6 +22,7 @@ import com.taha.azanquran.notifications.AzanPlaybackForegroundService
 import com.taha.azanquran.ui.screens.SettingsScreen
 import com.taha.azanquran.ui.theme.NoorAzanTheme
 import com.taha.azanquran.ui.theme.colorSchemeFor
+import com.taha.azanquran.ui.theme.dynamicSkyAccents
 import com.taha.azanquran.ui.theme.nurAlFajrSkyGradient
 import com.taha.azanquran.ui.theme.paletteAccentsFor
 import kotlinx.coroutines.flow.first
@@ -44,16 +45,16 @@ class MultiThemePalettesTest {
   val composeRule = createComposeRule()
 
   @Test
-  fun allSixPalettesHaveDistinctSchemesAndMakkahDarkIsPureAmoledBlack() {
-    assertEquals(6, ThemePalette.entries.size)
+  fun allNinePalettesHaveDistinctSchemesAndMakkahDarkIsPureAmoledBlack() {
+    assertEquals(9, ThemePalette.entries.size)
 
     val lightPrimaries = ThemePalette.entries.map { colorSchemeFor(it, darkTheme = false).primary }.toSet()
     val darkPrimaries = ThemePalette.entries.map { colorSchemeFor(it, darkTheme = true).primary }.toSet()
     val heroGradients = ThemePalette.entries.map { paletteAccentsFor(it).heroGradient }.toSet()
 
-    assertEquals(6, lightPrimaries.size)
-    assertEquals(6, darkPrimaries.size)
-    assertEquals(6, heroGradients.size)
+    assertEquals(9, lightPrimaries.size)
+    assertEquals(9, darkPrimaries.size)
+    assertEquals(9, heroGradients.size)
 
     val makkahDark = colorSchemeFor(ThemePalette.MAKKAH_AMOLED, darkTheme = true)
     assertEquals(Color(0xFF000000), makkahDark.background)
@@ -82,6 +83,14 @@ class MultiThemePalettesTest {
     assertNotEquals(
       nurAlFajrSkyGradient(PrayerName.ISHA, darkTheme = false),
       nurAlFajrSkyGradient(PrayerName.FAJR, darkTheme = false),
+    )
+    assertNotEquals(
+      dynamicSkyAccents(PrayerName.FAJR, isDark = true).heroGradient,
+      dynamicSkyAccents(PrayerName.MAGHRIB, isDark = true).heroGradient,
+    )
+    assertNotEquals(
+      dynamicSkyAccents(PrayerName.DHUHR, isDark = false).heroGradient,
+      dynamicSkyAccents(PrayerName.ISHA, isDark = false).heroGradient,
     )
   }
 
@@ -181,5 +190,14 @@ class MultiThemePalettesTest {
 
     composeRule.onNodeWithTag("settings_palette_nur_alfajr").performScrollTo().performClick()
     assertEquals(ThemePalette.NUR_ALFAJR, selectedPalette)
+
+    composeRule.onNodeWithTag("settings_palette_dynamic_sky").performScrollTo().performClick()
+    assertEquals(ThemePalette.DYNAMIC_SKY, selectedPalette)
+
+    composeRule.onNodeWithTag("settings_palette_sanctuary_light").performScrollTo().performClick()
+    assertEquals(ThemePalette.SANCTUARY_LIGHT, selectedPalette)
+
+    composeRule.onNodeWithTag("settings_palette_editorial_mono").performScrollTo().performClick()
+    assertEquals(ThemePalette.EDITORIAL_MONO, selectedPalette)
   }
 }

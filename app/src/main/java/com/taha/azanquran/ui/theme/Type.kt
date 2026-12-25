@@ -16,12 +16,25 @@ val ScheherazadeNewFontFamily = FontFamily(
   Font(R.font.scheherazade_new, FontWeight.Normal),
 )
 
+val IbmPlexSansArabicFontFamily = FontFamily(
+  Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
+  Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
+  Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.SemiBold),
+  Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold),
+)
+
 val JakartaFontFamily = FontFamily(
   Font(R.font.plus_jakarta_sans, FontWeight.Normal),
 )
 
 val MonoFontFamily = FontFamily(
   Font(R.font.jetbrains_mono, FontWeight.Normal),
+)
+
+val TabularCountdownStyle = TextStyle(
+  fontFamily = MonoFontFamily,
+  fontWeight = FontWeight.SemiBold,
+  fontFeatureSettings = "tnum",
 )
 
 val NoorAzanTypography = Typography(
@@ -45,37 +58,37 @@ val NoorAzanTypography = Typography(
     lineHeight = 32.sp,
   ),
   headlineSmall = TextStyle(
-    fontFamily = JakartaFontFamily,
+    fontFamily = IbmPlexSansArabicFontFamily,
     fontWeight = FontWeight.SemiBold,
     fontSize = 20.sp,
     lineHeight = 26.sp,
   ),
   titleLarge = TextStyle(
-    fontFamily = JakartaFontFamily,
+    fontFamily = IbmPlexSansArabicFontFamily,
     fontWeight = FontWeight.SemiBold,
     fontSize = 18.sp,
     lineHeight = 24.sp,
   ),
   titleMedium = TextStyle(
-    fontFamily = JakartaFontFamily,
+    fontFamily = IbmPlexSansArabicFontFamily,
     fontWeight = FontWeight.SemiBold,
     fontSize = 15.sp,
     lineHeight = 22.sp,
   ),
   bodyLarge = TextStyle(
-    fontFamily = JakartaFontFamily,
+    fontFamily = IbmPlexSansArabicFontFamily,
     fontWeight = FontWeight.Normal,
     fontSize = 15.sp,
     lineHeight = 22.sp,
   ),
   bodyMedium = TextStyle(
-    fontFamily = JakartaFontFamily,
+    fontFamily = IbmPlexSansArabicFontFamily,
     fontWeight = FontWeight.Normal,
     fontSize = 13.sp,
     lineHeight = 19.sp,
   ),
   labelLarge = TextStyle(
-    fontFamily = JakartaFontFamily,
+    fontFamily = IbmPlexSansArabicFontFamily,
     fontWeight = FontWeight.SemiBold,
     fontSize = 13.sp,
     lineHeight = 18.sp,
@@ -85,9 +98,10 @@ val NoorAzanTypography = Typography(
     fontWeight = FontWeight.Medium,
     fontSize = 12.sp,
     lineHeight = 16.sp,
+    fontFeatureSettings = "tnum",
   ),
   labelSmall = TextStyle(
-    fontFamily = JakartaFontFamily,
+    fontFamily = IbmPlexSansArabicFontFamily,
     fontWeight = FontWeight.Medium,
     fontSize = 11.sp,
     lineHeight = 14.sp,

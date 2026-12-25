@@ -1,5 +1,13 @@
 # Changelog — Taha Azan
 
+## [4.2.0] — 2026-12-25
+
+- **IBM Plex Sans Arabic Typography & Tabular Numerals**: Adopted multi-weight IBM Plex Sans Arabic for UI copy alongside `tnum` tabular numerals on prayer countdowns and times to prevent horizontal jitter.
+- **Three New Themes & Refined Palettes**: Added **Dynamic Sky** (prayer-time-aware sky), **Sanctuary Light**, and **Editorial Mono**, while softening and refining existing themes.
+- **Live Mini Prayer-Card Theme Picker**: Upgraded the Settings theme picker into a 2-column grid of live mini prayer-card previews with real theme colors, `tnum` time preview, smooth color transitions, and subtle haptic feedback.
+- **Calmer Prayer Hero & Unified Schedule Surface**: Refined the main prayer hero card and consolidated the prayer schedule list into a unified card with subtle dividers.
+- **Polished Floating Capsule Navigation Bar**: Upgraded `TahaFloatingGlassNavBar` with softer tonal translucency, a `0.75.dp` hairline border, gentle elevation shadow, and animated active indicator pill, and bumped versions to `versionCode 36` / `versionName "4.2.0"` (`100036` / `"4.2.0-wear"` on Wear OS).
+
 ## [4.1.0] — Women's Excused Mode Upgrades, Mushaf Hifz Overlay, Worship & Wear OS Sync, Shareable Report, Zakat Hawl & Detekt CI
 
 - **Women's Excused Mode**: Added automatic detection of Ramadan Qada days during excused periods and an optional setting to mute Azan playback while excused.

@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -17,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -372,6 +375,168 @@ private val NurAlFajrLightScheme = lightColorScheme(
   error = ErrorRedLight,
 )
 
+private val DynamicSkyDarkScheme = darkColorScheme(
+  primary = DynamicSkyDarkPrimary,
+  onPrimary = DynamicSkyDarkOnPrimary,
+  primaryContainer = DynamicSkyDarkPrimaryContainer,
+  onPrimaryContainer = DynamicSkyDarkOnPrimaryContainer,
+  secondary = DynamicSkyDarkSecondary,
+  onSecondary = DynamicSkyDarkOnSecondary,
+  secondaryContainer = DynamicSkyDarkSecondaryContainer,
+  onSecondaryContainer = DynamicSkyDarkOnSecondaryContainer,
+  tertiary = DynamicSkyDarkTertiary,
+  onTertiary = DynamicSkyDarkOnTertiary,
+  tertiaryContainer = DynamicSkyDarkTertiaryContainer,
+  onTertiaryContainer = DynamicSkyDarkOnTertiaryContainer,
+  background = DynamicSkyDarkBackground,
+  onBackground = DynamicSkyDarkOnBackground,
+  surface = DynamicSkyDarkSurface,
+  onSurface = DynamicSkyDarkOnBackground,
+  surfaceVariant = DynamicSkyDarkSurfaceVariant,
+  onSurfaceVariant = DynamicSkyDarkOnSurfaceVariant,
+  surfaceContainerLow = DynamicSkyDarkSurface,
+  surfaceContainer = DynamicSkyDarkSurfaceHigh,
+  surfaceContainerHigh = DynamicSkyDarkSurfaceVariant,
+  outline = DynamicSkyDarkOutline,
+  outlineVariant = DynamicSkyDarkOutlineVariant,
+  error = ErrorRedDark,
+)
+
+private val DynamicSkyLightScheme = lightColorScheme(
+  primary = DynamicSkyLightPrimary,
+  onPrimary = DynamicSkyLightOnPrimary,
+  primaryContainer = DynamicSkyLightPrimaryContainer,
+  onPrimaryContainer = DynamicSkyLightOnPrimaryContainer,
+  secondary = DynamicSkyLightSecondary,
+  onSecondary = DynamicSkyLightOnSecondary,
+  secondaryContainer = DynamicSkyLightSecondaryContainer,
+  onSecondaryContainer = DynamicSkyLightOnSecondaryContainer,
+  tertiary = DynamicSkyLightTertiary,
+  onTertiary = DynamicSkyLightOnTertiary,
+  tertiaryContainer = DynamicSkyLightTertiaryContainer,
+  onTertiaryContainer = DynamicSkyLightOnTertiaryContainer,
+  background = DynamicSkyLightBackground,
+  onBackground = DynamicSkyLightOnBackground,
+  surface = DynamicSkyLightSurface,
+  onSurface = DynamicSkyLightOnBackground,
+  surfaceVariant = DynamicSkyLightSurfaceVariant,
+  onSurfaceVariant = DynamicSkyLightOnSurfaceVariant,
+  surfaceContainerLow = DynamicSkyLightSurface,
+  surfaceContainer = DynamicSkyLightSurfaceContainer,
+  surfaceContainerHigh = DynamicSkyLightSurfaceVariant,
+  outline = DynamicSkyLightOutline,
+  outlineVariant = DynamicSkyLightOutlineVariant,
+  error = ErrorRedLight,
+)
+
+private val SanctuaryDarkScheme = darkColorScheme(
+  primary = SanctuaryDarkPrimary,
+  onPrimary = SanctuaryDarkOnPrimary,
+  primaryContainer = SanctuaryDarkPrimaryContainer,
+  onPrimaryContainer = SanctuaryDarkOnPrimaryContainer,
+  secondary = SanctuaryDarkSecondary,
+  onSecondary = SanctuaryDarkOnSecondary,
+  secondaryContainer = SanctuaryDarkSecondaryContainer,
+  onSecondaryContainer = SanctuaryDarkOnSecondaryContainer,
+  tertiary = SanctuaryDarkTertiary,
+  onTertiary = SanctuaryDarkOnTertiary,
+  tertiaryContainer = SanctuaryDarkTertiaryContainer,
+  onTertiaryContainer = SanctuaryDarkOnTertiaryContainer,
+  background = SanctuaryDarkBackground,
+  onBackground = SanctuaryDarkOnBackground,
+  surface = SanctuaryDarkSurface,
+  onSurface = SanctuaryDarkOnBackground,
+  surfaceVariant = SanctuaryDarkSurfaceVariant,
+  onSurfaceVariant = SanctuaryDarkOnSurfaceVariant,
+  surfaceContainerLow = SanctuaryDarkSurface,
+  surfaceContainer = SanctuaryDarkSurfaceHigh,
+  surfaceContainerHigh = SanctuaryDarkSurfaceVariant,
+  outline = SanctuaryDarkOutline,
+  outlineVariant = SanctuaryDarkOutlineVariant,
+  error = ErrorRedDark,
+)
+
+private val SanctuaryLightScheme = lightColorScheme(
+  primary = SanctuaryLightPrimary,
+  onPrimary = SanctuaryLightOnPrimary,
+  primaryContainer = SanctuaryLightPrimaryContainer,
+  onPrimaryContainer = SanctuaryLightOnPrimaryContainer,
+  secondary = SanctuaryLightSecondary,
+  onSecondary = SanctuaryLightOnSecondary,
+  secondaryContainer = SanctuaryLightSecondaryContainer,
+  onSecondaryContainer = SanctuaryLightOnSecondaryContainer,
+  tertiary = SanctuaryLightTertiary,
+  onTertiary = SanctuaryLightOnTertiary,
+  tertiaryContainer = SanctuaryLightTertiaryContainer,
+  onTertiaryContainer = SanctuaryLightOnTertiaryContainer,
+  background = SanctuaryLightBackground,
+  onBackground = SanctuaryLightOnBackground,
+  surface = SanctuaryLightSurface,
+  onSurface = SanctuaryLightOnBackground,
+  surfaceVariant = SanctuaryLightSurfaceVariant,
+  onSurfaceVariant = SanctuaryLightOnSurfaceVariant,
+  surfaceContainerLow = SanctuaryLightSurface,
+  surfaceContainer = SanctuaryLightSurfaceContainer,
+  surfaceContainerHigh = SanctuaryLightSurfaceVariant,
+  outline = SanctuaryLightOutline,
+  outlineVariant = SanctuaryLightOutlineVariant,
+  error = ErrorRedLight,
+)
+
+private val EditorialMonoDarkScheme = darkColorScheme(
+  primary = EditorialDarkPrimary,
+  onPrimary = EditorialDarkOnPrimary,
+  primaryContainer = EditorialDarkPrimaryContainer,
+  onPrimaryContainer = EditorialDarkOnPrimaryContainer,
+  secondary = EditorialDarkSecondary,
+  onSecondary = EditorialDarkOnSecondary,
+  secondaryContainer = EditorialDarkSecondaryContainer,
+  onSecondaryContainer = EditorialDarkOnSecondaryContainer,
+  tertiary = EditorialDarkTertiary,
+  onTertiary = EditorialDarkOnTertiary,
+  tertiaryContainer = EditorialDarkTertiaryContainer,
+  onTertiaryContainer = EditorialDarkOnTertiaryContainer,
+  background = EditorialDarkBackground,
+  onBackground = EditorialDarkOnBackground,
+  surface = EditorialDarkSurface,
+  onSurface = EditorialDarkOnBackground,
+  surfaceVariant = EditorialDarkSurfaceVariant,
+  onSurfaceVariant = EditorialDarkOnSurfaceVariant,
+  surfaceContainerLow = EditorialDarkSurface,
+  surfaceContainer = EditorialDarkSurfaceHigh,
+  surfaceContainerHigh = EditorialDarkSurfaceVariant,
+  outline = EditorialDarkOutline,
+  outlineVariant = EditorialDarkOutlineVariant,
+  error = ErrorRedDark,
+)
+
+private val EditorialMonoLightScheme = lightColorScheme(
+  primary = EditorialLightPrimary,
+  onPrimary = EditorialLightOnPrimary,
+  primaryContainer = EditorialLightPrimaryContainer,
+  onPrimaryContainer = EditorialLightOnPrimaryContainer,
+  secondary = EditorialLightSecondary,
+  onSecondary = EditorialLightOnSecondary,
+  secondaryContainer = EditorialLightSecondaryContainer,
+  onSecondaryContainer = EditorialLightOnSecondaryContainer,
+  tertiary = EditorialLightTertiary,
+  onTertiary = EditorialLightOnTertiary,
+  tertiaryContainer = EditorialLightTertiaryContainer,
+  onTertiaryContainer = EditorialLightOnTertiaryContainer,
+  background = EditorialLightBackground,
+  onBackground = EditorialLightOnBackground,
+  surface = EditorialLightSurface,
+  onSurface = EditorialLightOnBackground,
+  surfaceVariant = EditorialLightSurfaceVariant,
+  onSurfaceVariant = EditorialLightOnSurfaceVariant,
+  surfaceContainerLow = EditorialLightSurface,
+  surfaceContainer = EditorialLightSurfaceContainer,
+  surfaceContainerHigh = EditorialLightSurfaceVariant,
+  outline = EditorialLightOutline,
+  outlineVariant = EditorialLightOutlineVariant,
+  error = ErrorRedLight,
+)
+
 fun colorSchemeFor(palette: ThemePalette, darkTheme: Boolean): ColorScheme = when (palette) {
   ThemePalette.TAHA_NAVY -> if (darkTheme) TahaNavyDarkScheme else TahaNavyLightScheme
   ThemePalette.TURQUOISE_PEARL -> if (darkTheme) TurquoiseDarkScheme else TurquoiseLightScheme
@@ -379,6 +544,9 @@ fun colorSchemeFor(palette: ThemePalette, darkTheme: Boolean): ColorScheme = whe
   ThemePalette.ANDALUSIAN_EMERALD -> if (darkTheme) EmeraldDarkScheme else EmeraldLightScheme
   ThemePalette.FAJR_DUSK -> if (darkTheme) FajrDuskDarkScheme else FajrDuskLightScheme
   ThemePalette.NUR_ALFAJR -> if (darkTheme) NurAlFajrDarkScheme else NurAlFajrLightScheme
+  ThemePalette.DYNAMIC_SKY -> if (darkTheme) DynamicSkyDarkScheme else DynamicSkyLightScheme
+  ThemePalette.SANCTUARY_LIGHT -> if (darkTheme) SanctuaryDarkScheme else SanctuaryLightScheme
+  ThemePalette.EDITORIAL_MONO -> if (darkTheme) EditorialMonoDarkScheme else EditorialMonoLightScheme
 }
 
 fun paletteAccentsFor(palette: ThemePalette): TahaPaletteAccents = when (palette) {
@@ -478,6 +646,94 @@ fun paletteAccentsFor(palette: ThemePalette): TahaPaletteAccents = when (palette
     previewSecondary = Color(0xFFF2C879),
     previewAccent = Color(0xFFF7F3EA),
   )
+  ThemePalette.DYNAMIC_SKY -> dynamicSkyAccents(prayer = null, isDark = true)
+  ThemePalette.SANCTUARY_LIGHT -> TahaPaletteAccents(
+    heroGradient = listOf(Color(0xFF0C3824), Color(0xFF0F5132), Color(0xFF1B6E47)),
+    cardGradient = listOf(Color(0xFF0F3D27), Color(0xFF145637), Color(0xFF1E714A)),
+    mapBackdropGradient = listOf(Color(0xFF144730), Color(0xFF0A1F15)),
+    archSkyGradient = listOf(Color(0xFF0F5132), Color(0xFF236E4B), Color(0xFF3A8C66)),
+    prayerRowBg = Color(0xFF12231B),
+    prayerRowActiveBg = Color(0xFF1A382A),
+    navBarBg = Color(0xFF0E1713),
+    goldAccent = Color(0xFFD4B483),
+    brandPillBg = Color(0x33B08D57),
+    brandPillBorder = Color(0x99D4B483),
+    brandPillText = Color(0xFFF5E6CE),
+    previewPrimary = Color(0xFF0F5132),
+    previewSecondary = Color(0xFFB08D57),
+    previewAccent = Color(0xFF6EE7B7),
+  )
+  ThemePalette.EDITORIAL_MONO -> TahaPaletteAccents(
+    heroGradient = listOf(Color(0xFF111113), Color(0xFF1E1E22), Color(0xFF2C2C32)),
+    cardGradient = listOf(Color(0xFF141417), Color(0xFF1F1F24), Color(0xFF2A2A31)),
+    mapBackdropGradient = listOf(Color(0xFF1E1E22), Color(0xFF0E0E10)),
+    archSkyGradient = listOf(Color(0xFF18181B), Color(0xFF2B2B31), Color(0xFF3F3F46)),
+    prayerRowBg = Color(0xFF17171A),
+    prayerRowActiveBg = Color(0xFF27272D),
+    navBarBg = Color(0xFF121215),
+    goldAccent = Color(0xFFD4D4D8),
+    brandPillBg = Color(0x29F4F4F5),
+    brandPillBorder = Color(0x88A1A1AA),
+    brandPillText = Color(0xFFF4F4F5),
+    previewPrimary = Color(0xFF18181B),
+    previewSecondary = Color(0xFFFAF8F5),
+    previewAccent = Color(0xFFA1A1AA),
+  )
+}
+
+fun dynamicSkyAccents(prayer: PrayerName?, isDark: Boolean): TahaPaletteAccents {
+  val (heroTop, heroMid, heroBottom, accent) = when (prayer) {
+    PrayerName.FAJR, null -> if (isDark) {
+      listOf(Color(0xFF171430), Color(0xFF322854), Color(0xFF6D4464), Color(0xFFF4B6C2))
+    } else {
+      listOf(Color(0xFF28224A), Color(0xFF4D3B6E), Color(0xFF8C5A76), Color(0xFFF0ABB8))
+    }
+    PrayerName.SUNRISE -> if (isDark) {
+      listOf(Color(0xFF1C1712), Color(0xFF543016), Color(0xFFA65B1C), Color(0xFFFBBF24))
+    } else {
+      listOf(Color(0xFF3D2412), Color(0xFF7D451B), Color(0xFFC77728), Color(0xFFF59E0B))
+    }
+    PrayerName.DHUHR -> if (isDark) {
+      listOf(Color(0xFF0A1D36), Color(0xFF133B6B), Color(0xFF1E5E9E), Color(0xFF93C5FD))
+    } else {
+      listOf(Color(0xFF103563), Color(0xFF1B5694), Color(0xFF2B7AC4), Color(0xFF60A5FA))
+    }
+    PrayerName.ASR -> if (isDark) {
+      listOf(Color(0xFF1D1810), Color(0xFF4A3718), Color(0xFF8A6224), Color(0xFFF2B866))
+    } else {
+      listOf(Color(0xFF3B2C14), Color(0xFF6E4E1E), Color(0xFFA8772B), Color(0xFFE5A54B))
+    }
+    PrayerName.MAGHRIB -> if (isDark) {
+      listOf(Color(0xFF1C1324), Color(0xFF52253C), Color(0xFF9E413B), Color(0xFFFB9274))
+    } else {
+      listOf(Color(0xFF361B38), Color(0xFF733044), Color(0xFFC45542), Color(0xFFF4845F))
+    }
+    PrayerName.ISHA -> if (isDark) {
+      listOf(Color(0xFF080D1F), Color(0xFF141E46), Color(0xFF23326B), Color(0xFFA5B4FC))
+    } else {
+      listOf(Color(0xFF111938), Color(0xFF1E2D61), Color(0xFF2F448A), Color(0xFF818CF8))
+    }
+  }
+  val rowBg = if (isDark) Color(0xFF101B2E) else Color(0xFFEAF0FA)
+  val rowActiveBg = if (isDark) Color(0xFF1A2D4A) else Color(0xFFD8E4F7)
+  val navBg = if (isDark) Color(0xFF0B1424) else Color(0xFFF4F7FC)
+  val pillText = if (isDark) Color(0xFFF1F5FB) else Color(0xFFFFFFFF)
+  return TahaPaletteAccents(
+    heroGradient = listOf(heroTop, heroMid, heroBottom),
+    cardGradient = listOf(heroTop, heroMid),
+    mapBackdropGradient = listOf(heroMid, heroTop),
+    archSkyGradient = listOf(heroTop, heroMid, heroBottom),
+    prayerRowBg = rowBg,
+    prayerRowActiveBg = rowActiveBg,
+    navBarBg = navBg,
+    goldAccent = accent,
+    brandPillBg = accent.copy(alpha = 0.20f),
+    brandPillBorder = accent.copy(alpha = 0.65f),
+    brandPillText = pillText,
+    previewPrimary = Color(0xFF1D4ED8),
+    previewSecondary = accent,
+    previewAccent = Color(0xFF7CB7FF),
+  )
 }
 
 val LocalTahaPaletteColors = staticCompositionLocalOf {
@@ -555,6 +811,96 @@ fun resolveMaterialYouColorScheme(
   return fallback
 }
 
+private val themeColorAnimationSpec = tween<Color>(durationMillis = 320)
+
+@Composable
+private fun animateColorScheme(target: ColorScheme): ColorScheme {
+  val primary by animateColorAsState(target.primary, themeColorAnimationSpec, label = "themePrimary")
+  val onPrimary by animateColorAsState(target.onPrimary, themeColorAnimationSpec, label = "themeOnPrimary")
+  val primaryContainer by animateColorAsState(
+    target.primaryContainer,
+    themeColorAnimationSpec,
+    label = "themePrimaryContainer",
+  )
+  val onPrimaryContainer by animateColorAsState(
+    target.onPrimaryContainer,
+    themeColorAnimationSpec,
+    label = "themeOnPrimaryContainer",
+  )
+  val secondary by animateColorAsState(target.secondary, themeColorAnimationSpec, label = "themeSecondary")
+  val onSecondary by animateColorAsState(target.onSecondary, themeColorAnimationSpec, label = "themeOnSecondary")
+  val secondaryContainer by animateColorAsState(
+    target.secondaryContainer,
+    themeColorAnimationSpec,
+    label = "themeSecondaryContainer",
+  )
+  val onSecondaryContainer by animateColorAsState(
+    target.onSecondaryContainer,
+    themeColorAnimationSpec,
+    label = "themeOnSecondaryContainer",
+  )
+  val tertiary by animateColorAsState(target.tertiary, themeColorAnimationSpec, label = "themeTertiary")
+  val onTertiary by animateColorAsState(target.onTertiary, themeColorAnimationSpec, label = "themeOnTertiary")
+  val background by animateColorAsState(target.background, themeColorAnimationSpec, label = "themeBackground")
+  val onBackground by animateColorAsState(target.onBackground, themeColorAnimationSpec, label = "themeOnBackground")
+  val surface by animateColorAsState(target.surface, themeColorAnimationSpec, label = "themeSurface")
+  val onSurface by animateColorAsState(target.onSurface, themeColorAnimationSpec, label = "themeOnSurface")
+  val surfaceVariant by animateColorAsState(
+    target.surfaceVariant,
+    themeColorAnimationSpec,
+    label = "themeSurfaceVariant",
+  )
+  val onSurfaceVariant by animateColorAsState(
+    target.onSurfaceVariant,
+    themeColorAnimationSpec,
+    label = "themeOnSurfaceVariant",
+  )
+  val surfaceContainerLow by animateColorAsState(
+    target.surfaceContainerLow,
+    themeColorAnimationSpec,
+    label = "themeSurfaceContainerLow",
+  )
+  val surfaceContainer by animateColorAsState(
+    target.surfaceContainer,
+    themeColorAnimationSpec,
+    label = "themeSurfaceContainer",
+  )
+  val surfaceContainerHigh by animateColorAsState(
+    target.surfaceContainerHigh,
+    themeColorAnimationSpec,
+    label = "themeSurfaceContainerHigh",
+  )
+  val outline by animateColorAsState(target.outline, themeColorAnimationSpec, label = "themeOutline")
+  val outlineVariant by animateColorAsState(
+    target.outlineVariant,
+    themeColorAnimationSpec,
+    label = "themeOutlineVariant",
+  )
+  return target.copy(
+    primary = primary,
+    onPrimary = onPrimary,
+    primaryContainer = primaryContainer,
+    onPrimaryContainer = onPrimaryContainer,
+    secondary = secondary,
+    onSecondary = onSecondary,
+    secondaryContainer = secondaryContainer,
+    onSecondaryContainer = onSecondaryContainer,
+    tertiary = tertiary,
+    onTertiary = onTertiary,
+    background = background,
+    onBackground = onBackground,
+    surface = surface,
+    onSurface = onSurface,
+    surfaceVariant = surfaceVariant,
+    onSurfaceVariant = onSurfaceVariant,
+    surfaceContainerLow = surfaceContainerLow,
+    surfaceContainer = surfaceContainer,
+    surfaceContainerHigh = surfaceContainerHigh,
+    outline = outline,
+    outlineVariant = outlineVariant,
+  )
+}
+
 @Composable
 fun NoorAzanTheme(
   themeMode: ThemeMode = ThemeMode.DARK,
@@ -571,7 +917,7 @@ fun NoorAzanTheme(
   val context = LocalContext.current
   val baseScheme = colorSchemeFor(themePalette, useDark)
   val useDynamicColor = dynamicColor ?: (!view.isInEditMode && isDynamicColorEnabled(context))
-  val colorScheme = if (useDynamicColor) {
+  val targetColorScheme = if (useDynamicColor) {
     resolveMaterialYouColorScheme(
       context = context,
       darkTheme = useDark,
@@ -580,7 +926,12 @@ fun NoorAzanTheme(
   } else {
     baseScheme
   }
-  val accents = paletteAccentsFor(themePalette)
+  val colorScheme = animateColorScheme(targetColorScheme)
+  val accents = if (themePalette == ThemePalette.DYNAMIC_SKY) {
+    dynamicSkyAccents(prayer = null, isDark = useDark)
+  } else {
+    paletteAccentsFor(themePalette)
+  }
 
   if (!view.isInEditMode) {
     SideEffect {

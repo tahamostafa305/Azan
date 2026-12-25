@@ -56,6 +56,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
@@ -138,7 +140,7 @@ internal fun HeroCountdownCard(
           Surface(
             shape = RoundedCornerShape(50),
             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-            border = BorderStroke(1.dp, paletteAccents.goldAccent.copy(alpha = 0.65f)),
+            border = BorderStroke(1.dp, paletteAccents.goldAccent.copy(alpha = 0.45f)),
           ) {
             Text(
               text = strings.appName,
@@ -242,7 +244,8 @@ internal fun HeroCountdownCard(
             CircularProgressIndicator(
               modifier = Modifier.size(14.dp),
               color = MaterialTheme.colorScheme.secondary,
-              strokeWidth = 2.dp,
+              strokeWidth = 1.8.dp,
+              strokeCap = StrokeCap.Round,
             )
             Spacer(Modifier.width(6.dp))
           } else {
@@ -264,17 +267,6 @@ internal fun HeroCountdownCard(
       }
     }
 
-    val goldBorderBrush = remember(paletteAccents.goldAccent) {
-      Brush.horizontalGradient(
-        colors = listOf(
-          Color(0xFF92400E),
-          Color(0xFFF59E0B),
-          Color(0xFFFCD34D),
-          Color(0xFFF59E0B),
-          Color(0xFF92400E),
-        )
-      )
-    }
     val heroBgBrush = remember(isNurAlFajr, skyStops, paletteAccents.heroGradient) {
       if (isNurAlFajr) {
         Brush.verticalGradient(colors = skyStops)
@@ -315,57 +307,50 @@ internal fun HeroCountdownCard(
       }
     }
     val countdownGlowShadow = remember(isNurAlFajr, isLightTheme) {
-      if (isNurAlFajr) {
-        if (isLightTheme) {
-          Shadow(
-            color = Color.Transparent,
-            offset = Offset(0f, 0f),
-            blurRadius = 0f,
-          )
-        } else {
-          Shadow(
-            color = Color(0xB8F2C879),
-            offset = Offset(0f, 0f),
-            blurRadius = 18f,
-          )
-        }
+      if (isLightTheme) {
+        Shadow(
+          color = Color.Transparent,
+          offset = Offset(0f, 0f),
+          blurRadius = 0f,
+        )
+      } else if (isNurAlFajr) {
+        Shadow(
+          color = Color(0x4DF2C879),
+          offset = Offset(0f, 0f),
+          blurRadius = 10f,
+        )
       } else {
         Shadow(
-          color = Color(0xB8F59E0B),
+          color = Color(0x4DF59E0B),
           offset = Offset(0f, 0f),
-          blurRadius = 18f,
+          blurRadius = 10f,
         )
       }
     }
+    val heroBorderColor = if (isLightTheme) {
+      MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+    } else {
+      Color.White.copy(alpha = 0.12f)
+    }
 
-    // Warm Amber Sunset Horizon Hero Countdown Card with Centered Luminous Mihrab Silhouette Arch
+    // Hero Countdown Card with subtle Mihrab Silhouette Arch
     Card(
       modifier = Modifier.fillMaxWidth(),
       shape = RoundedCornerShape(24.dp),
-      elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-      border = if (isNurAlFajr) {
-        BorderStroke(
-          width = 1.4.dp,
-          color = if (isLightTheme) Color(0x66B4893C) else Color(0xFFF2C879),
-        )
-      } else {
-        BorderStroke(
-          width = 1.4.dp,
-          brush = goldBorderBrush,
-        )
-      },
+      elevation = CardDefaults.cardElevation(defaultElevation = if (isLightTheme) 2.dp else 0.dp),
+      border = BorderStroke(width = 1.dp, color = heroBorderColor),
     ) {
       Box(
         modifier = Modifier
           .fillMaxWidth()
           .background(heroBgBrush),
       ) {
-        // Warm amber sunset horizon mosque artwork
+        // Warm sunset horizon mosque artwork
         Image(
           painter = painterResource(id = R.drawable.img_hero_mihrab),
           contentDescription = null,
           contentScale = ContentScale.Crop,
-          alpha = 0.42f,
+          alpha = 0.30f,
           modifier = Modifier.matchParentSize(),
         )
         Box(
@@ -373,7 +358,7 @@ internal fun HeroCountdownCard(
             .matchParentSize()
             .background(heroScrimBrush)
         )
-        // Centered luminous geometric Mihrab silhouette arch framing the countdown
+        // Centered subtle geometric Mihrab silhouette arch framing the countdown
         Spacer(
           modifier = Modifier
             .matchParentSize()
@@ -400,20 +385,40 @@ internal fun HeroCountdownCard(
                 lineTo(archRight, archBottom)
               }
               val mihrabFillBrush = Brush.verticalGradient(
-                colors = listOf(
-                  Color(0x38F59E0B),
-                  Color(0x18D97706),
-                  Color(0x05000000),
-                )
+                colors = if (isLightTheme && isNurAlFajr) {
+                  listOf(
+                    Color(0x18B4893C),
+                    Color(0x0AB4893C),
+                    Color.Transparent,
+                  )
+                } else {
+                  listOf(
+                    Color(0x1EF59E0B),
+                    Color(0x0CD97706),
+                    Color.Transparent,
+                  )
+                }
               )
               val mihrabStrokeBrush = Brush.verticalGradient(
-                colors = listOf(
-                  Color(0xD9FCD34D),
-                  Color(0x88F59E0B),
-                  Color(0x22B45309),
-                )
+                colors = if (isLightTheme && isNurAlFajr) {
+                  listOf(
+                    Color(0x4DB4893C),
+                    Color(0x26B4893C),
+                    Color(0x08B4893C),
+                  )
+                } else {
+                  listOf(
+                    Color(0x59FCD34D),
+                    Color(0x2EF59E0B),
+                    Color(0x0AB45309),
+                  )
+                }
               )
-              val strokeStyle = Stroke(width = 1.6.dp.toPx())
+              val strokeStyle = Stroke(
+                width = 1.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+              )
               onDrawBehind {
                 drawPath(path = mihrabPath, brush = mihrabFillBrush)
                 drawPath(path = mihrabPath, brush = mihrabStrokeBrush, style = strokeStyle)
@@ -424,7 +429,7 @@ internal fun HeroCountdownCard(
         Column(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 20.dp, vertical = 18.dp),
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
           Text(
@@ -441,20 +446,20 @@ internal fun HeroCountdownCard(
             textAlign = TextAlign.Center,
           )
 
-          Spacer(Modifier.height(2.dp))
+          Spacer(Modifier.height(4.dp))
 
           Text(
             text = if (isAr) "الوقت المتبقي" else strings.startsIn,
             style = MaterialTheme.typography.bodyMedium,
             color = if (isNurAlFajr) {
-              if (isLightTheme) Color(0xFF3E4E5E) else Color(0xFFC9D6E2)
+              if (isLightTheme) Color(0xFF3E4E5E) else Color(0xFFC9D6E2).copy(alpha = 0.88f)
             } else {
-              Color(0xFFE7D8C5)
+              Color(0xFFE7D8C5).copy(alpha = 0.88f)
             },
             textAlign = TextAlign.Center,
           )
 
-          Spacer(Modifier.height(3.dp))
+          Spacer(Modifier.height(4.dp))
 
           LiveCountdownText(
             countdownTextFlow = countdownTextFlow,
@@ -613,7 +618,10 @@ internal fun HeroCountdownCard(
               text = uiState.nextPrayer?.formattedTime?.let {
                 localizePrayerTimeForDisplay(it, isArabicUi)
               } ?: "--:--",
-              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+              style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum",
+              ),
               color = if (isNurAlFajr) {
                 if (isLightTheme) Color(0xFF16283D) else Color(0xFFF2C879)
               } else {
@@ -652,7 +660,7 @@ internal fun LiveCountdownText(
   }
   Text(
     text = if (prefix.isBlank()) liveText else "$prefix $liveText",
-    style = style,
+    style = style.copy(fontFeatureSettings = "tnum"),
     color = color,
   )
 }

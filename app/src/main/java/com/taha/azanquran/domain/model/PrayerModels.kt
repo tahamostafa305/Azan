@@ -273,6 +273,27 @@ enum class ThemePalette(
     titleEn = "Nur al-Fajr",
     subtitleAr = "سماء الفجر وذهب الشروق",
     subtitleEn = "Dawn Sky & Sunrise Gold",
+  ),
+  DYNAMIC_SKY(
+    key = "DYNAMIC_SKY",
+    titleAr = "السماء الحيّة",
+    titleEn = "Dynamic Prayer Sky",
+    subtitleAr = "يتغيّر تلقائياً حسب وقت الصلاة",
+    subtitleEn = "Shifts with each prayer time",
+  ),
+  SANCTUARY_LIGHT(
+    key = "SANCTUARY_LIGHT",
+    titleAr = "الرخام النهاري",
+    titleEn = "Sanctuary Marble",
+    subtitleAr = "أبيض دافئ هادئ مع زمرد مطفأ",
+    subtitleEn = "Warm ivory & muted emerald",
+  ),
+  EDITORIAL_MONO(
+    key = "EDITORIAL_MONO",
+    titleAr = "حبر وورق",
+    titleEn = "Editorial Ink",
+    subtitleAr = "بساطة فاخرة بتباين هادئ",
+    subtitleEn = "Minimal ink & paper contrast",
   );
 
   companion object {

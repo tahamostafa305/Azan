@@ -5,18 +5,24 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,7 +40,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -83,13 +89,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -127,6 +139,7 @@ import com.taha.azanquran.ui.components.IqamaSettingsBottomSheet
 import com.taha.azanquran.ui.components.OfflineMadinaMushafSettingsCard
 import com.taha.azanquran.ui.components.PeriodicReminderSettingsCard
 import com.taha.azanquran.ui.components.SmartwatchBridgeSheet
+import com.taha.azanquran.ui.theme.colorSchemeFor
 import com.taha.azanquran.ui.theme.isDynamicColorEnabled
 import com.taha.azanquran.ui.theme.paletteAccentsFor
 import com.taha.azanquran.ui.theme.setDynamicColorEnabled
@@ -201,6 +214,7 @@ fun SettingsScreen(
   primaryMosque: SavedMosqueEntity? = null,
 ) {
   val context = LocalContext.current
+  val haptic = LocalHapticFeedback.current
   val lifecycleOwner = LocalLifecycleOwner.current
   val strings = LocalAppStrings.current
   val scope = rememberCoroutineScope()
@@ -369,7 +383,10 @@ fun SettingsScreen(
               ThemeMode.entries.forEach { mode ->
                 FilterChip(
                   selected = settings.themeMode == mode,
-                  onClick = { onThemeChange(mode) },
+                  onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onThemeChange(mode)
+                  },
                   label = {
                     Text(
                       when (mode) {
@@ -394,81 +411,37 @@ fun SettingsScreen(
               style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
               color = MaterialTheme.colorScheme.onSurface,
             )
+            val isSystemDark = isSystemInDarkTheme()
+            val isDarkPreview = when (settings.themeMode) {
+              ThemeMode.DARK -> true
+              ThemeMode.LIGHT -> false
+              ThemeMode.SYSTEM -> isSystemDark
+            }
             Column(
-              verticalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(10.dp),
               modifier = Modifier
                 .fillMaxWidth()
                 .testTag("settings_palette_picker"),
             ) {
-              ThemePalette.entries.forEach { palette ->
-                val isSelected = settings.themePalette == palette
-                val accents = remember(palette) { paletteAccentsFor(palette) }
-                Surface(
-                  shape = RoundedCornerShape(16.dp),
-                  color = if (isSelected) {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                  } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                  },
-                  border = BorderStroke(
-                    width = if (isSelected) 2.dp else 1.dp,
-                    color = if (isSelected) {
-                      MaterialTheme.colorScheme.primary
-                    } else {
-                      MaterialTheme.colorScheme.outlineVariant
-                    },
-                  ),
+              ThemePalette.entries.chunked(2).forEach { rowPalettes ->
+                Row(
+                  horizontalArrangement = Arrangement.spacedBy(10.dp),
                   modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable { onThemePaletteChange(palette) }
-                    .minimumInteractiveComponentSize()
-                    .testTag("settings_palette_${palette.name.lowercase()}"),
+                    .height(IntrinsicSize.Max),
                 ) {
-                  Row(
-                    modifier = Modifier
-                      .fillMaxWidth()
-                      .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                  ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
-                      listOf(
-                        accents.previewPrimary,
-                        accents.previewSecondary,
-                        accents.previewAccent,
-                      ).forEach { swatchColor ->
-                        Box(
-                          modifier = Modifier
-                            .size(22.dp)
-                            .clip(CircleShape)
-                            .background(swatchColor)
-                            .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape),
-                        )
-                      }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                      Text(
-                        text = if (isAr) palette.titleAr else palette.titleEn,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                          fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                      )
-                      Text(
-                        text = if (isAr) palette.subtitleAr else palette.subtitleEn,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    }
-                    if (isSelected) {
-                      Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = if (isAr) "مختار" else "Selected",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp),
-                      )
-                    }
+                  rowPalettes.forEach { palette ->
+                    ThemePalettePreviewCard(
+                      palette = palette,
+                      isSelected = settings.themePalette == palette,
+                      isDarkPreview = isDarkPreview,
+                      isAr = isAr,
+                      onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onThemePaletteChange(palette)
+                      },
+                      modifier = Modifier.weight(1f),
+                    )
                   }
                 }
               }
@@ -1518,6 +1491,211 @@ fun SettingsScreen(
         }
       },
     )
+  }
+}
+
+@Composable
+private fun ThemePalettePreviewCard(
+  palette: ThemePalette,
+  isSelected: Boolean,
+  isDarkPreview: Boolean,
+  isAr: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val previewScheme = remember(palette, isDarkPreview) { colorSchemeFor(palette, isDarkPreview) }
+  val accents = remember(palette) { paletteAccentsFor(palette) }
+  val activeOutlineColor by animateColorAsState(
+    targetValue = if (isSelected) {
+      MaterialTheme.colorScheme.primary
+    } else {
+      MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+    },
+    animationSpec = tween(durationMillis = 220),
+    label = "paletteBorder_${palette.name}",
+  )
+  val cardContainerColor by animateColorAsState(
+    targetValue = if (isSelected) {
+      MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
+    } else {
+      MaterialTheme.colorScheme.surfaceContainerLow
+    },
+    animationSpec = tween(durationMillis = 220),
+    label = "paletteContainer_${palette.name}",
+  )
+  val borderWidth by animateDpAsState(
+    targetValue = if (isSelected) 2.dp else 1.dp,
+    animationSpec = tween(durationMillis = 200),
+    label = "paletteBorderWidth_${palette.name}",
+  )
+  val heroStops = remember(accents, previewScheme) {
+    val stops = if (accents.heroGradient.size >= 2) {
+      accents.heroGradient
+    } else {
+      listOf(previewScheme.primary, previewScheme.secondary)
+    }
+    if (stops.size > 3) stops.take(3) else stops
+  }
+  val heroIsLight = remember(heroStops) { heroStops.first().luminance() > 0.5f }
+  val heroTextColor = if (heroIsLight) previewScheme.onSurface else Color(0xFFFAF7F2)
+  val heroAccentColor = if (heroIsLight) previewScheme.primary else accents.goldAccent
+
+  Surface(
+    shape = RoundedCornerShape(18.dp),
+    color = cardContainerColor,
+    border = BorderStroke(borderWidth, activeOutlineColor),
+    modifier = modifier
+      .fillMaxHeight()
+      .clip(RoundedCornerShape(18.dp))
+      .clickable(onClick = onClick)
+      .minimumInteractiveComponentSize()
+      .testTag("settings_palette_${palette.name.lowercase()}"),
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(8.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .clip(RoundedCornerShape(12.dp))
+          .background(previewScheme.background)
+          .border(
+            width = 0.75.dp,
+            color = previewScheme.outlineVariant.copy(alpha = 0.55f),
+            shape = RoundedCornerShape(12.dp),
+          )
+          .padding(7.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+      ) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(Brush.horizontalGradient(heroStops))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = if (isAr) "الفجر" else "Fajr",
+            style = MaterialTheme.typography.labelSmall.copy(
+              fontWeight = FontWeight.SemiBold,
+              fontSize = 10.sp,
+            ),
+            color = heroTextColor,
+            maxLines = 1,
+          )
+          Text(
+            text = "04:52",
+            style = MaterialTheme.typography.labelMedium.copy(
+              fontWeight = FontWeight.Bold,
+              fontSize = 11.sp,
+              fontFeatureSettings = "tnum",
+            ),
+            color = heroAccentColor,
+            maxLines = 1,
+          )
+        }
+
+        Surface(
+          shape = RoundedCornerShape(7.dp),
+          color = previewScheme.surface,
+          border = BorderStroke(0.5.dp, previewScheme.outlineVariant.copy(alpha = 0.45f)),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 7.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+              listOf(
+                previewScheme.primary,
+                accents.previewSecondary,
+                accents.previewAccent,
+              ).forEach { dotColor ->
+                Box(
+                  modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(dotColor),
+                )
+              }
+            }
+            Box(
+              modifier = Modifier
+                .width(24.dp)
+                .height(4.dp)
+                .clip(CircleShape)
+                .background(previewScheme.onSurface.copy(alpha = 0.25f)),
+            )
+          }
+        }
+      }
+
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Column(
+          modifier = Modifier.weight(1f),
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          Text(
+            text = if (isAr) palette.titleAr else palette.titleEn,
+            style = MaterialTheme.typography.labelLarge.copy(
+              fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+              fontSize = 12.sp,
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          Text(
+            text = if (isAr) palette.subtitleAr else palette.subtitleEn,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        Box(
+          modifier = Modifier
+            .size(20.dp)
+            .clip(CircleShape)
+            .background(
+              if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+            )
+            .border(
+              width = 1.5.dp,
+              color = if (isSelected) {
+                MaterialTheme.colorScheme.primary
+              } else {
+                MaterialTheme.colorScheme.outlineVariant
+              },
+              shape = CircleShape,
+            ),
+          contentAlignment = Alignment.Center,
+        ) {
+          if (isSelected) {
+            Icon(
+              imageVector = Icons.Default.Check,
+              contentDescription = if (isAr) "مختار" else "Selected",
+              tint = MaterialTheme.colorScheme.onPrimary,
+              modifier = Modifier.size(12.dp),
+            )
+          }
+        }
+      }
+    }
   }
 }
 

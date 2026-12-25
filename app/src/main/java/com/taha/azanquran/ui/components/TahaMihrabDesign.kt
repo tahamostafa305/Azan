@@ -1,8 +1,10 @@
 package com.taha.azanquran.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -408,8 +410,8 @@ data class FloatingNavItemData(
 )
 
 /**
- * Floating Obsidian Capsule Bottom Navigation Bar with thin warm amber border, glowing luminous
- * icons, and explicit system navigation bar inset handling.
+ * Floating capsule bottom navigation bar with soft tonal translucency, hairline border, gentle
+ * elevation shadow, and smooth animated active indicator pill.
  */
 @Composable
 fun TahaFloatingGlassNavBar(
@@ -418,71 +420,31 @@ fun TahaFloatingGlassNavBar(
   onSelectRoute: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val palette = LocalTahaPaletteColors.current
-  val isNurAlFajr = LocalActiveThemePalette.current == ThemePalette.NUR_ALFAJR
-  val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
+  val colorScheme = MaterialTheme.colorScheme
+  val isLightTheme = colorScheme.background.luminance() > 0.5f
 
-  val glassSurface = if (isNurAlFajr) {
-    if (isLightTheme) Color(0xF5F7F3EA) else Color(0xF216283D)
-  } else if (isLightTheme) {
-    Color(0xF5FFFFFF)
-  } else {
-    Color(0xF212110F)
-  }
-  val glassBorder = if (isNurAlFajr) {
-    if (isLightTheme) Color(0x66B4893C) else Color(0x66F2C879)
-  } else if (isLightTheme) {
-    Color(0x66D97706)
-  } else {
-    Color(0xFF3D2E18)
-  }
-  val inactiveColor = if (isNurAlFajr) {
-    if (isLightTheme) Color(0xFF4E5B69) else Color(0xFFA9B8C6)
-  } else if (isLightTheme) {
-    Color(0xFF6B6258)
-  } else {
-    Color(0xFFA8A29E)
-  }
-
-  val activePillBrush = remember(isLightTheme, isNurAlFajr, palette.goldAccent) {
-    if (isNurAlFajr) {
-      if (isLightTheme) {
-        Brush.linearGradient(
-          colors = listOf(
-            Color(0x33F2C879),
-            Color(0x22B4893C),
-          )
-        )
-      } else {
-        Brush.linearGradient(
-          colors = listOf(
-            Color(0x3DF2C879),
-            Color(0x28E8A26A),
-          )
-        )
-      }
-    } else if (isLightTheme) {
-      Brush.linearGradient(
-        colors = listOf(
-          Color(0x28D97706),
-          Color(0x3DF59E0B),
-        )
-      )
+  val glassSurface by animateColorAsState(
+    targetValue = if (isLightTheme) {
+      colorScheme.surface.copy(alpha = 0.92f)
     } else {
-      Brush.linearGradient(
-        colors = listOf(
-          Color(0x3DF59E0B),
-          Color(0x28B45309),
-        )
-      )
-    }
-  }
+      colorScheme.surfaceContainer.copy(alpha = 0.88f)
+    },
+    animationSpec = tween(durationMillis = 280),
+    label = "navGlassSurface",
+  )
+  val glassBorder by animateColorAsState(
+    targetValue = colorScheme.outlineVariant.copy(alpha = if (isLightTheme) 0.62f else 0.48f),
+    animationSpec = tween(durationMillis = 280),
+    label = "navGlassBorder",
+  )
+  val inactiveColor = colorScheme.onSurfaceVariant.copy(alpha = 0.84f)
+  val activeAccent = colorScheme.primary
 
   val isCompactFiveTabs = items.size >= 5
   val outerHorizontalPadding = if (isCompactFiveTabs) 12.dp else 16.dp
   val rowHorizontalPadding = if (isCompactFiveTabs) 6.dp else 8.dp
-  val pillWidth = if (isCompactFiveTabs) 44.dp else 48.dp
-  val pillHeight = if (isCompactFiveTabs) 32.dp else 34.dp
+  val pillWidth = if (isCompactFiveTabs) 46.dp else 52.dp
+  val pillHeight = if (isCompactFiveTabs) 30.dp else 32.dp
   val itemHorizontalPadding = if (isCompactFiveTabs) 2.dp else 4.dp
   val labelFontSize = if (isCompactFiveTabs) 10.5.sp else 11.sp
 
@@ -494,11 +456,11 @@ fun TahaFloatingGlassNavBar(
     contentAlignment = Alignment.Center,
   ) {
     Surface(
-      shape = RoundedCornerShape(30.dp),
+      shape = RoundedCornerShape(32.dp),
       color = glassSurface,
-      shadowElevation = 6.dp,
+      shadowElevation = 10.dp,
       tonalElevation = 0.dp,
-      border = BorderStroke(1.dp, glassBorder),
+      border = BorderStroke(0.75.dp, glassBorder),
       modifier = Modifier
         .fillMaxWidth()
         .testTag("floating_glass_nav_bar"),
@@ -512,14 +474,34 @@ fun TahaFloatingGlassNavBar(
       ) {
         items.forEach { tab ->
           val selected = currentRoute == tab.route
-          val activeAccent = if (isNurAlFajr) {
-            if (isLightTheme) Color(0xFF16283D) else Color(0xFFF2C879)
-          } else if (isLightTheme) {
-            Color(0xFFD97706)
-          } else {
-            Color(0xFFFCD34D)
-          }
-          val labelColor = if (selected) activeAccent else inactiveColor
+          val indicatorWidth by animateDpAsState(
+            targetValue = if (selected) pillWidth else 20.dp,
+            animationSpec = tween(durationMillis = 220),
+            label = "navIndicatorWidth_${tab.route}",
+          )
+          val indicatorBg by animateColorAsState(
+            targetValue = if (selected) {
+              activeAccent.copy(alpha = if (isLightTheme) 0.14f else 0.18f)
+            } else {
+              Color.Transparent
+            },
+            animationSpec = tween(durationMillis = 220),
+            label = "navIndicatorBg_${tab.route}",
+          )
+          val indicatorBorder by animateColorAsState(
+            targetValue = if (selected) {
+              activeAccent.copy(alpha = if (isLightTheme) 0.34f else 0.44f)
+            } else {
+              Color.Transparent
+            },
+            animationSpec = tween(durationMillis = 220),
+            label = "navIndicatorBorder_${tab.route}",
+          )
+          val contentTint by animateColorAsState(
+            targetValue = if (selected) activeAccent else inactiveColor,
+            animationSpec = tween(durationMillis = 200),
+            label = "navTint_${tab.route}",
+          )
 
           Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -527,34 +509,30 @@ fun TahaFloatingGlassNavBar(
             modifier = Modifier
               .weight(1f)
               .minimumInteractiveComponentSize()
-              .clip(RoundedCornerShape(22.dp))
+              .clip(RoundedCornerShape(24.dp))
               .clickable { onSelectRoute(tab.route) }
               .padding(vertical = 4.dp, horizontal = itemHorizontalPadding)
               .testTag("nav_tab_${tab.route}"),
           ) {
             Box(
-              modifier = Modifier
-                .size(width = pillWidth, height = pillHeight)
-                .clip(CircleShape)
-                .then(
-                  if (selected) {
-                    Modifier
-                      .background(activePillBrush)
-                      .border(
-                        width = 1.1.dp,
-                        color = activeAccent.copy(alpha = 0.85f),
-                        shape = CircleShape,
-                      )
-                  } else {
-                    Modifier
-                  }
-                ),
+              modifier = Modifier.size(width = pillWidth, height = pillHeight),
               contentAlignment = Alignment.Center,
             ) {
+              Box(
+                modifier = Modifier
+                  .size(width = indicatorWidth, height = pillHeight)
+                  .clip(CircleShape)
+                  .background(indicatorBg)
+                  .border(
+                    width = 0.75.dp,
+                    color = indicatorBorder,
+                    shape = CircleShape,
+                  ),
+              )
               Icon(
                 imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                 contentDescription = tab.label,
-                tint = if (selected) activeAccent else inactiveColor,
+                tint = contentTint,
                 modifier = Modifier.size(20.dp),
               )
             }
@@ -565,7 +543,7 @@ fun TahaFloatingGlassNavBar(
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 fontSize = labelFontSize,
               ),
-              color = labelColor,
+              color = contentTint,
               maxLines = 1,
               softWrap = false,
               overflow = TextOverflow.Ellipsis,
