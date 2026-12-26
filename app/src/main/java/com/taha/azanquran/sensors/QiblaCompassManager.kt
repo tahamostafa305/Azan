@@ -69,19 +69,15 @@ class QiblaCompassManager(context: Context) {
 
     fun shouldEmit(newAzimuth: Float): Boolean {
       val nowMs = android.os.SystemClock.elapsedRealtime()
-      if (lastEmittedAzimuth.isNaN()) {
-        lastEmittedAzimuth = newAzimuth
-        lastEmittedTimeMs = nowMs
-        return true
-      }
+      val isFirst = lastEmittedAzimuth.isNaN()
       val deltaTime = nowMs - lastEmittedTimeMs
-      val deltaAngle = kotlin.math.abs((((newAzimuth - lastEmittedAzimuth) + 540f) % 360f) - 180f)
-      if (deltaTime >= MIN_EMIT_INTERVAL_MS && deltaAngle >= MIN_ANGLE_CHANGE_DEG) {
+      val deltaAngle = if (isFirst) 0f else kotlin.math.abs((((newAzimuth - lastEmittedAzimuth) + 540f) % 360f) - 180f)
+      val emit = isFirst || (deltaTime >= MIN_EMIT_INTERVAL_MS && deltaAngle >= MIN_ANGLE_CHANGE_DEG)
+      if (emit) {
         lastEmittedAzimuth = newAzimuth
         lastEmittedTimeMs = nowMs
-        return true
       }
-      return false
+      return emit
     }
 
     val listener = object : SensorEventListener {

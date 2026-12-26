@@ -95,18 +95,17 @@ internal fun formatTimeArabic12h(hour24: Int, minute: Int): String {
 
 /** Formats `YYYY-MM-DD` dateKey in Arabic (e.g. `السبت 26 ديسمبر 2026`), independent of device locale. */
 internal fun formatGregorianArabic(dateKey: String?, fallback: String): String {
-  val parts = dateKey?.split("-") ?: return fallback
-  if (parts.size != 3) return fallback
-  val year = parts[0].toIntOrNull() ?: return fallback
-  val month = (parts[1].toIntOrNull() ?: return fallback) - 1
-  val day = parts[2].toIntOrNull() ?: return fallback
-  if (month !in 0..11) return fallback
-  val cal = Calendar.getInstance().apply {
-    set(year, month, day, 12, 0, 0)
+  val parts = dateKey?.split("-")?.takeIf { it.size == 3 }
+  val year = parts?.get(0)?.toIntOrNull()
+  val month = parts?.get(1)?.toIntOrNull()?.minus(1)
+  val day = parts?.get(2)?.toIntOrNull()
+  return if (year != null && month != null && day != null && month in 0..11) {
+    val cal = Calendar.getInstance().apply { set(year, month, day, 12, 0, 0) }
+    val dayName = ARABIC_WEEKDAYS.getOrNull(cal.get(Calendar.DAY_OF_WEEK)).orEmpty()
+    "$dayName $day ${ARABIC_MONTHS[month]} $year".trim()
+  } else {
+    fallback
   }
-  val dayName = ARABIC_WEEKDAYS.getOrNull(cal.get(Calendar.DAY_OF_WEEK)).orEmpty()
-  val monthName = ARABIC_MONTHS[month]
-  return "$dayName $day $monthName $year".trim()
 }
 
 /** Formats coordinates with explicit N/S and E/W indicators (e.g. `31.2408 N, 32.2985 E`). */
