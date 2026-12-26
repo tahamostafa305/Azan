@@ -645,6 +645,47 @@ fun SettingsScreen(
           }
         }
 
+        // 1b. New / Classic UI toggle (ui-redesign-v1)
+        item(key = "sec_ui_mode", contentType = "settings_section") {
+          val useNewUi by com.taha.azanquran.ui.screens.redesign.UiModePreferences
+            .observe(context)
+            .collectAsStateWithLifecycle()
+          SettingsSectionCard(
+            icon = Icons.Default.Palette,
+            title = if (isAr) "الواجهة الجديدة / القديمة" else "New / Classic UI",
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                  text = if (isAr) "تفعيل الواجهة الجديدة" else "Enable New UI",
+                  style = MaterialTheme.typography.titleSmall,
+                  fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                  text = if (isAr) {
+                    "يمكنك العودة للواجهة القديمة في أي وقت"
+                  } else {
+                    "You can switch back to the classic UI anytime"
+                  },
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
+              Switch(
+                checked = useNewUi,
+                onCheckedChange = {
+                  com.taha.azanquran.ui.screens.redesign.UiModePreferences.setUseNewUi(context, it)
+                },
+                modifier = Modifier.testTag("settings_new_ui_toggle"),
+              )
+            }
+          }
+        }
+
         // 2. Prayer Times Calculation
         item(key = "sec_calculation", contentType = "settings_section") {
           SettingsSectionCard(
