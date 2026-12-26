@@ -392,12 +392,14 @@ private fun DockedLocationBar(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
-          Text(
-            text = coordinatesText,
-            style = RedesignType.rowTrailing.copy(color = RedesignColors.textMuted),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
+          CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Text(
+              text = coordinatesText,
+              style = RedesignType.rowTrailing.copy(color = RedesignColors.textMuted),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
         }
       }
       Spacer(Modifier.width(RedesignDimens.sp10))

@@ -141,7 +141,7 @@ fun RedesignAthkarListScreen(
             modifier = Modifier
               .weight(1f)
               .fillMaxWidth(),
-            contentPadding = PaddingValues(top = RedesignDimens.sp4),
+            contentPadding = PaddingValues(top = RedesignDimens.sp4, bottom = RedesignDimens.sp22),
           ) {
             items(
               items = state.categories,

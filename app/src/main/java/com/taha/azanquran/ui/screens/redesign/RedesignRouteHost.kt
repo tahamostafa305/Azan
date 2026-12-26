@@ -127,7 +127,7 @@ fun RedesignHomeRoute(
     RedesignPrayerSlot(
       prayer = prayer,
       labelAr = prayerLabelAr(prayer),
-      formattedTime = entry?.formattedTime?.substringBefore(" ") ?: "--:--",
+      formattedTime = entry?.formattedTime ?: "--:--",
       isPast = isPast,
       isNext = isNext,
     )
@@ -143,7 +143,7 @@ fun RedesignHomeRoute(
       nextPrayerDateLine = schedule?.gregorianDate.orEmpty(),
       remainingText = formatCountdownArabic(countdown),
       prevPrayerLabel = prevEntry?.let { prayerLabelAr(it.prayer) } ?: "—",
-      prevPrayerTime = prevEntry?.formattedTime?.substringBefore(" ") ?: "--:--",
+      prevPrayerTime = prevEntry?.formattedTime ?: "--:--",
       progressFraction = progressFraction,
       prayers = slots,
     ),

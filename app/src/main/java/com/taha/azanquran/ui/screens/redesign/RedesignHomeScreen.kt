@@ -149,7 +149,7 @@ fun RedesignHomeScreen(
         }
 
         RedesignBottomBar(
-          activeTab = null,
+          activeTab = RedesignDockTab.HOME,
           onSelectTab = actions.onSelectDockTab,
         )
       }
@@ -424,7 +424,11 @@ private fun HomePrayerRail(
       ) {
         Text(
           text = slot.formattedTime,
-          style = RedesignType.railTime.copy(color = timeColor, fontWeight = timeWeight),
+          style = RedesignType.railTime.copy(
+            fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+            color = timeColor,
+            fontWeight = timeWeight,
+          ),
           maxLines = 1,
         )
         Spacer(Modifier.height(RedesignDimens.sp3))

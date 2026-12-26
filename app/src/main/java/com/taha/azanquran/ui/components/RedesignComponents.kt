@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -105,6 +106,7 @@ enum class RedesignDockTab(
   val labelAr: String,
   val icon: ImageVector,
 ) {
+  HOME("الرئيسية", Icons.Outlined.Mosque),
   QURAN("القرآن", Icons.Outlined.MenuBook),
   QIBLA("القبلة", Icons.Outlined.Explore),
   ATHKAR("الأذكار", Icons.Outlined.AutoAwesome),
@@ -143,7 +145,7 @@ fun RedesignBottomBar(
         val tint = if (isActive) RedesignColors.goldDeco else RedesignColors.textDock
         Column(
           modifier = Modifier
-            .width(66.dp)
+            .weight(1f)
             .clip(RedesignShapes.card)
             .clickable { onSelectTab(tab) }
             .padding(vertical = RedesignDimens.sp2)

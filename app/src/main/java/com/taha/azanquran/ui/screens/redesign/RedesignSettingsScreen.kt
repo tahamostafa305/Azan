@@ -150,13 +150,11 @@ fun RedesignSettingsScreen(
         value = state.numeralsLabel,
         onClick = onNumeralsClick,
       )
-      if (onUseNewUiToggle != null) {
-        SettingsToggleRow(
-          title = "الواجهة الجديدة",
-          checked = useNewUi,
-          onCheckedChange = onUseNewUiToggle,
-        )
-      }
+      SettingsToggleRow(
+        title = "الواجهة الجديدة (أوقفها للقديمة)",
+        checked = useNewUi,
+        onCheckedChange = { enabled -> onUseNewUiToggle?.invoke(enabled) },
+      )
 
       SettingsGroupHeader(title = "القرآن والأذكار")
       SettingsValueRow(

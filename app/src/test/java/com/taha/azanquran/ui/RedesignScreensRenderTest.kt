@@ -124,12 +124,12 @@ class RedesignScreensRenderTest {
   @Test
   fun homeScreen_rendersAndSavesPng() {
     val prayers = listOf(
-      RedesignPrayerSlot(PrayerName.FAJR, "الفجر", "5:16", isPast = true, isNext = false),
-      RedesignPrayerSlot(PrayerName.SUNRISE, "الشروق", "6:49", isPast = true, isNext = false),
-      RedesignPrayerSlot(PrayerName.DHUHR, "الظهر", "11:55", isPast = true, isNext = false),
-      RedesignPrayerSlot(PrayerName.ASR, "العصر", "2:43", isPast = true, isNext = false),
-      RedesignPrayerSlot(PrayerName.MAGHRIB, "المغرب", "5:02", isPast = true, isNext = false),
-      RedesignPrayerSlot(PrayerName.ISHA, "العشاء", "6:25", isPast = false, isNext = true),
+      RedesignPrayerSlot(PrayerName.FAJR, "الفجر", "5:16 ص", isPast = true, isNext = false),
+      RedesignPrayerSlot(PrayerName.SUNRISE, "الشروق", "6:49 ص", isPast = true, isNext = false),
+      RedesignPrayerSlot(PrayerName.DHUHR, "الظهر", "11:55 ص", isPast = true, isNext = false),
+      RedesignPrayerSlot(PrayerName.ASR, "العصر", "2:43 م", isPast = true, isNext = false),
+      RedesignPrayerSlot(PrayerName.MAGHRIB, "المغرب", "5:02 م", isPast = true, isNext = false),
+      RedesignPrayerSlot(PrayerName.ISHA, "العشاء", "6:25 م", isPast = false, isNext = true),
     )
     renderAndSavePng("01_home.png", fontScale = 1.0f) {
       RedesignHomeScreen(
@@ -339,9 +339,12 @@ class RedesignScreensRenderTest {
         onMushafFontSizeClick = {},
         onMorningAthkarClick = {},
         onEveningAthkarClick = {},
+        useNewUi = true,
+        onUseNewUiToggle = {},
       )
     }
     composeRule.onNodeWithText("الإعدادات").assertIsDisplayed()
-    composeRule.onNodeWithText("طه أذان • الإصدار ${BuildConfig.VERSION_NAME}").assertIsDisplayed()
+    composeRule.onNodeWithText("الواجهة الجديدة (أوقفها للقديمة)").assertIsDisplayed()
+    composeRule.onNodeWithText("طه أذان • الإصدار ${BuildConfig.VERSION_NAME}").assertExists()
   }
 }

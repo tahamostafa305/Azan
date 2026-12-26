@@ -867,6 +867,11 @@ private fun AzanMainScaffold(
   val onSelectRedesignDockTab: (RedesignDockTab) -> Unit = { tab ->
     showClassicSettingsInNewUi = false
     when (tab) {
+      RedesignDockTab.HOME -> navController.navigate(Routes.PRAYERS) {
+        popUpTo(Routes.PRAYERS) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+      }
       RedesignDockTab.QURAN -> navController.navigate(Routes.QURAN) {
         popUpTo(Routes.PRAYERS) { saveState = true }
         launchSingleTop = true
