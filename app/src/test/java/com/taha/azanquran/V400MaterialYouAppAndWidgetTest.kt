@@ -150,7 +150,7 @@ class V400MaterialYouAppAndWidgetTest {
     assertTrue(delay4x2 > 0L)
     val inflated4x2 = rv4x2.apply(app, FrameLayout(app))
     val container4x2 = inflated4x2.findViewById<View>(R.id.widget_container)
-    assertRounded24dpBackground("4x2 Material You", container4x2)
+    assertRounded9dpBackground("4x2 Material You", container4x2)
     assertEquals(
       expectedPalette.effectiveCardBackgroundArgb,
       container4x2.backgroundTintList?.defaultColor,
@@ -178,7 +178,7 @@ class V400MaterialYouAppAndWidgetTest {
     assertTrue(delay4x4 > 0L)
     val inflated4x4 = rv4x4.apply(app, FrameLayout(app))
     val container4x4 = inflated4x4.findViewById<View>(R.id.widget_container)
-    assertRounded24dpBackground("4x4 Material You", container4x4)
+    assertRounded9dpBackground("4x4 Material You", container4x4)
     assertEquals(
       expectedPalette.effectiveCardBackgroundArgb,
       container4x4.backgroundTintList?.defaultColor,
@@ -267,12 +267,12 @@ class V400MaterialYouAppAndWidgetTest {
     assertFalse(isDynamicColorEnabled(app))
   }
 
-  private fun assertRounded24dpBackground(label: String, container: View) {
+  private fun assertRounded9dpBackground(label: String, container: View) {
     val bg = container.background
     assertNotNull("$label background must not be null", bg)
     assertFalse("$label must not use flat ColorDrawable", bg is ColorDrawable)
     assertTrue("$label must use rounded GradientDrawable", bg is GradientDrawable)
-    val expectedRadiusPx = 24f * app.resources.displayMetrics.density
+    val expectedRadiusPx = 9f * app.resources.displayMetrics.density
     assertEquals("$label corner radius", expectedRadiusPx, (bg as GradientDrawable).cornerRadius, 0.5f)
   }
 }
