@@ -493,7 +493,7 @@ class BigNextPrayerWidgetThemeTest {
     val bg = container.background
     assertFalse("Widget container must not use flat ColorDrawable", bg is ColorDrawable)
     assertTrue("Widget container must use rounded GradientDrawable", bg is GradientDrawable)
-    val expectedRadiusPx = 24f * app.resources.displayMetrics.density
+    val expectedRadiusPx = 9f * app.resources.displayMetrics.density
     assertEquals(expectedRadiusPx, (bg as GradientDrawable).cornerRadius, 0.5f)
     if (expectedTintArgb != null) {
       assertEquals(expectedTintArgb, container.backgroundTintList?.defaultColor)

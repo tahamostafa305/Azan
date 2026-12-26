@@ -214,7 +214,7 @@ class AllWidgetsAccessibilityAndShapeTest {
     val bg = container.background
     assertFalse("$widgetName ($label) must not use flat ColorDrawable", bg is ColorDrawable)
     assertTrue("$widgetName ($label) must use rounded GradientDrawable", bg is GradientDrawable)
-    val expectedRadiusPx = 24f * app.resources.displayMetrics.density
+    val expectedRadiusPx = 9f * app.resources.displayMetrics.density
     assertEquals("$widgetName ($label) corner radius", expectedRadiusPx, (bg as GradientDrawable).cornerRadius, 0.5f)
   }
 
