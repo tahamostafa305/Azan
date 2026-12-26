@@ -1046,6 +1046,10 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
           override fun onPause() {
             if (!smartFajrChallengeLocked) stopPlaybackAndSelf()
           }
+
+          override fun onPlayFromSearch(query: String?, extras: android.os.Bundle?) {
+            // Azan playback service is not voice-searchable on Android Auto.
+          }
         },
         handler,
       )
