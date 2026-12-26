@@ -345,6 +345,6 @@ class RedesignScreensRenderTest {
     }
     composeRule.onNodeWithText("الإعدادات").assertIsDisplayed()
     composeRule.onNodeWithText("الواجهة الجديدة (أوقفها للقديمة)").assertIsDisplayed()
-    composeRule.onNodeWithText("طه أذان • الإصدار ${BuildConfig.VERSION_NAME}").assertExists()
+    composeRule.onNodeWithText("طه أذان • الإصدار ${BuildConfig.VERSION_NAME}").assertIsDisplayed()
   }
 }

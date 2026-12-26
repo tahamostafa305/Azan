@@ -173,7 +173,7 @@ fun RedesignSettingsScreen(
         onClick = onEveningAthkarClick,
       )
 
-      Spacer(Modifier.height(RedesignDimens.sp15))
+      Spacer(Modifier.height(RedesignDimens.sp11))
 
       Text(
         text = "طه أذان • الإصدار $resolvedVersion",
@@ -187,14 +187,14 @@ fun RedesignSettingsScreen(
 
 @Composable
 private fun SettingsGroupHeader(title: String) {
-  Spacer(Modifier.height(RedesignDimens.sp15))
+  Spacer(Modifier.height(RedesignDimens.sp10))
   Text(
     text = title,
     style = RedesignType.settingsGroup,
     maxLines = 1,
     modifier = Modifier
       .fillMaxWidth()
-      .padding(bottom = RedesignDimens.sp4),
+      .padding(bottom = RedesignDimens.sp3),
   )
 }
 
@@ -212,7 +212,7 @@ private fun SettingsValueRow(
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(vertical = RedesignDimens.sp10),
+        .padding(vertical = RedesignDimens.sp7),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
@@ -258,7 +258,7 @@ private fun SettingsToggleRow(
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(vertical = RedesignDimens.sp10),
+        .padding(vertical = RedesignDimens.sp7),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
