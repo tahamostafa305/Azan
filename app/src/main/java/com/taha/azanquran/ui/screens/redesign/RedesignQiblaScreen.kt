@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -199,7 +199,7 @@ private fun QiblaCompassDial(
       style = labelStyle,
       modifier = Modifier
         .align(AbsoluteAlignment.CenterRight)
-        .offset(x = 14.dp),
+        .absoluteOffset(x = 14.dp),
     )
     Text(
       text = "غرب",
