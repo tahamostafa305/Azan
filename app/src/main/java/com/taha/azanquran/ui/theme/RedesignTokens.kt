@@ -379,3 +379,17 @@ fun formatArabicAyahCount(count: Int): String = when {
   count in 3..10 -> "$count آيات"
   else -> "$count آية"
 }
+
+/**
+ * Ensures a Surah title has exactly one leading "سورة " prefix,
+ * handling both plain "سورة " and diacriticized "سُورَةُ ".
+ */
+fun ensureSingleSurahPrefix(rawName: String): String {
+  val trimmed = rawName.trim()
+  val stripped = trimmed.replace(Regex("[\u064B-\u065F\u0670]"), "")
+  return if (stripped.startsWith("سورة ") || stripped == "سورة") {
+    trimmed
+  } else {
+    "سورة $trimmed"
+  }
+}

@@ -64,6 +64,26 @@ class QiblaCompassManager(context: Context) {
       return (prev + diff * AZIMUTH_SMOOTH_ALPHA + 360f) % 360f
     }
 
+    var lastEmittedAzimuth = Float.NaN
+    var lastEmittedTimeMs = 0L
+
+    fun shouldEmit(newAzimuth: Float): Boolean {
+      val nowMs = android.os.SystemClock.elapsedRealtime()
+      if (lastEmittedAzimuth.isNaN()) {
+        lastEmittedAzimuth = newAzimuth
+        lastEmittedTimeMs = nowMs
+        return true
+      }
+      val deltaTime = nowMs - lastEmittedTimeMs
+      val deltaAngle = kotlin.math.abs((((newAzimuth - lastEmittedAzimuth) + 540f) % 360f) - 180f)
+      if (deltaTime >= MIN_EMIT_INTERVAL_MS && deltaAngle >= MIN_ANGLE_CHANGE_DEG) {
+        lastEmittedAzimuth = newAzimuth
+        lastEmittedTimeMs = nowMs
+        return true
+      }
+      return false
+    }
+
     val listener = object : SensorEventListener {
       override fun onSensorChanged(event: SensorEvent) {
         when (event.sensor.type) {
@@ -96,15 +116,17 @@ class QiblaCompassManager(context: Context) {
               val magDeg = ((Math.toDegrees(orientation[0].toDouble()) + 360.0) % 360.0).toFloat()
               val trueDeg = applyDeclination(magDeg, declination)
               smoothAzimuth = smoothAngle(smoothAzimuth, trueDeg)
-              trySend(
-                CompassReading(
-                  azimuthDegrees = smoothAzimuth,
-                  magneticAzimuthDegrees = magDeg,
-                  declinationDegrees = declination,
-                  hasSensor = true,
-                  needsCalibration = needsCal,
+              if (shouldEmit(smoothAzimuth)) {
+                trySend(
+                  CompassReading(
+                    azimuthDegrees = smoothAzimuth,
+                    magneticAzimuthDegrees = magDeg,
+                    declinationDegrees = declination,
+                    hasSensor = true,
+                    needsCalibration = needsCal,
+                  ),
                 )
-              )
+              }
             }
             return
           }
@@ -118,15 +140,17 @@ class QiblaCompassManager(context: Context) {
           ) ?: return
           val trueDeg = applyDeclination(magDeg, declination)
           smoothAzimuth = smoothAngle(smoothAzimuth, trueDeg)
-          trySend(
-            CompassReading(
-              azimuthDegrees = smoothAzimuth,
-              magneticAzimuthDegrees = magDeg,
-              declinationDegrees = declination,
-              hasSensor = true,
-              needsCalibration = needsCal,
+          if (shouldEmit(smoothAzimuth)) {
+            trySend(
+              CompassReading(
+                azimuthDegrees = smoothAzimuth,
+                magneticAzimuthDegrees = magDeg,
+                declinationDegrees = declination,
+                hasSensor = true,
+                needsCalibration = needsCal,
+              ),
             )
-          )
+          }
         }
       }
 
@@ -150,6 +174,8 @@ class QiblaCompassManager(context: Context) {
   companion object {
     private const val VECTOR_FILTER_ALPHA = 0.16f
     private const val AZIMUTH_SMOOTH_ALPHA = 0.22f
+    private const val MIN_EMIT_INTERVAL_MS = 66L
+    private const val MIN_ANGLE_CHANGE_DEG = 1.0f
 
     fun lowPass(input: FloatArray, output: FloatArray, alpha: Float) {
       for (i in 0 until minOf(input.size, output.size)) {

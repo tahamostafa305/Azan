@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -44,6 +45,7 @@ import com.taha.azanquran.ui.theme.RedesignColors
 import com.taha.azanquran.ui.theme.RedesignDimens
 import com.taha.azanquran.ui.theme.RedesignShapes
 import com.taha.azanquran.ui.theme.RedesignType
+import com.taha.azanquran.ui.theme.ensureSingleSurahPrefix
 import com.taha.azanquran.ui.theme.formatArabicAyahCount
 
 @Immutable
@@ -80,6 +82,7 @@ fun RedesignMushafReaderScreen(
         modifier = Modifier
           .weight(1f)
           .fillMaxWidth()
+          .statusBarsPadding()
           .padding(
             horizontal = RedesignDimens.screenPadHorizontal,
             vertical = RedesignDimens.screenPadTop,
@@ -125,7 +128,7 @@ private fun ReaderTopRow(
     RedesignCircleBackButton(onClick = onBack)
     Spacer(Modifier.width(RedesignDimens.sp9))
     Text(
-      text = "سورة $surahNameAr",
+      text = ensureSingleSurahPrefix(surahNameAr),
       style = RedesignType.readerTitle,
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
@@ -275,7 +278,7 @@ private fun SurahBanner(
     Spacer(Modifier.width(RedesignDimens.sp10))
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
       Text(
-        text = "سورة $surahNameAr",
+        text = ensureSingleSurahPrefix(surahNameAr),
         style = RedesignType.readerSurahBanner,
         maxLines = 1,
       )

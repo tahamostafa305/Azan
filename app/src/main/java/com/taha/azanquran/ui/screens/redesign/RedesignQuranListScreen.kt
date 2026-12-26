@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -52,6 +53,7 @@ import com.taha.azanquran.ui.theme.RedesignColors
 import com.taha.azanquran.ui.theme.RedesignDimens
 import com.taha.azanquran.ui.theme.RedesignShapes
 import com.taha.azanquran.ui.theme.RedesignType
+import com.taha.azanquran.ui.theme.ensureSingleSurahPrefix
 import com.taha.azanquran.ui.theme.formatArabicAyahCount
 
 @Immutable
@@ -116,6 +118,7 @@ fun RedesignQuranListScreen(
           modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
+            .statusBarsPadding()
             .padding(horizontal = RedesignDimens.screenPadHorizontal)
             .padding(top = RedesignDimens.screenPadTop),
         ) {
@@ -312,14 +315,14 @@ private fun QuranDirectoryList(
 
   LazyColumn(
     modifier = modifier,
-    contentPadding = PaddingValues(bottom = RedesignDimens.sp13),
+    contentPadding = PaddingValues(bottom = 36.dp),
   ) {
     if (activeTabIndex == 1) {
       items(juzGroups, key = { it.key }) { (juzNumber, itemsInJuz) ->
         val firstSurah = itemsInJuz.first()
         val lastSurah = itemsInJuz.last()
         val rangeLabel = if (firstSurah.number == lastSurah.number) {
-          "سورة ${firstSurah.nameAr}"
+          ensureSingleSurahPrefix(firstSurah.nameAr)
         } else {
           "من ${firstSurah.nameAr} إلى ${lastSurah.nameAr}"
         }
@@ -335,7 +338,7 @@ private fun QuranDirectoryList(
       items(surahs, key = { it.number }) { surah ->
         val originLabel = if (surah.isMakki) "مكية" else "مدنية"
         RedesignListRow(
-          title = "سورة ${surah.nameAr}",
+          title = ensureSingleSurahPrefix(surah.nameAr),
           subtitle = "$originLabel • ${formatArabicAyahCount(surah.ayahCount)}",
           trailingTop = "صفحة ${surah.startPage}",
           leading = { RedesignSurahOctagonBadge(number = surah.number) },

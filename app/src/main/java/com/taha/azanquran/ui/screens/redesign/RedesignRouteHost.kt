@@ -10,23 +10,29 @@ import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taha.azanquran.BuildConfig
 import com.taha.azanquran.data.local.DailyDhikrEntity
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.ThemeMode
+import com.taha.azanquran.domain.quran.BundledQuranStore
 import com.taha.azanquran.ui.components.RedesignDockTab
+import com.taha.azanquran.ui.theme.ensureSingleSurahPrefix
 import com.taha.azanquran.ui.viewmodel.PrayerDashboardViewModel
 import com.taha.azanquran.ui.viewmodel.QuranViewModel
 import com.taha.azanquran.ui.viewmodel.WorshipViewModel
 import java.text.NumberFormat
+import java.util.Calendar
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -41,6 +47,32 @@ private val DISPLAY_PRAYERS = listOf(
   PrayerName.ISHA,
 )
 
+private val ARABIC_WEEKDAYS = arrayOf(
+  "",
+  "الأحد",
+  "الاثنين",
+  "الثلاثاء",
+  "الأربعاء",
+  "الخميس",
+  "الجمعة",
+  "السبت",
+)
+
+private val ARABIC_MONTHS = arrayOf(
+  "يناير",
+  "فبراير",
+  "مارس",
+  "أبريل",
+  "مايو",
+  "يونيو",
+  "يوليو",
+  "أغسطس",
+  "سبتمبر",
+  "أكتوبر",
+  "نوفمبر",
+  "ديسمبر",
+)
+
 private fun prayerLabelAr(prayer: PrayerName): String = when (prayer) {
   PrayerName.FAJR -> "الفجر"
   PrayerName.SUNRISE -> "الشروق"
@@ -48,6 +80,69 @@ private fun prayerLabelAr(prayer: PrayerName): String = when (prayer) {
   PrayerName.ASR -> "العصر"
   PrayerName.MAGHRIB -> "المغرب"
   PrayerName.ISHA -> "العشاء"
+}
+
+/** Formats 24h time in Arabic (e.g. `11:52 ص` / `2:43 م`), independent of device locale. */
+internal fun formatTimeArabic12h(hour24: Int, minute: Int): String {
+  val suffix = if (hour24 < 12) "ص" else "م"
+  val hour12 = when {
+    hour24 == 0 -> 12
+    hour24 > 12 -> hour24 - 12
+    else -> hour24
+  }
+  return String.format(Locale.US, "%d:%02d %s", hour12, minute.coerceIn(0, 59), suffix)
+}
+
+/** Formats `YYYY-MM-DD` dateKey in Arabic (e.g. `السبت 26 ديسمبر 2026`), independent of device locale. */
+internal fun formatGregorianArabic(dateKey: String?, fallback: String): String {
+  val parts = dateKey?.split("-") ?: return fallback
+  if (parts.size != 3) return fallback
+  val year = parts[0].toIntOrNull() ?: return fallback
+  val month = (parts[1].toIntOrNull() ?: return fallback) - 1
+  val day = parts[2].toIntOrNull() ?: return fallback
+  if (month !in 0..11) return fallback
+  val cal = Calendar.getInstance().apply {
+    set(year, month, day, 12, 0, 0)
+  }
+  val dayName = ARABIC_WEEKDAYS.getOrNull(cal.get(Calendar.DAY_OF_WEEK)).orEmpty()
+  val monthName = ARABIC_MONTHS[month]
+  return "$dayName $day $monthName $year".trim()
+}
+
+/** Formats coordinates with explicit N/S and E/W indicators (e.g. `31.2408 N, 32.2985 E`). */
+internal fun formatQiblaCoordinates(lat: Double, lon: Double): String {
+  val latDir = if (lat >= 0.0) "N" else "S"
+  val lonDir = if (lon >= 0.0) "E" else "W"
+  return String.format(Locale.US, "%.4f %s, %.4f %s", abs(lat), latDir, abs(lon), lonDir)
+}
+
+/** Maps common English city/district names to Arabic so Arabic UI stays consistent. */
+internal fun localizeCityNameArabic(raw: String): String {
+  val cleaned = raw.trim()
+  if (cleaned.isEmpty()) return "القاهرة"
+  val lower = cleaned.lowercase(Locale.US)
+  return when {
+    lower.contains("port said") -> "بورسعيد"
+    lower.contains("el sharq") || lower.contains("el sharp") || lower.contains("al sharq") -> "بورسعيد"
+    lower.contains("cairo") -> "القاهرة"
+    lower.contains("giza") -> "الجيزة"
+    lower.contains("alexandria") -> "الإسكندرية"
+    lower.contains("mansoura") -> "المنصورة"
+    lower.contains("tanta") -> "طنطا"
+    lower.contains("ismailia") -> "الإسماعيلية"
+    lower.contains("suez") -> "السويس"
+    lower.contains("luxor") -> "الأقصر"
+    lower.contains("aswan") -> "أسوان"
+    lower.contains("makkah") || lower.contains("mecca") -> "مكة المكرمة"
+    lower.contains("madinah") || lower.contains("medina") -> "المدينة المنورة"
+    lower.contains("riyadh") -> "الرياض"
+    lower.contains("jeddah") -> "جدة"
+    lower.contains("dubai") -> "دبي"
+    lower.contains("doha") -> "الدوحة"
+    lower.contains("kuwait") -> "الكويت"
+    lower.contains("amman") -> "عمّان"
+    else -> cleaned
+  }
 }
 
 private fun formatCountdownArabic(raw: String): String {
@@ -128,23 +223,29 @@ fun RedesignHomeRoute(
     RedesignPrayerSlot(
       prayer = prayer,
       labelAr = prayerLabelAr(prayer),
-      formattedTime = entry?.formattedTime ?: "--:--",
+      formattedTime = entry?.let { formatTimeArabic12h(it.hour24, it.minute) } ?: "--:--",
       isPast = isPast,
       isNext = isNext,
     )
   }
 
+  val rawCity = schedule?.cityName?.ifBlank { uiState.settings.activeCity.name }
+    ?: uiState.settings.activeCity.name
+  val dateAr = remember(schedule?.dateKey, schedule?.gregorianDate) {
+    formatGregorianArabic(schedule?.dateKey, schedule?.gregorianDate.orEmpty())
+  }
+
   RedesignHomeScreen(
     state = RedesignHomeUiState(
-      cityName = schedule?.cityName?.ifBlank { uiState.settings.activeCity.name } ?: uiState.settings.activeCity.name,
+      cityName = localizeCityNameArabic(rawCity),
       hijriDateText = schedule?.hijriDate.orEmpty(),
       currentPrayer = currentPrayer,
       nextPrayerLabel = nextEntry?.let { prayerLabelAr(it.prayer) } ?: "—",
-      nextPrayerTime = nextEntry?.formattedTime ?: "--:--",
-      nextPrayerDateLine = schedule?.gregorianDate.orEmpty(),
+      nextPrayerTime = nextEntry?.let { formatTimeArabic12h(it.hour24, it.minute) } ?: "--:--",
+      nextPrayerDateLine = dateAr,
       remainingText = formatCountdownArabic(countdown),
       prevPrayerLabel = prevEntry?.let { prayerLabelAr(it.prayer) } ?: "—",
-      prevPrayerTime = prevEntry?.formattedTime ?: "--:--",
+      prevPrayerTime = prevEntry?.let { formatTimeArabic12h(it.hour24, it.minute) } ?: "--:--",
       progressFraction = progressFraction,
       prayers = slots,
     ),
@@ -165,12 +266,14 @@ fun RedesignQuranRoute(
   onSelectDockTab: (RedesignDockTab) -> Unit,
   onOpenLocation: () -> Unit,
 ) {
+  val context = LocalContext.current
   val prayerUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
   val quranUi by quranViewModel.uiState.collectAsStateWithLifecycle()
   val selected = quranUi.selectedSurah
 
   if (selected != null) {
-    val firstPage = selected.ayahs.firstOrNull()?.page ?: quranUi.lastPageNumber
+    val firstPage = selected.ayahs.firstOrNull()?.page
+      ?: BundledQuranStore.getStartingPageForSurah(selected.meta.number, context)
     val firstJuz = selected.ayahs.firstOrNull()?.juz ?: 1
     RedesignMushafReaderScreen(
       state = RedesignMushafReaderUiState(
@@ -202,29 +305,34 @@ fun RedesignQuranRoute(
   }
   val currentPrayer = prayerUi.schedule?.entries
     ?.lastOrNull { it.epochMillis <= System.currentTimeMillis() }?.prayer
+  val rawCity = prayerUi.schedule?.cityName ?: prayerUi.settings.activeCity.name
+
+  val surahItems = remember(displayed, quranUi.bookmarks, context) {
+    displayed.map { meta ->
+      val realStartPage = BundledQuranStore.getStartingPageForSurah(meta.number, context)
+      RedesignSurahItem(
+        number = meta.number,
+        nameAr = meta.arabicName,
+        isMakki = meta.revelationType.equals("Meccan", ignoreCase = true),
+        ayahCount = meta.ayahCount,
+        startPage = realStartPage,
+        juz = ((realStartPage - 1) / 20 + 1).coerceIn(1, 30),
+      )
+    }
+  }
 
   RedesignQuranListScreen(
     state = RedesignQuranListUiState(
-      cityName = prayerUi.schedule?.cityName ?: prayerUi.settings.activeCity.name,
+      cityName = localizeCityNameArabic(rawCity),
       hijriDateText = prayerUi.schedule?.hijriDate.orEmpty(),
       currentPrayer = currentPrayer,
       searchQuery = quranUi.searchQuery,
       activeTabIndex = quranUi.directoryTab.coerceIn(0, 2),
-      resumeSurahName = resumeMeta?.arabicName?.let { "سورة $it" } ?: quranUi.lastSurahName,
+      resumeSurahName = ensureSingleSurahPrefix(resumeMeta?.arabicName ?: quranUi.lastSurahName),
       resumeJuz = ((quranUi.lastPageNumber - 1) / 20 + 1).coerceIn(1, 30),
       resumeAyah = quranUi.lastAyahNumber,
       resumeProgress = resumeProgress,
-      surahs = displayed.map { meta ->
-        RedesignSurahItem(
-          number = meta.number,
-          nameAr = meta.arabicName,
-          isMakki = meta.revelationType.equals("Meccan", ignoreCase = true),
-          ayahCount = meta.ayahCount,
-          startPage = quranUi.bookmarks.firstOrNull { it.surahNumber == meta.number }?.pageNumber
-            ?: ((meta.number - 1) * 5 + 1).coerceAtMost(604),
-          juz = ((meta.number - 1) * 30 / 114 + 1).coerceIn(1, 30),
-        )
-      },
+      surahs = surahItems,
     ),
     actions = RedesignQuranListActions(
       onSearchQueryChange = { quranViewModel.updateSearchQuery(it) },
@@ -243,30 +351,39 @@ fun RedesignQiblaRoute(
   onSelectDockTab: (RedesignDockTab) -> Unit,
 ) {
   val uiState by prayerViewModel.uiState.collectAsStateWithLifecycle()
-  val compass by prayerViewModel.compassState.collectAsStateWithLifecycle()
+  val compassState = prayerViewModel.compassState.collectAsStateWithLifecycle()
   val schedule = uiState.schedule
   val lat = schedule?.latitude ?: uiState.settings.activeCity.latitude
   val lon = schedule?.longitude ?: uiState.settings.activeCity.longitude
   val qiblaBearing = (schedule?.qiblaBearingDegrees ?: 0.0).toFloat()
-  val distKm = haversineDistanceKm(lat, lon, 21.4225, 39.8262)
+  val distKm = remember(lat, lon) { haversineDistanceKm(lat, lon, 21.4225, 39.8262) }
   val formattedDist = remember(distKm) {
     NumberFormat.getIntegerInstance(Locale.US).format(distKm.toInt())
   }
-  val diff = kotlin.math.abs((((qiblaBearing - compass.azimuthDegrees) + 540f) % 360f) - 180f)
+  val coordsFormatted = remember(lat, lon) { formatQiblaCoordinates(lat, lon) }
+  val directionAr = remember(qiblaBearing) { bearingToArabicDirection(qiblaBearing.toDouble()) }
+  val isAligned by remember(qiblaBearing) {
+    derivedStateOf {
+      val diff = abs((((qiblaBearing - compassState.value.azimuthDegrees) + 540f) % 360f) - 180f)
+      diff <= 8f
+    }
+  }
   val currentPrayer = schedule?.entries
     ?.lastOrNull { it.epochMillis <= System.currentTimeMillis() }?.prayer
+  val rawCity = schedule?.cityName?.ifBlank { uiState.settings.activeCity.name }
+    ?: uiState.settings.activeCity.name
 
   RedesignQiblaScreen(
     state = RedesignQiblaUiState(
-      cityName = schedule?.cityName?.ifBlank { uiState.settings.activeCity.name } ?: uiState.settings.activeCity.name,
+      cityName = localizeCityNameArabic(rawCity),
       hijriDateText = schedule?.hijriDate.orEmpty(),
       currentPrayer = currentPrayer,
       qiblaBearingDeg = qiblaBearing,
-      deviceAzimuthDeg = compass.azimuthDegrees,
+      deviceAzimuthDeg = compassState.value.azimuthDegrees,
       distanceKmFormatted = formattedDist,
-      isAligned = diff <= 8f,
-      directionLabelAr = bearingToArabicDirection(qiblaBearing.toDouble()),
-      coordinatesText = String.format(Locale.US, "%.4f, %.4f", lat, lon),
+      isAligned = isAligned,
+      directionLabelAr = directionAr,
+      coordinatesText = coordsFormatted,
     ),
     onRefreshLocation = { prayerViewModel.refreshGpsLocation() },
     onSelectDockTab = onSelectDockTab,
@@ -332,10 +449,11 @@ fun RedesignAthkarRoute(
 
   val currentPrayer = prayerUi.schedule?.entries
     ?.lastOrNull { it.epochMillis <= System.currentTimeMillis() }?.prayer
+  val rawCity = prayerUi.schedule?.cityName ?: prayerUi.settings.activeCity.name
 
   RedesignAthkarListScreen(
     state = RedesignAthkarListUiState(
-      cityName = prayerUi.schedule?.cityName ?: prayerUi.settings.activeCity.name,
+      cityName = localizeCityNameArabic(rawCity),
       hijriDateText = prayerUi.schedule?.hijriDate.orEmpty(),
       currentPrayer = currentPrayer,
       activeTabIndex = activeTab,
@@ -384,8 +502,8 @@ fun RedesignSettingsRoute(
       darkModeEnabled = settings.themeMode != ThemeMode.LIGHT,
       numeralsLabel = "123",
       mushafFontSizeLabel = "افتراضي",
-      morningAthkarLabel = String.format(Locale.US, "%02d:%02d ص", settings.morningAthkarHour, settings.morningAthkarMinute),
-      eveningAthkarLabel = String.format(Locale.US, "%02d:%02d م", settings.eveningAthkarHour, settings.eveningAthkarMinute),
+      morningAthkarLabel = formatTimeArabic12h(settings.morningAthkarHour, settings.morningAthkarMinute),
+      eveningAthkarLabel = formatTimeArabic12h(settings.eveningAthkarHour, settings.eveningAthkarMinute),
       versionName = BuildConfig.VERSION_NAME,
     ),
     useNewUi = useNewUi,

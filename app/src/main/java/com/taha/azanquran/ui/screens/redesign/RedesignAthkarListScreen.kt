@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -101,6 +102,7 @@ fun RedesignAthkarListScreen(
           modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
+            .statusBarsPadding()
             .padding(
               horizontal = RedesignDimens.screenPadHorizontal,
               vertical = RedesignDimens.screenPadTop,
@@ -142,7 +144,7 @@ fun RedesignAthkarListScreen(
             modifier = Modifier
               .weight(1f)
               .fillMaxWidth(),
-            contentPadding = PaddingValues(top = RedesignDimens.sp4, bottom = RedesignDimens.sp22),
+            contentPadding = PaddingValues(top = RedesignDimens.sp4, bottom = 36.dp),
           ) {
             items(
               items = state.categories,
