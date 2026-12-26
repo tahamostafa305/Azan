@@ -138,7 +138,6 @@ import com.taha.azanquran.ui.screens.redesign.RedesignAthkarRoute
 import com.taha.azanquran.ui.screens.redesign.RedesignHomeRoute
 import com.taha.azanquran.ui.screens.redesign.RedesignQiblaRoute
 import com.taha.azanquran.ui.screens.redesign.RedesignQuranRoute
-import com.taha.azanquran.ui.screens.redesign.RedesignSettingsRoute
 import com.taha.azanquran.ui.screens.redesign.RedesignToolsRoute
 import com.taha.azanquran.ui.screens.redesign.UiModePreferences
 import com.taha.azanquran.ui.theme.LocalTahaPaletteColors
@@ -1493,22 +1492,7 @@ private fun AzanMainScaffold(
               )
             }
             composable(Routes.SETTINGS) {
-              if (useNewUi && !showClassicSettingsInNewUi) {
-                RedesignSettingsRoute(
-                  settings = appSettings,
-                  useNewUi = useNewUi,
-                  onToggleNewUi = { enabled ->
-                    UiModePreferences.setUseNewUi(context, enabled)
-                    showClassicSettingsInNewUi = false
-                  },
-                  onBack = { navController.popBackStack() },
-                  onToggleDarkMode = { isDark ->
-                    prayerViewModel.setThemeMode(if (isDark) ThemeMode.DARK else ThemeMode.LIGHT)
-                  },
-                  onToggleAzan = { enabled -> prayerViewModel.setFullScreenAzanEnabled(enabled) },
-                  onOpenClassicSettings = { showClassicSettingsInNewUi = true },
-                )
-              } else {
+              val isRedesignSettings = useNewUi && !showClassicSettingsInNewUi
               val dashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
               SettingsScreen(
                 settings = appSettings,
@@ -1591,8 +1575,13 @@ private fun AzanMainScaffold(
                 onUpdateHomeLayoutConfig = { prayerViewModel.updateHomeLayoutConfig(it) },
                 onUpdateIqamaPreferences = { prayerViewModel.updateIqamaPreferences(it) },
                 primaryMosque = dashboardUi.savedMosques.firstOrNull { it.isPrimary } ?: dashboardUi.savedMosques.firstOrNull(),
+                redesignTheme = isRedesignSettings,
+                onOpenClassicSettings = if (isRedesignSettings) {
+                  { showClassicSettingsInNewUi = true }
+                } else {
+                  null
+                },
               )
-              }
             }
             composable(Routes.MUEZZIN_PACKS) {
               MuezzinSoundPacksScreen(

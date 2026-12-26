@@ -26,8 +26,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -70,15 +72,19 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -100,9 +106,15 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.taha.azanquran.ui.components.RedesignCircleBackButton
+import com.taha.azanquran.ui.theme.RedesignColors
+import com.taha.azanquran.ui.theme.RedesignDimens
+import com.taha.azanquran.ui.theme.RedesignFonts
+import com.taha.azanquran.ui.theme.RedesignType
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -214,6 +226,8 @@ fun SettingsScreen(
   onUpdateHomeLayoutConfig: (HomeLayoutConfig) -> Unit = {},
   onUpdateIqamaPreferences: (IqamaPreferences) -> Unit = {},
   primaryMosque: SavedMosqueEntity? = null,
+  redesignTheme: Boolean = false,
+  onOpenClassicSettings: (() -> Unit)? = null,
 ) {
   val context = LocalContext.current
   val haptic = LocalHapticFeedback.current
@@ -317,36 +331,50 @@ fun SettingsScreen(
     derivedStateOf { listState.firstVisibleItemIndex > 1 }
   }
 
+  SettingsThemeContainer(redesignTheme = redesignTheme) {
   Scaffold(
-    modifier = Modifier.testTag("settings_full_screen"),
+    modifier = Modifier
+      .fillMaxSize()
+      .then(if (redesignTheme) Modifier.background(RedesignColors.backgroundBrush) else Modifier)
+      .testTag("settings_full_screen"),
+    containerColor = if (redesignTheme) Color.Transparent else MaterialTheme.colorScheme.background,
     topBar = {
-      Column {
-        TopAppBar(
-          title = {
-            Text(
-              text = strings.settingsTitle,
-              style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            )
-          },
-          navigationIcon = {
-            IconButton(
-              onClick = onBack,
-              modifier = Modifier
-                .minimumInteractiveComponentSize()
-                .testTag("settings_back_button"),
-            ) {
-              Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = if (isAr) "رجوع" else "Back",
-              )
-            }
-          },
+      if (redesignTheme) {
+        RedesignSettingsHeaderBar(
+          title = strings.settingsTitle,
+          subtitle = if (isAr) "اضبط المواقيت والأذان والمظهر" else "Configure prayers, azan and appearance",
+          showDivider = isScrolled,
+          onBack = onBack,
         )
-        if (isScrolled) {
-          HorizontalDivider(
-            thickness = 0.8.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+      } else {
+        Column {
+          TopAppBar(
+            title = {
+              Text(
+                text = strings.settingsTitle,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+              )
+            },
+            navigationIcon = {
+              IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                  .minimumInteractiveComponentSize()
+                  .testTag("settings_back_button"),
+              ) {
+                Icon(
+                  imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                  contentDescription = if (isAr) "رجوع" else "Back",
+                )
+              }
+            },
           )
+          if (isScrolled) {
+            HorizontalDivider(
+              thickness = 0.8.dp,
+              color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+            )
+          }
         }
       }
     },
@@ -354,7 +382,8 @@ fun SettingsScreen(
     Box(
       modifier = Modifier
         .fillMaxSize()
-        .padding(innerPadding),
+        .padding(innerPadding)
+        .then(if (redesignTheme) Modifier.navigationBarsPadding() else Modifier),
       contentAlignment = Alignment.TopCenter,
     ) {
       LazyColumn(
@@ -714,17 +743,21 @@ fun SettingsScreen(
               style = MaterialTheme.typography.labelLarge,
               color = MaterialTheme.colorScheme.primary,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
               AsrJuristic.entries.forEach { asr ->
                 FilterChip(
                   selected = settings.asrJuristic == asr,
                   onClick = { onAsrChange(asr) },
                   label = {
                     Text(
-                      when (asr) {
+                      text = when (asr) {
                         AsrJuristic.STANDARD -> if (isAr) "الجمهور (الشافعي/المالكي/الحنبلي)" else "Standard (Shafi'i / Maliki / Hanbali)"
                         AsrJuristic.HANAFI -> if (isAr) "الحنفي" else "Hanafi"
-                      }
+                      },
+                      maxLines = 1,
                     )
                   },
                 )
@@ -1488,6 +1521,15 @@ fun SettingsScreen(
           }
         }
 
+        if (onOpenClassicSettings != null) {
+          item(key = "settings_classic_fallback", contentType = "footer") {
+            ClassicSettingsFallbackFooter(
+              isAr = isAr,
+              onOpenClassicSettings = onOpenClassicSettings,
+            )
+          }
+        }
+
         item(key = "settings_bottom_spacer", contentType = "spacer") { Spacer(Modifier.height(20.dp)) }
       }
       com.taha.azanquran.ui.components.TahaScrollToTopButton(
@@ -1500,6 +1542,7 @@ fun SettingsScreen(
           .padding(16.dp),
       )
     }
+  }
   }
 
   if (showHomeCustomizationSheet) {
@@ -1741,17 +1784,169 @@ private fun ThemePalettePreviewCard(
   }
 }
 
+private val LocalIsRedesignSettings = compositionLocalOf { false }
+
+@Composable
+private fun SettingsThemeContainer(
+  redesignTheme: Boolean,
+  content: @Composable () -> Unit,
+) {
+  if (!redesignTheme) {
+    CompositionLocalProvider(LocalIsRedesignSettings provides false, content = content)
+    return
+  }
+  val redesignColorScheme = remember {
+    darkColorScheme(
+      primary = RedesignColors.goldBase,
+      onPrimary = RedesignColors.bgDeep,
+      primaryContainer = Color(0x2EC9A265),
+      onPrimaryContainer = RedesignColors.goldBright,
+      secondary = RedesignColors.goldSoft,
+      onSecondary = RedesignColors.bgDeep,
+      secondaryContainer = Color(0x1EC9A265),
+      onSecondaryContainer = RedesignColors.goldText,
+      tertiary = RedesignColors.goldDim,
+      onTertiary = RedesignColors.bgDeep,
+      background = RedesignColors.bgBase,
+      onBackground = RedesignColors.textPrimary,
+      surface = RedesignColors.bgMid,
+      onSurface = RedesignColors.textSecondary,
+      surfaceVariant = Color(0xFF121722),
+      onSurfaceVariant = RedesignColors.textMuted,
+      surfaceContainerLowest = RedesignColors.bgDeep,
+      surfaceContainerLow = Color(0xFF090C14),
+      surfaceContainer = Color(0xFF0D111A),
+      surfaceContainerHigh = Color(0xFF121722),
+      surfaceContainerHighest = Color(0xFF171D2B),
+      outline = Color(0x29FFFFFF),
+      outlineVariant = RedesignColors.borderHairline,
+    )
+  }
+  val baseTypography = MaterialTheme.typography
+  val redesignTypography = remember(baseTypography) {
+    baseTypography.copy(
+      titleLarge = baseTypography.titleLarge.copy(fontFamily = RedesignFonts.Cairo, color = RedesignColors.textPrimary),
+      titleMedium = baseTypography.titleMedium.copy(fontFamily = RedesignFonts.Cairo, color = RedesignColors.goldSoft),
+      titleSmall = baseTypography.titleSmall.copy(fontFamily = RedesignFonts.Cairo, color = RedesignColors.textSecondary),
+      bodyLarge = baseTypography.bodyLarge.copy(fontFamily = RedesignFonts.Cairo, color = RedesignColors.textPrimary),
+      bodyMedium = baseTypography.bodyMedium.copy(
+        fontFamily = RedesignFonts.Cairo,
+        color = RedesignColors.textSecondary,
+      ),
+      bodySmall = baseTypography.bodySmall.copy(fontFamily = RedesignFonts.Tajawal, color = RedesignColors.textMuted),
+      labelLarge = baseTypography.labelLarge.copy(fontFamily = RedesignFonts.Tajawal),
+      labelMedium = baseTypography.labelMedium.copy(fontFamily = RedesignFonts.Tajawal),
+      labelSmall = baseTypography.labelSmall.copy(fontFamily = RedesignFonts.Tajawal),
+    )
+  }
+  val redesignShapes = remember {
+    Shapes(
+      extraSmall = RoundedCornerShape(6.dp),
+      small = RoundedCornerShape(RedesignDimens.cardRadius),
+      medium = RoundedCornerShape(RedesignDimens.cardRadius),
+      large = RoundedCornerShape(RedesignDimens.cardRadius),
+      extraLarge = RoundedCornerShape(12.dp),
+    )
+  }
+  CompositionLocalProvider(LocalIsRedesignSettings provides true) {
+    MaterialTheme(
+      colorScheme = redesignColorScheme,
+      typography = redesignTypography,
+      shapes = redesignShapes,
+      content = content,
+    )
+  }
+}
+
+@Composable
+private fun RedesignSettingsHeaderBar(
+  title: String,
+  subtitle: String,
+  showDivider: Boolean,
+  onBack: () -> Unit,
+) {
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .statusBarsPadding()
+      .padding(horizontal = RedesignDimens.screenPadHorizontal, vertical = RedesignDimens.sp10),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      RedesignCircleBackButton(onClick = onBack, modifier = Modifier.testTag("settings_back_button"))
+      Spacer(Modifier.width(RedesignDimens.sp10))
+      Text(text = title, style = RedesignType.h1, maxLines = 1)
+    }
+    Spacer(Modifier.height(RedesignDimens.sp2))
+    Text(text = subtitle, style = RedesignType.h1Subtitle, maxLines = 1)
+    if (showDivider) {
+      Spacer(Modifier.height(RedesignDimens.sp6))
+      HorizontalDivider(thickness = RedesignDimens.hairline, color = RedesignColors.borderHairline)
+    }
+  }
+}
+
+@Composable
+private fun ClassicSettingsFallbackFooter(
+  isAr: Boolean,
+  onOpenClassicSettings: () -> Unit,
+) {
+  Column(
+    modifier = Modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(RedesignDimens.sp9),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    OutlinedButton(
+      onClick = onOpenClassicSettings,
+      shape = RoundedCornerShape(RedesignDimens.cardRadius),
+      border = BorderStroke(RedesignDimens.hairline, RedesignColors.goldBase.copy(alpha = 0.5f)),
+      modifier = Modifier
+        .fillMaxWidth()
+        .minimumInteractiveComponentSize()
+        .testTag("settings_open_classic_button"),
+    ) {
+      Text(
+        text = if (isAr) "الإعدادات الكاملة (الواجهة القديمة)" else "Full Settings (Classic UI)",
+        style = RedesignType.settingsRowTitle.copy(color = RedesignColors.goldSoft),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
+    Text(
+      text = if (isAr) {
+        "طه أذان • الإصدار ${BuildConfig.VERSION_NAME}"
+      } else {
+        "Taha Azan • v${BuildConfig.VERSION_NAME}"
+      },
+      style = RedesignType.versionFooter,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.fillMaxWidth(),
+    )
+  }
+}
+
 @Composable
 private fun SettingsSectionCard(
   title: String,
   icon: ImageVector,
   content: @Composable () -> Unit,
 ) {
+  val isRedesign = LocalIsRedesignSettings.current
+  val cardShape = if (isRedesign) RoundedCornerShape(RedesignDimens.cardRadius) else RoundedCornerShape(20.dp)
+  val cardColor = if (isRedesign) RedesignColors.surfaceCard else MaterialTheme.colorScheme.surfaceContainer
+  val cardBorder = if (isRedesign) {
+    BorderStroke(RedesignDimens.hairline, RedesignColors.borderHairline)
+  } else {
+    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+  }
+  val titleColor = if (isRedesign) RedesignColors.goldSoft else MaterialTheme.colorScheme.primary
   Card(
     modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(20.dp),
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+    shape = cardShape,
+    colors = CardDefaults.cardColors(containerColor = cardColor),
+    border = cardBorder,
   ) {
     Column(
       modifier = Modifier
@@ -1763,11 +1958,11 @@ private fun SettingsSectionCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = titleColor, modifier = Modifier.size(20.dp))
         Text(
           text = title,
           style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-          color = MaterialTheme.colorScheme.primary,
+          color = titleColor,
         )
       }
       content()
