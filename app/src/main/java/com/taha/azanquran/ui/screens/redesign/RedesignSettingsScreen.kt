@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.taha.azanquran.ui.screens.redesign
 
 import androidx.compose.foundation.background
@@ -54,6 +56,7 @@ data class RedesignSettingsUiState(
   val versionName: String = BuildConfig.VERSION_NAME,
 )
 
+@Suppress("LongParameterList")
 @Composable
 fun RedesignSettingsScreen(
   state: RedesignSettingsUiState,

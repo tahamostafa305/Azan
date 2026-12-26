@@ -66,6 +66,7 @@ data class RedesignAthkarListUiState(
 
 private val ATHKAR_TABS = listOf("الأذكار", "التسبيح", "المحفوظات")
 
+@Suppress("LongParameterList")
 @Composable
 fun RedesignAthkarListScreen(
   state: RedesignAthkarListUiState,

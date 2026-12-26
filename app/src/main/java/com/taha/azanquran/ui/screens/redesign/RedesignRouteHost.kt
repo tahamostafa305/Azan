@@ -88,6 +88,7 @@ private fun bearingToArabicDirection(deg: Double): String {
   }
 }
 
+@Suppress("LongParameterList")
 @Composable
 fun RedesignHomeRoute(
   prayerViewModel: PrayerDashboardViewModel,
@@ -360,6 +361,7 @@ fun RedesignAthkarRoute(
   )
 }
 
+@Suppress("LongParameterList")
 @Composable
 fun RedesignSettingsRoute(
   settings: UserAppSettings,

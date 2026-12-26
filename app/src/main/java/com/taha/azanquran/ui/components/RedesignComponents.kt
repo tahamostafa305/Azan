@@ -209,6 +209,7 @@ fun RedesignScreenHeader(
   }
 }
 
+@Suppress("LongParameterList")
 @Composable
 fun RedesignResumeCard(
   eyebrow: String,
@@ -394,6 +395,7 @@ fun RedesignToggleSwitch(
   }
 }
 
+@Suppress("LongParameterList")
 @Composable
 fun RedesignListRow(
   title: String,

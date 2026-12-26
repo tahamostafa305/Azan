@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.taha.azanquran.ui.screens.redesign
 
 import androidx.compose.foundation.Canvas
@@ -62,6 +64,7 @@ data class RedesignDhikrCounterUiState(
   val targetRepeats: Int,
 )
 
+@Suppress("LongParameterList")
 @Composable
 fun RedesignDhikrCounterScreen(
   state: RedesignDhikrCounterUiState,

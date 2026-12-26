@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.taha.azanquran.ui.components
 
 import androidx.compose.animation.Crossfade
