@@ -234,6 +234,31 @@ fun AzanSelfCheckCard(
         testTag = "self_check_fullscreen_row",
       )
 
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+
+      // 5. Azan playback foreground service status & Autostart / Unrestricted battery note
+      val serviceActive = com.taha.azanquran.notifications.AzanPlaybackForegroundService.isActivePlayback
+      SelfCheckItemRow(
+        isReady = true,
+        title = if (isRtl) "خدمة تشغيل الأذان وإيقافه" else "Adhan Playback Service",
+        description = if (isRtl) {
+          if (serviceActive) {
+            "الخدمة شغالة الآن وقت الأذان (mediaPlayback) مع زر إيقاف وزرارَي الصوت."
+          } else {
+            "جاهزة وتعمل تلقائياً وقت الأذان. لازم تسمح بالتشغيل التلقائي وتجعل البطارية «بدون قيود»."
+          }
+        } else {
+          if (serviceActive) {
+            "Active now (mediaPlayback) with Stop button and volume-key stop."
+          } else {
+            "Ready and runs automatically during Adhan. Enable Autostart and set Battery to Unrestricted."
+          }
+        },
+        actionLabel = if (isRtl) "إعداد" else "Open",
+        onAction = { DeviceCompatibilityHelper.openBatteryOptimizationSettings(context) },
+        testTag = "self_check_playback_service_row",
+      )
+
       // Honest reliability note (never claims absolute guarantee)
       Surface(
         shape = RoundedCornerShape(12.dp),

@@ -20,7 +20,7 @@ object UiModePreferences {
   fun isEnabled(context: Context): Boolean =
     context.applicationContext
       .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-      .getBoolean(KEY_USE_NEW_UI, true)
+      .getBoolean(KEY_USE_NEW_UI, false)
 
   fun observe(context: Context): StateFlow<Boolean> {
     val existing = stateFlow
