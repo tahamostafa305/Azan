@@ -99,7 +99,8 @@ internal fun formatGregorianArabic(dateKey: String?, fallback: String): String {
   val year = parts?.get(0)?.toIntOrNull()
   val month = parts?.get(1)?.toIntOrNull()?.minus(1)
   val day = parts?.get(2)?.toIntOrNull()
-  return if (year != null && month != null && day != null && month in 0..11) {
+  val hasValidParts = year != null && month != null && day != null
+  return if (hasValidParts && month in 0..11) {
     val cal = Calendar.getInstance().apply { set(year, month, day, 12, 0, 0) }
     val dayName = ARABIC_WEEKDAYS.getOrNull(cal.get(Calendar.DAY_OF_WEEK)).orEmpty()
     "$dayName $day ${ARABIC_MONTHS[month]} $year".trim()
