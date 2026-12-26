@@ -97,13 +97,12 @@ internal fun formatTimeArabic12h(hour24: Int, minute: Int): String {
 internal fun formatGregorianArabic(dateKey: String?, fallback: String): String {
   val parts = dateKey?.split("-")?.takeIf { it.size == 3 }
   val year = parts?.get(0)?.toIntOrNull()
-  val month = parts?.get(1)?.toIntOrNull()?.minus(1)
+  val validMonth = parts?.get(1)?.toIntOrNull()?.minus(1)?.takeIf { it in 0..11 }
   val day = parts?.get(2)?.toIntOrNull()
-  val hasValidParts = year != null && month != null && day != null
-  return if (hasValidParts && month in 0..11) {
-    val cal = Calendar.getInstance().apply { set(year, month, day, 12, 0, 0) }
+  return if (year != null && validMonth != null && day != null) {
+    val cal = Calendar.getInstance().apply { set(year, validMonth, day, 12, 0, 0) }
     val dayName = ARABIC_WEEKDAYS.getOrNull(cal.get(Calendar.DAY_OF_WEEK)).orEmpty()
-    "$dayName $day ${ARABIC_MONTHS[month]} $year".trim()
+    "$dayName $day ${ARABIC_MONTHS[validMonth]} $year".trim()
   } else {
     fallback
   }
