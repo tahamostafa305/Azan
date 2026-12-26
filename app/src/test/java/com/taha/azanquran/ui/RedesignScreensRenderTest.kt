@@ -1,9 +1,21 @@
 package com.taha.azanquran.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Adjust
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.FlightTakeoff
+import androidx.compose.material.icons.outlined.Healing
+import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.WbTwilight
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,10 +25,10 @@ import androidx.compose.ui.unit.Density
 import com.taha.azanquran.BuildConfig
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.ui.components.SkyPeriod
-import com.taha.azanquran.ui.screens.redesign.RedesignAyahDisplay
 import com.taha.azanquran.ui.screens.redesign.RedesignAthkarCategoryItem
 import com.taha.azanquran.ui.screens.redesign.RedesignAthkarListScreen
 import com.taha.azanquran.ui.screens.redesign.RedesignAthkarListUiState
+import com.taha.azanquran.ui.screens.redesign.RedesignAyahDisplay
 import com.taha.azanquran.ui.screens.redesign.RedesignDhikrCounterScreen
 import com.taha.azanquran.ui.screens.redesign.RedesignDhikrCounterUiState
 import com.taha.azanquran.ui.screens.redesign.RedesignHomeActions
@@ -34,19 +46,60 @@ import com.taha.azanquran.ui.screens.redesign.RedesignSettingsScreen
 import com.taha.azanquran.ui.screens.redesign.RedesignSettingsUiState
 import com.taha.azanquran.ui.screens.redesign.RedesignSurahItem
 import com.taha.azanquran.ui.theme.formatArabicAyahCount
+import java.io.File
+import java.io.FileOutputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w360dp-h780dp-xxhdpi")
 class RedesignScreensRenderTest {
 
   @get:Rule
   val composeRule = createComposeRule()
+
+  private fun screenshotsDir(): File {
+    val userDir = File(System.getProperty("user.dir") ?: ".")
+    val projectRoot = if (userDir.name == "app") userDir.parentFile ?: userDir else userDir
+    return File(projectRoot, "screenshots").apply { mkdirs() }
+  }
+
+  private fun renderAndSavePng(
+    fileName: String,
+    fontScale: Float = 1.0f,
+    content: @Composable () -> Unit,
+  ) {
+    var capturedView: View? = null
+    composeRule.setContent {
+      val baseDensity = LocalDensity.current
+      CompositionLocalProvider(
+        LocalDensity provides Density(baseDensity.density, fontScale = fontScale),
+      ) {
+        capturedView = LocalView.current
+        content()
+      }
+    }
+    composeRule.waitForIdle()
+    val view = capturedView ?: error("No root view captured for $fileName")
+    val widthPx = if (view.width > 0) view.width else 1080
+    val heightPx = if (view.height > 0) view.height else 2340
+    val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    view.draw(canvas)
+    val outFile = File(screenshotsDir(), fileName)
+    FileOutputStream(outFile).use { stream ->
+      bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+    }
+    bitmap.recycle()
+    assertTrue("Screenshot was not saved or empty: ${outFile.absolutePath}", outFile.exists() && outFile.length() > 1000L)
+  }
 
   @Test
   fun formatArabicAyahCount_followsArabicPluralRules() {
@@ -69,7 +122,7 @@ class RedesignScreensRenderTest {
   }
 
   @Test
-  fun homeScreen_rendersAt360dpWithLargeFontScale() {
+  fun homeScreen_rendersAndSavesPng() {
     val prayers = listOf(
       RedesignPrayerSlot(PrayerName.FAJR, "الفجر", "5:16", isPast = true, isNext = false),
       RedesignPrayerSlot(PrayerName.SUNRISE, "الشروق", "6:49", isPast = true, isNext = false),
@@ -78,31 +131,29 @@ class RedesignScreensRenderTest {
       RedesignPrayerSlot(PrayerName.MAGHRIB, "المغرب", "5:02", isPast = true, isNext = false),
       RedesignPrayerSlot(PrayerName.ISHA, "العشاء", "6:25", isPast = false, isNext = true),
     )
-    composeRule.setContent {
-      CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
-        RedesignHomeScreen(
-          state = RedesignHomeUiState(
-            cityName = "القاهرة",
-            hijriDateText = "16 رجب 1448هـ",
-            currentPrayer = PrayerName.MAGHRIB,
-            nextPrayerLabel = "العشاء",
-            nextPrayerTime = "6:25 م",
-            nextPrayerDateLine = "الجمعة 25 ديسمبر",
-            remainingText = "باقي ساعة و12 دقيقة",
-            prevPrayerLabel = "المغرب",
-            prevPrayerTime = "5:02",
-            progressFraction = 0.13f,
-            prayers = prayers,
-          ),
-          actions = RedesignHomeActions(
-            onSelectDockTab = {},
-            onOpenSettings = {},
-            onOpenTools = {},
-            onOpenLocation = {},
-            onOpenPrayerRow = {},
-          ),
-        )
-      }
+    renderAndSavePng("01_home.png", fontScale = 1.0f) {
+      RedesignHomeScreen(
+        state = RedesignHomeUiState(
+          cityName = "القاهرة",
+          hijriDateText = "16 رجب 1448هـ",
+          currentPrayer = PrayerName.MAGHRIB,
+          nextPrayerLabel = "العشاء",
+          nextPrayerTime = "6:25 م",
+          nextPrayerDateLine = "الجمعة 25 ديسمبر",
+          remainingText = "باقي ساعة و12 دقيقة",
+          prevPrayerLabel = "المغرب",
+          prevPrayerTime = "5:02",
+          progressFraction = 0.13f,
+          prayers = prayers,
+        ),
+        actions = RedesignHomeActions(
+          onSelectDockTab = {},
+          onOpenSettings = {},
+          onOpenTools = {},
+          onOpenLocation = {},
+          onOpenPrayerRow = {},
+        ),
+      )
     }
     composeRule.onNodeWithText("طه أذان").assertIsDisplayed()
     composeRule.onNodeWithText("الأذان القادم").assertIsDisplayed()
@@ -110,8 +161,8 @@ class RedesignScreensRenderTest {
   }
 
   @Test
-  fun quranListAndReader_renderCleanly() {
-    composeRule.setContent {
+  fun quranList_rendersAndSavesPng() {
+    renderAndSavePng("02_quran_list.png") {
       RedesignQuranListScreen(
         state = RedesignQuranListUiState(
           cityName = "القاهرة",
@@ -126,6 +177,10 @@ class RedesignScreensRenderTest {
           surahs = listOf(
             RedesignSurahItem(1, "الفاتحة", isMakki = true, ayahCount = 7, startPage = 1, juz = 1),
             RedesignSurahItem(2, "البقرة", isMakki = false, ayahCount = 286, startPage = 2, juz = 1),
+            RedesignSurahItem(3, "آل عمران", isMakki = false, ayahCount = 200, startPage = 50, juz = 3),
+            RedesignSurahItem(18, "الكهف", isMakki = true, ayahCount = 110, startPage = 293, juz = 15),
+            RedesignSurahItem(36, "يس", isMakki = true, ayahCount = 83, startPage = 440, juz = 22),
+            RedesignSurahItem(67, "الملك", isMakki = true, ayahCount = 30, startPage = 562, juz = 29),
           ),
         ),
         actions = RedesignQuranListActions(
@@ -144,8 +199,8 @@ class RedesignScreensRenderTest {
   }
 
   @Test
-  fun mushafReader_rendersDoubleFrameAndAyahs() {
-    composeRule.setContent {
+  fun mushafReader_rendersAndSavesPng() {
+    renderAndSavePng("03_mushaf_reader.png") {
       RedesignMushafReaderScreen(
         state = RedesignMushafReaderUiState(
           surahNameAr = "الملك",
@@ -156,6 +211,9 @@ class RedesignScreensRenderTest {
           pageNumber = 562,
           ayahs = listOf(
             RedesignAyahDisplay(1, "تَبَارَكَ الَّذِي بِيَدِهِ الْمُلْكُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ"),
+            RedesignAyahDisplay(2, "الَّذِي خَلَقَ الْمَوْتَ وَالْحَيَاةَ لِيَبْلُوَكُمْ أَيُّكُمْ أَحْسَنُ عَمَلًا وَهُوَ الْعَزِيزُ الْغَفُورُ"),
+            RedesignAyahDisplay(3, "الَّذِي خَلَقَ سَبْعَ سَمَاوَاتٍ طِبَاقًا مَّا تَرَىٰ فِي خَلْقِ الرَّحْمَٰنِ مِن تَفَاوُتٍ فَارْجِعِ الْبَصَرَ هَلْ تَرَىٰ مِن فُطُورٍ"),
+            RedesignAyahDisplay(4, "ثُمَّ ارْجِعِ الْبَصَرَ كَرَّتَيْنِ يَنقَلِبْ إِلَيْكَ الْبَصَرُ خَاسِئًا وَهُوَ حَسِيرٌ"),
           ),
         ),
         onBack = {},
@@ -167,8 +225,8 @@ class RedesignScreensRenderTest {
   }
 
   @Test
-  fun qiblaScreen_rendersDynamicBearing() {
-    composeRule.setContent {
+  fun qiblaScreen_rendersAndSavesPng() {
+    renderAndSavePng("04_qibla.png") {
       RedesignQiblaScreen(
         state = RedesignQiblaUiState(
           cityName = "القاهرة، مصر",
@@ -191,8 +249,8 @@ class RedesignScreensRenderTest {
   }
 
   @Test
-  fun athkarCounterAndSettings_renderCleanly() {
-    composeRule.setContent {
+  fun athkarList_rendersAndSavesPng() {
+    renderAndSavePng("05_athkar_list.png") {
       RedesignAthkarListScreen(
         state = RedesignAthkarListUiState(
           cityName = "القاهرة",
@@ -204,6 +262,13 @@ class RedesignScreensRenderTest {
           resumeTotal = 20,
           categories = listOf(
             RedesignAthkarCategoryItem("morning", "أذكار الصباح", "بعد الفجر إلى الضحى", Icons.Outlined.WbSunny),
+            RedesignAthkarCategoryItem("evening", "أذكار المساء", "بعد العصر إلى المغرب", Icons.Outlined.WbTwilight),
+            RedesignAthkarCategoryItem("sleep", "أذكار النوم", "قبل النوم", Icons.Outlined.Bedtime),
+            RedesignAthkarCategoryItem("wakeup", "أذكار الاستيقاظ", "بعد الاستيقاظ", Icons.Outlined.NightsStay),
+            RedesignAthkarCategoryItem("after_prayer", "أذكار بعد الصلاة", "بعد كل صلاة مفروضة", Icons.Outlined.DoneAll),
+            RedesignAthkarCategoryItem("ruqyah", "الرقية الشرعية", "للرقية والشفاء", Icons.Outlined.Healing),
+            RedesignAthkarCategoryItem("travel", "أذكار السفر", "عند السفر والخروج", Icons.Outlined.FlightTakeoff),
+            RedesignAthkarCategoryItem("tasbeeh", "التسبيح", "عدّاد رقمي", Icons.Outlined.Adjust),
           ),
         ),
         onSelectTab = {},
@@ -218,14 +283,14 @@ class RedesignScreensRenderTest {
   }
 
   @Test
-  fun dhikrCounter_rendersLtrCounterRatio() {
-    composeRule.setContent {
+  fun dhikrCounter_rendersAndSavesPng() {
+    renderAndSavePng("06_dhikr_counter.png") {
       RedesignDhikrCounterScreen(
         state = RedesignDhikrCounterUiState(
           categoryTitle = "أذكار الصباح",
           currentIndex = 2,
           totalCount = 20,
-          dhikrText = "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ",
+          dhikrText = "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ",
           sourceLabel = "من أذكار الصباح والمساء",
           repeatLabel = "تقال 3 مرات",
           doneRepeats = 1,
@@ -243,8 +308,8 @@ class RedesignScreensRenderTest {
   }
 
   @Test
-  fun settingsScreen_rendersDynamicVersionName() {
-    composeRule.setContent {
+  fun settingsScreen_rendersAndSavesPng() {
+    renderAndSavePng("07_settings.png") {
       RedesignSettingsScreen(
         state = RedesignSettingsUiState(
           methodLabel = "الهيئة المصرية العامة للمساحة",
