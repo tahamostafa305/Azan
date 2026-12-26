@@ -2,11 +2,19 @@ package com.taha.azanquran.ui.screens.redesign
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Adjust
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.FlightTakeoff
+import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Healing
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.material.icons.outlined.NightsStay
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Radio
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.runtime.Composable
@@ -520,5 +528,48 @@ fun RedesignSettingsRoute(
     onMushafFontSizeClick = onOpenClassicSettings,
     onMorningAthkarClick = onOpenClassicSettings,
     onEveningAthkarClick = onOpenClassicSettings,
+  )
+}
+
+@Composable
+fun RedesignToolsRoute(
+  prayerViewModel: PrayerDashboardViewModel,
+  onSelectDockTab: (RedesignDockTab) -> Unit,
+  onOpenTool: (String) -> Unit,
+  onOpenLocation: () -> Unit,
+) {
+  val prayerUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
+  val schedule = prayerUi.schedule
+  val rawCity = schedule?.cityName?.ifBlank { prayerUi.settings.activeCity.name }
+    ?: prayerUi.settings.activeCity.name
+  val currentPrayer = schedule?.entries
+    ?.lastOrNull { it.epochMillis <= System.currentTimeMillis() }?.prayer
+
+  val tools = remember {
+    listOf(
+      RedesignToolItem("tasbeeh", "المسبحة", "عدّاد التسبيح والأذكار", Icons.Outlined.Adjust),
+      RedesignToolItem("calendar", "التقويم", "المواقيت الهجرية والشهرية", Icons.Outlined.DateRange),
+      RedesignToolItem("mosques", "المساجد القريبة", "أقرب المساجد على الخريطة", Icons.Outlined.Mosque),
+      RedesignToolItem("radio", "إذاعة القرآن", "بث مباشر على مدار اليوم", Icons.Outlined.Radio),
+      RedesignToolItem("hadith", "مكتبة الحديث", "رياض الصالحين والأذكار", Icons.Outlined.MenuBook),
+      RedesignToolItem("duas", "الأدعية الشخصية", "احفظ أدعيتك اليومية", Icons.Outlined.AutoAwesome),
+      RedesignToolItem("wudu", "دليل الوضوء", "خطوات الوضوء والصلاة", Icons.Outlined.DoneAll),
+      RedesignToolItem("profile", "ملف العبادة", "المتابعة والقضاء والزكاة", Icons.Outlined.Person),
+      RedesignToolItem("travel", "وضع السفر", "مواقيت أوفلاين للمسافر", Icons.Outlined.FlightTakeoff),
+      RedesignToolItem("sounds", "أصوات المؤذنين", "تنزيل حزم أذان إضافية", Icons.Outlined.GraphicEq),
+      RedesignToolItem("settings", "الإعدادات", "المواقيت والأذان والمظهر", Icons.Outlined.Settings),
+    )
+  }
+
+  RedesignToolsScreen(
+    state = RedesignToolsUiState(
+      cityName = localizeCityNameArabic(rawCity),
+      hijriDateText = schedule?.hijriDate.orEmpty(),
+      currentPrayer = currentPrayer,
+      tools = tools,
+    ),
+    onToolClick = { item -> onOpenTool(item.id) },
+    onSelectDockTab = onSelectDockTab,
+    onLocationClick = onOpenLocation,
   )
 }

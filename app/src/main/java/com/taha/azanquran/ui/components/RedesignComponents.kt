@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Adjust
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Mosque
@@ -111,7 +112,7 @@ enum class RedesignDockTab(
   QURAN("القرآن", Icons.Outlined.MenuBook),
   QIBLA("القبلة", Icons.Outlined.Explore),
   ATHKAR("الأذكار", Icons.Outlined.AutoAwesome),
-  TASBEEH("التسبيح", Icons.Outlined.Adjust),
+  TOOLS("الأدوات", Icons.Outlined.GridView),
 }
 
 @Composable

@@ -139,6 +139,7 @@ import com.taha.azanquran.ui.screens.redesign.RedesignHomeRoute
 import com.taha.azanquran.ui.screens.redesign.RedesignQiblaRoute
 import com.taha.azanquran.ui.screens.redesign.RedesignQuranRoute
 import com.taha.azanquran.ui.screens.redesign.RedesignSettingsRoute
+import com.taha.azanquran.ui.screens.redesign.RedesignToolsRoute
 import com.taha.azanquran.ui.screens.redesign.UiModePreferences
 import com.taha.azanquran.ui.theme.LocalTahaPaletteColors
 import com.taha.azanquran.ui.theme.NoorAzanTheme
@@ -863,7 +864,7 @@ private fun AzanMainScaffold(
   val isRedesignActive = useNewUi && !showClassicSettingsInNewUi &&
     (currentRoute == Routes.PRAYERS || currentRoute == Routes.QURAN ||
       currentRoute == Routes.QIBLA || currentRoute == Routes.DHIKR ||
-      currentRoute == Routes.SETTINGS)
+      currentRoute == Routes.TOOLS || currentRoute == Routes.SETTINGS)
   val onSelectRedesignDockTab: (RedesignDockTab) -> Unit = { tab ->
     showClassicSettingsInNewUi = false
     when (tab) {
@@ -886,9 +887,10 @@ private fun AzanMainScaffold(
         redesignStartInTasbeeh = false
         navController.navigate(Routes.DHIKR) { launchSingleTop = true }
       }
-      RedesignDockTab.TASBEEH -> {
-        redesignStartInTasbeeh = true
-        navController.navigate(Routes.DHIKR) { launchSingleTop = true }
+      RedesignDockTab.TOOLS -> navController.navigate(Routes.TOOLS) {
+        popUpTo(Routes.PRAYERS) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
       }
     }
   }
@@ -1290,6 +1292,34 @@ private fun AzanMainScaffold(
               }
             }
             composable(Routes.TOOLS) {
+              if (useNewUi) {
+                RedesignToolsRoute(
+                  prayerViewModel = prayerViewModel,
+                  onSelectDockTab = onSelectRedesignDockTab,
+                  onOpenLocation = { prayerViewModel.refreshGpsLocation() },
+                  onOpenTool = { id ->
+                    when (id) {
+                      "tasbeeh" -> {
+                        redesignStartInTasbeeh = true
+                        navController.navigate(Routes.DHIKR) { launchSingleTop = true }
+                      }
+                      "calendar" -> navController.navigate(Routes.MONTHLY_CALENDAR) { launchSingleTop = true }
+                      "mosques" -> prayerViewModel.openNearbyMosquesMap()
+                      "radio" -> showQuranRadioSheet = true
+                      "hadith" -> showHadithLibrarySheet = true
+                      "duas" -> showPersonalDuaSheet = true
+                      "wudu" -> showWuduPrayerGuideSheet = true
+                      "profile" -> navigateTab(Routes.PROFILE)
+                      "travel" -> navigateTab(Routes.TRAVEL)
+                      "sounds" -> navController.navigate(Routes.MUEZZIN_PACKS) { launchSingleTop = true }
+                      "settings" -> {
+                        showClassicSettingsInNewUi = false
+                        navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
+                      }
+                    }
+                  },
+                )
+              } else {
               val dashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
               val profileState by worshipViewModel.profileState.collectAsStateWithLifecycle()
               val profileDisplayName = (profileState as? UiState.Success)?.data?.displayName ?: UserProfileEntity.DEFAULT_PROFILE_NAME
@@ -1338,6 +1368,7 @@ private fun AzanMainScaffold(
                 onDeleteMosque = { prayerViewModel.deleteMosque(it) },
                 onNotifyStatus = { prayerViewModel.notifyStatus(it) },
               )
+              }
             }
             composable(Routes.TRAVEL) {
               val savedCities by prayerViewModel.savedOfflineCities.collectAsStateWithLifecycle()

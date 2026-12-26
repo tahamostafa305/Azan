@@ -88,26 +88,39 @@ fun RedesignSettingsScreen(
         .background(RedesignColors.backgroundBrush)
         .statusBarsPadding()
         .navigationBarsPadding()
-        .verticalScroll(rememberScrollState())
         .padding(
           horizontal = RedesignDimens.screenPadHorizontal,
-          vertical = RedesignDimens.screenPadTop,
+          vertical = RedesignDimens.sp10,
         ),
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
       ) {
         RedesignCircleBackButton(onClick = onBack)
+        Spacer(Modifier.width(RedesignDimens.sp10))
+        Text(
+          text = "الإعدادات",
+          style = RedesignType.h1,
+          maxLines = 1,
+        )
       }
-
-      Spacer(Modifier.height(RedesignDimens.sp13))
-
-      RedesignScreenHeader(
-        title = "الإعدادات",
-        subtitle = "اضبط المواقيت والأذان والمظهر",
+      Spacer(Modifier.height(RedesignDimens.sp2))
+      Text(
+        text = "اضبط المواقيت والأذان والمظهر",
+        style = RedesignType.h1Subtitle,
+        maxLines = 1,
       )
+
+      Spacer(Modifier.height(RedesignDimens.sp6))
+
+      Column(
+        modifier = Modifier
+          .weight(1f)
+          .fillMaxWidth()
+          .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.SpaceEvenly,
+      ) {
 
       SettingsGroupHeader(title = "الصلاة والأذان")
       SettingsValueRow(
@@ -174,19 +187,22 @@ fun RedesignSettingsScreen(
         value = state.morningAthkarLabel,
         onClick = onMorningAthkarClick,
       )
-      SettingsValueRow(
-        title = "أذكار المساء",
-        value = state.eveningAthkarLabel,
-        onClick = onEveningAthkarClick,
-      )
+        SettingsValueRow(
+          title = "أذكار المساء",
+          value = state.eveningAthkarLabel,
+          onClick = onEveningAthkarClick,
+        )
+      }
 
-      Spacer(Modifier.height(RedesignDimens.sp11))
+      Spacer(Modifier.height(RedesignDimens.sp9))
 
       Text(
         text = "طه أذان • الإصدار $resolvedVersion",
         style = RedesignType.versionFooter,
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(bottom = RedesignDimens.sp4),
       )
     }
   }
