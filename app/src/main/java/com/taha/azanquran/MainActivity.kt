@@ -120,6 +120,7 @@ import com.taha.azanquran.ui.components.QadaTrackerBottomSheet
 import com.taha.azanquran.ui.components.QuranRadioSheet
 import com.taha.azanquran.ui.components.FloatingNavItemData
 import com.taha.azanquran.ui.components.TahaFloatingGlassNavBar
+import com.taha.azanquran.ui.components.RedesignDockTab
 import com.taha.azanquran.ui.components.WuduPrayerGuideSheet
 import com.taha.azanquran.ui.components.rememberIsDeviceOffline
 import com.taha.azanquran.ui.screens.DailyDhikrScreen
@@ -133,6 +134,12 @@ import com.taha.azanquran.ui.screens.QiblaCompassScreen
 import com.taha.azanquran.ui.screens.QuranScreen
 import com.taha.azanquran.ui.screens.SettingsScreen
 import com.taha.azanquran.ui.screens.WorshipProfileScreen
+import com.taha.azanquran.ui.screens.redesign.RedesignAthkarRoute
+import com.taha.azanquran.ui.screens.redesign.RedesignHomeRoute
+import com.taha.azanquran.ui.screens.redesign.RedesignQiblaRoute
+import com.taha.azanquran.ui.screens.redesign.RedesignQuranRoute
+import com.taha.azanquran.ui.screens.redesign.RedesignSettingsRoute
+import com.taha.azanquran.ui.screens.redesign.UiModePreferences
 import com.taha.azanquran.ui.theme.LocalTahaPaletteColors
 import com.taha.azanquran.ui.theme.NoorAzanTheme
 import com.taha.azanquran.ui.theme.dynamicColorFlow
@@ -850,6 +857,41 @@ private fun AzanMainScaffold(
   val navController = rememberNavController()
   val navBackStack by navController.currentBackStackEntryAsState()
   val currentRoute = navBackStack?.destination?.route ?: Routes.PRAYERS
+  val useNewUi by UiModePreferences.observe(context).collectAsStateWithLifecycle()
+  var redesignStartInTasbeeh by remember { mutableStateOf(false) }
+  var showClassicSettingsInNewUi by remember { mutableStateOf(false) }
+  val isRedesignActive = useNewUi && !showClassicSettingsInNewUi &&
+    (currentRoute == Routes.PRAYERS || currentRoute == Routes.QURAN ||
+      currentRoute == Routes.QIBLA || currentRoute == Routes.DHIKR ||
+      currentRoute == Routes.SETTINGS)
+  val onSelectRedesignDockTab: (RedesignDockTab) -> Unit = { tab ->
+    showClassicSettingsInNewUi = false
+    when (tab) {
+      RedesignDockTab.HOME -> navController.navigate(Routes.PRAYERS) {
+        popUpTo(Routes.PRAYERS) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+      }
+      RedesignDockTab.QURAN -> navController.navigate(Routes.QURAN) {
+        popUpTo(Routes.PRAYERS) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+      }
+      RedesignDockTab.QIBLA -> navController.navigate(Routes.QIBLA) {
+        popUpTo(Routes.PRAYERS) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+      }
+      RedesignDockTab.ATHKAR -> {
+        redesignStartInTasbeeh = false
+        navController.navigate(Routes.DHIKR) { launchSingleTop = true }
+      }
+      RedesignDockTab.TASBEEH -> {
+        redesignStartInTasbeeh = true
+        navController.navigate(Routes.DHIKR) { launchSingleTop = true }
+      }
+    }
+  }
 
   LaunchedEffect(prayerViewModel, context) {
     prayerViewModel.pendingSchedulePdfShareFlow.collect { pdf ->
@@ -956,10 +998,10 @@ private fun AzanMainScaffold(
     val paletteAccents = LocalTahaPaletteColors.current
 
     Scaffold(
-      contentWindowInsets = if (isFullScreenMushaf) WindowInsets(0, 0, 0, 0) else WindowInsets.safeDrawing,
+      contentWindowInsets = if (isFullScreenMushaf || isRedesignActive) WindowInsets(0, 0, 0, 0) else WindowInsets.safeDrawing,
       snackbarHost = { SnackbarHost(snackbarHostState) },
       bottomBar = {
-        if (!useRail && !isFullScreenMushaf) {
+        if (!useRail && !isFullScreenMushaf && !isRedesignActive) {
           TahaFloatingGlassNavBar(
             items = floatingBottomTabs,
             currentRoute = currentRoute,
@@ -971,9 +1013,9 @@ private fun AzanMainScaffold(
       Row(
         modifier = Modifier
           .fillMaxSize()
-          .then(if (isFullScreenMushaf) Modifier else Modifier.padding(innerPadding))
+          .then(if (isFullScreenMushaf || isRedesignActive) Modifier else Modifier.padding(innerPadding))
       ) {
-        if (useRail && !isFullScreenMushaf) {
+        if (useRail && !isFullScreenMushaf && !isRedesignActive) {
           val navRailItemColors = NavigationRailItemDefaults.colors(
             selectedIconColor = paletteAccents.goldAccent,
             selectedTextColor = paletteAccents.goldAccent,
@@ -1025,7 +1067,7 @@ private fun AzanMainScaffold(
 
         val isDeviceOffline by rememberIsDeviceOffline()
         Column(modifier = Modifier.weight(1f).fillMaxSize()) {
-          if (!isFullScreenMushaf) {
+          if (!isFullScreenMushaf && !isRedesignActive) {
             OfflineStatusIndicator(
               isOffline = isDeviceOffline,
               label = if (appSettings.language.isRtl) "تعمل في وضع الأوفلاين" else "Working in offline mode",
@@ -1034,6 +1076,19 @@ private fun AzanMainScaffold(
           Box(modifier = Modifier.weight(1f).fillMaxSize()) {
             NavHost(navController = navController, startDestination = Routes.PRAYERS) {
             composable(Routes.PRAYERS) {
+              if (useNewUi) {
+                RedesignHomeRoute(
+                  prayerViewModel = prayerViewModel,
+                  onSelectDockTab = onSelectRedesignDockTab,
+                  onOpenSettings = {
+                    showClassicSettingsInNewUi = false
+                    navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
+                  },
+                  onOpenTools = { navigateTab(Routes.TOOLS) },
+                  onOpenLocation = { prayerViewModel.refreshGpsLocation() },
+                  onOpenPrayerRow = { navigateTab(Routes.TOOLS) },
+                )
+              } else {
               val dashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
               val profileState by worshipViewModel.profileState.collectAsStateWithLifecycle()
               val logsState by worshipViewModel.logsState.collectAsStateWithLifecycle()
@@ -1132,8 +1187,17 @@ private fun AzanMainScaffold(
                 todayLoggedPrayers = todayLoggedPrayers,
                 onTogglePrayerLogged = { prayer -> worshipViewModel.togglePrayer(prayer) },
               )
+              }
             }
             composable(Routes.QURAN) {
+              if (useNewUi) {
+                RedesignQuranRoute(
+                  prayerViewModel = prayerViewModel,
+                  quranViewModel = quranViewModel,
+                  onSelectDockTab = onSelectRedesignDockTab,
+                  onOpenLocation = { prayerViewModel.refreshGpsLocation() },
+                )
+              } else {
               val quranUi by quranViewModel.uiState.collectAsStateWithLifecycle()
               QuranScreen(
                 uiState = quranUi,
@@ -1205,8 +1269,15 @@ private fun AzanMainScaffold(
                 onDeleteHifzEntry = { quranViewModel.deleteHifzEntry(it) },
                 onOpenHifzReviewEntry = { quranViewModel.openHifzReviewEntry(it) },
               )
+              }
             }
             composable(Routes.QIBLA) {
+              if (useNewUi) {
+                RedesignQiblaRoute(
+                  prayerViewModel = prayerViewModel,
+                  onSelectDockTab = onSelectRedesignDockTab,
+                )
+              } else {
               val dashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
               val compassReading by prayerViewModel.compassState.collectAsStateWithLifecycle()
               QiblaCompassScreen(
@@ -1216,6 +1287,7 @@ private fun AzanMainScaffold(
                 onRequestLocation = requestLocationWithRationale,
                 onRefreshGps = { prayerViewModel.refreshGpsLocation() },
               )
+              }
             }
             composable(Routes.TOOLS) {
               val dashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
@@ -1333,6 +1405,15 @@ private fun AzanMainScaffold(
               )
             }
             composable(Routes.DHIKR) {
+              if (useNewUi) {
+                RedesignAthkarRoute(
+                  prayerViewModel = prayerViewModel,
+                  worshipViewModel = worshipViewModel,
+                  initialStartInCounter = redesignStartInTasbeeh,
+                  onSelectDockTab = onSelectRedesignDockTab,
+                  onOpenLocation = { prayerViewModel.refreshGpsLocation() },
+                )
+              } else {
               val dailyDhikrItems by worshipViewModel.dailyDhikrList.collectAsStateWithLifecycle()
               val dailyDhikrTotal by worshipViewModel.dailyDhikrTotal.collectAsStateWithLifecycle()
               val dailyDhikrGoal by worshipViewModel.dailyDhikrGoal.collectAsStateWithLifecycle()
@@ -1359,6 +1440,7 @@ private fun AzanMainScaffold(
                 onUpdatePhraseTarget = { entry, newTarget -> worshipViewModel.updateDailyDhikrTarget(entry, newTarget) },
                 onAddCustomDhikr = { arabic, label, target -> worshipViewModel.addCustomDailyDhikr(arabic, label, target) },
               )
+              }
             }
             composable(Routes.MONTHLY_CALENDAR) {
               val dashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
@@ -1380,10 +1462,32 @@ private fun AzanMainScaffold(
               )
             }
             composable(Routes.SETTINGS) {
+              if (useNewUi && !showClassicSettingsInNewUi) {
+                RedesignSettingsRoute(
+                  settings = appSettings,
+                  useNewUi = useNewUi,
+                  onToggleNewUi = { enabled ->
+                    UiModePreferences.setUseNewUi(context, enabled)
+                    showClassicSettingsInNewUi = false
+                  },
+                  onBack = { navController.popBackStack() },
+                  onToggleDarkMode = { isDark ->
+                    prayerViewModel.setThemeMode(if (isDark) ThemeMode.DARK else ThemeMode.LIGHT)
+                  },
+                  onToggleAzan = { enabled -> prayerViewModel.setFullScreenAzanEnabled(enabled) },
+                  onOpenClassicSettings = { showClassicSettingsInNewUi = true },
+                )
+              } else {
               val dashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
               SettingsScreen(
                 settings = appSettings,
-                onBack = { navController.popBackStack() },
+                onBack = {
+                  if (showClassicSettingsInNewUi) {
+                    showClassicSettingsInNewUi = false
+                  } else {
+                    navController.popBackStack()
+                  }
+                },
                 onOpenLanguageDialog = onOpenLanguageDialog,
                 onThemeChange = { prayerViewModel.setThemeMode(it) },
                 onThemePaletteChange = { prayerViewModel.setThemePalette(it) },
@@ -1457,6 +1561,7 @@ private fun AzanMainScaffold(
                 onUpdateIqamaPreferences = { prayerViewModel.updateIqamaPreferences(it) },
                 primaryMosque = dashboardUi.savedMosques.firstOrNull { it.isPrimary } ?: dashboardUi.savedMosques.firstOrNull(),
               )
+              }
             }
             composable(Routes.MUEZZIN_PACKS) {
               MuezzinSoundPacksScreen(

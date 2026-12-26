@@ -19,6 +19,9 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.VolumeProvider
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -26,6 +29,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.KeyEvent
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -58,6 +62,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private var wakeLock: PowerManager.WakeLock? = null
   private var audioFocusRequest: AudioFocusRequest? = null
   private var hasAudioFocus: Boolean = false
+  private var mediaSession: MediaSession? = null
   private var pausedForTransientFocusLoss: Boolean = false
   private var pausedPositionMs: Int = 0
   internal val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
@@ -177,6 +182,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
         activeFormattedTime = formattedTime
         isActivePlayback = true
         wearAlertActive = true
+        activateMediaSession()
         com.taha.azanquran.wear.WearOsSyncManager.syncAzanPlaybackStateAsync(
           context = applicationContext,
           prayerName = prayerDisplay,
@@ -1002,6 +1008,75 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     )
   }
 
+  internal fun activateMediaSession() {
+    releaseMediaSession()
+    runCatching {
+      val session = MediaSession(this, "TahaAzanPlayback")
+      val state = PlaybackState.Builder()
+        .setActions(
+          PlaybackState.ACTION_STOP or
+            PlaybackState.ACTION_PAUSE or
+            PlaybackState.ACTION_PLAY_PAUSE,
+        )
+        .setState(PlaybackState.STATE_PLAYING, 0L, 1.0f)
+        .build()
+      session.setPlaybackState(state)
+      session.setCallback(
+        object : MediaSession.Callback() {
+          override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
+            val event = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+              mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+            } else {
+              @Suppress("DEPRECATION")
+              mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
+            }
+            if (event?.action == KeyEvent.ACTION_DOWN &&
+              shouldStopForMediaButton(event.keyCode, smartFajrChallengeLocked)
+            ) {
+              stopPlaybackAndSelf()
+              return true
+            }
+            return super.onMediaButtonEvent(mediaButtonIntent)
+          }
+
+          override fun onStop() {
+            if (!smartFajrChallengeLocked) stopPlaybackAndSelf()
+          }
+
+          override fun onPause() {
+            if (!smartFajrChallengeLocked) stopPlaybackAndSelf()
+          }
+
+          override fun onPlayFromSearch(query: String?, extras: android.os.Bundle?) {
+            // Azan playback service is not voice-searchable on Android Auto.
+          }
+        },
+        handler,
+      )
+      val volumeProvider = object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 10, 5) {
+        override fun onAdjustVolume(direction: Int) {
+          if (shouldStopForVolumeAdjust(direction, smartFajrChallengeLocked)) {
+            handler.post { stopPlaybackAndSelf() }
+          }
+        }
+      }
+      session.setPlaybackToRemote(volumeProvider)
+      session.isActive = true
+      mediaSession = session
+    }.onFailure { error ->
+      AppCrashReporter.recordNonFatal(applicationContext, "AzanPlaybackForegroundService.mediaSession", error)
+    }
+  }
+
+  private fun releaseMediaSession() {
+    val session = mediaSession ?: return
+    mediaSession = null
+    runCatching {
+      session.isActive = false
+      session.release()
+    }
+  }
+
   private fun stopPlaybackAndSelf() {
     isActivePlayback = false
     smartFajrChallengeLocked = false
@@ -1011,6 +1086,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     cancelFade()
     unregisterFlipSensor()
     unregisterAzanSilenceListeners()
+    releaseMediaSession()
     releaseMediaOnly()
     releaseWakeLock()
     clearWearAzanAlertIfNeeded()
@@ -1027,6 +1103,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     cancelFade()
     unregisterFlipSensor()
     unregisterAzanSilenceListeners()
+    releaseMediaSession()
     releaseMediaOnly()
     releaseWakeLock()
     clearWearAzanAlertIfNeeded()
@@ -1036,6 +1113,24 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   internal enum class AudioFocusAction { STOP, PAUSE, RESUME, NONE }
 
   companion object {
+    internal fun shouldStopForVolumeAdjust(direction: Int, smartFajrLocked: Boolean): Boolean =
+      !smartFajrLocked && direction != 0
+
+    internal fun shouldStopForMediaButton(keyCode: Int, smartFajrLocked: Boolean): Boolean {
+      if (smartFajrLocked) return false
+      return when (keyCode) {
+        KeyEvent.KEYCODE_VOLUME_UP,
+        KeyEvent.KEYCODE_VOLUME_DOWN,
+        KeyEvent.KEYCODE_VOLUME_MUTE,
+        KeyEvent.KEYCODE_MEDIA_STOP,
+        KeyEvent.KEYCODE_MEDIA_PAUSE,
+        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+        KeyEvent.KEYCODE_HEADSETHOOK,
+        -> true
+        else -> false
+      }
+    }
+
     internal fun azanShouldStopForVolumeChange(before: Int, now: Int): Boolean =
       before >= 0 && now >= 0 && now != before
 
