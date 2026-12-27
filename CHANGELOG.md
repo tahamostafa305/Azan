@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.4.0] — 2026-12-27
+- استكمال شاشة «الأدوات» في الواجهة الجديدة (`RedesignToolsCatalog.kt` + `RedesignToolsScreen.kt`): 23 أداة فريدة (عبادة 5، علم 5، خدمات 7، جهاز 6) بدون تكرار القبلة الموجودة في الدوك
+- إضافة شريط البحث الفوري (`redesign_tools_search`)، فلتر الأقسام (`RedesignPillChip` محدد باللون الذهبي)، عدّاد حي في الهيدر (`23 أداة` / `N من 23`)، وشارات ديناميكية (القضاء، عدد المساجد، طريقة الحساب، اللغة، المظهر، `99`، `40`)
+- استضافة الـ 7 شيتات الناقصة في `MainActivity.kt` (`RamadanImsakiyahBottomSheet`, `AsmaUlHusnaBottomSheet`, `HajjUmrahGuideBottomSheet`, `MosqueDirectoryBottomSheet`, `PrayerVoicesStudioSheet` مع خيار فتح `Routes.MUEZZIN_PACKS`, `ZakatCalculatorBottomSheet`, `GreetingCardStudioBottomSheet`) مع توجيه `when (item.destination)` شامل بدون `else`
+- إضافة اختبار `V440ToolsParityTest` وتحديث `RedesignScreensRenderTest` لاستخدام الكتالوج الكامل
+- توحيد مسار الرجوع للواجهة القديمة في الملاحظات إلى «الإعدادات ← الواجهة الجديدة / القديمة»
+
 ## [4.3.4] — 2026-12-27
 - الأذان يطلب تركيز صوتي كامل (`AUDIOFOCUS_GAIN`) ويوقف راديو القرآن والتلاوة ونطق الكلمات فوراً بدون تداخل (الراديو أو الموسيقى لا تعود تلقائياً بعد الأذان)
 - أي فقدان لتركيز الصوت أو مكالمة هاتفية يوقف الأذان نهائياً بدل إيقاف مؤقت ثم استكمال، وفحص حالة المكالمة عبر `AudioManager.mode` قبل بدء الأذان (بدون صلاحيات جديدة)

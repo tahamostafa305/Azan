@@ -1517,6 +1517,7 @@ fun PrayerVoicesStudioSheet(
   activeDefaultSound: AdhanSound,
   onApplyToAll: (AdhanSound) -> Unit,
   onDismiss: () -> Unit,
+  onOpenSoundPacks: (() -> Unit)? = null,
 ) {
   val strings = LocalAppStrings.current
   val context = LocalContext.current
@@ -1595,6 +1596,27 @@ fun PrayerVoicesStudioSheet(
               tint = MaterialTheme.colorScheme.secondary,
             )
           }
+        }
+      }
+
+      if (onOpenSoundPacks != null) {
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+          onClick = {
+            onDismiss()
+            onOpenSoundPacks()
+          },
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("studio_open_sound_packs_button"),
+        ) {
+          Text(
+            text = if (strings.settingsTitle == "الإعدادات") {
+              "تنزيل حزم أذان إضافية"
+            } else {
+              "Download extra Adhan sound packs"
+            },
+          )
         }
       }
 

@@ -95,8 +95,18 @@ import com.taha.azanquran.data.local.SettingsRepository
 import com.taha.azanquran.data.local.TelemetryConsentPrefs
 import com.taha.azanquran.data.local.UserProfileEntity
 import com.taha.azanquran.diagnostics.AppCrashReporter
+import com.taha.azanquran.domain.model.AdhanSound
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.model.ThemeMode
+import com.taha.azanquran.ui.components.AsmaUlHusnaBottomSheet
+import com.taha.azanquran.ui.components.GreetingCardStudioBottomSheet
+import com.taha.azanquran.ui.components.HajjUmrahGuideBottomSheet
+import com.taha.azanquran.ui.components.MosqueDirectoryBottomSheet
+import com.taha.azanquran.ui.components.PrayerVoicesStudioSheet
+import com.taha.azanquran.ui.components.RamadanImsakiyahBottomSheet
+import com.taha.azanquran.ui.components.ZakatCalculatorBottomSheet
+import com.taha.azanquran.ui.screens.redesign.RedesignToolDestination
+import com.taha.azanquran.widget.NoorAzanWidgetProvider
 import com.taha.azanquran.localization.LocalAppStrings
 import com.taha.azanquran.localization.stringsFor
 import com.taha.azanquran.location.LocationService
@@ -853,6 +863,13 @@ private fun AzanMainScaffold(
   var showHadithLibrarySheet by remember { mutableStateOf(false) }
   var showPersonalDuaSheet by remember { mutableStateOf(false) }
   var showWuduPrayerGuideSheet by remember { mutableStateOf(false) }
+  var showImsakiyahSheet by remember { mutableStateOf(false) }
+  var showAsmaSheet by remember { mutableStateOf(false) }
+  var showHajjUmrahSheet by remember { mutableStateOf(false) }
+  var showMosqueDirectorySheet by remember { mutableStateOf(false) }
+  var showVoicesStudioSheet by remember { mutableStateOf(false) }
+  var showZakatSheet by remember { mutableStateOf(false) }
+  var showGreetingStudioSheet by remember { mutableStateOf(false) }
 
   val navController = rememberNavController()
   val navBackStack by navController.currentBackStackEntryAsState()
@@ -1319,24 +1336,47 @@ private fun AzanMainScaffold(
                   prayerViewModel = prayerViewModel,
                   onSelectDockTab = onSelectRedesignDockTab,
                   onOpenLocation = { prayerViewModel.refreshGpsLocation() },
-                  onOpenTool = { id ->
-                    when (id) {
-                      "tasbeeh" -> {
+                  onToolClick = { item ->
+                    when (item.destination) {
+                      RedesignToolDestination.TASBEEH -> {
                         redesignStartInTasbeeh = true
                         navController.navigate(Routes.DHIKR) { launchSingleTop = true }
                       }
-                      "calendar" -> navController.navigate(Routes.MONTHLY_CALENDAR) { launchSingleTop = true }
-                      "mosques" -> prayerViewModel.openNearbyMosquesMap()
-                      "radio" -> showQuranRadioSheet = true
-                      "hadith" -> showHadithLibrarySheet = true
-                      "duas" -> showPersonalDuaSheet = true
-                      "wudu" -> showWuduPrayerGuideSheet = true
-                      "profile" -> navigateTab(Routes.PROFILE)
-                      "travel" -> navigateTab(Routes.TRAVEL)
-                      "sounds" -> navController.navigate(Routes.MUEZZIN_PACKS) { launchSingleTop = true }
-                      "settings" -> {
+                      RedesignToolDestination.PERSONAL_DUAS -> showPersonalDuaSheet = true
+                      RedesignToolDestination.QADA -> showProfileQadaSheet = true
+                      RedesignToolDestination.IMSAKIYAH -> showImsakiyahSheet = true
+                      RedesignToolDestination.PROFILE -> navigateTab(Routes.PROFILE)
+                      RedesignToolDestination.QURAN_RADIO -> showQuranRadioSheet = true
+                      RedesignToolDestination.ASMA -> showAsmaSheet = true
+                      RedesignToolDestination.HADITH -> showHadithLibrarySheet = true
+                      RedesignToolDestination.WUDU_GUIDE -> showWuduPrayerGuideSheet = true
+                      RedesignToolDestination.HAJJ_UMRAH -> showHajjUmrahSheet = true
+                      RedesignToolDestination.MOSQUE_FINDER -> prayerViewModel.openNearbyMosquesMap()
+                      RedesignToolDestination.HALAL_FINDER -> prayerViewModel.openNearbyHalalMap()
+                      RedesignToolDestination.MOSQUE_DIRECTORY -> showMosqueDirectorySheet = true
+                      RedesignToolDestination.ZAKAT -> showZakatSheet = true
+                      RedesignToolDestination.MONTHLY_CALENDAR -> {
+                        navController.navigate(Routes.MONTHLY_CALENDAR) { launchSingleTop = true }
+                      }
+                      RedesignToolDestination.OFFLINE -> navigateTab(Routes.TRAVEL)
+                      RedesignToolDestination.GREETING_CARDS -> showGreetingStudioSheet = true
+                      RedesignToolDestination.VOICES -> showVoicesStudioSheet = true
+                      RedesignToolDestination.WIDGET -> requestPinPrayerWidget(context)
+                      RedesignToolDestination.OPTIMIZATION_GUIDE -> {
+                        navController.navigate(Routes.OPTIMIZATION_GUIDE) { launchSingleTop = true }
+                      }
+                      RedesignToolDestination.METHOD -> {
                         showClassicSettingsInNewUi = false
                         navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
+                      }
+                      RedesignToolDestination.LANGUAGE -> onOpenLanguageDialog()
+                      RedesignToolDestination.THEME -> {
+                        val next = when (appSettings.themeMode) {
+                          ThemeMode.SYSTEM -> ThemeMode.DARK
+                          ThemeMode.DARK -> ThemeMode.LIGHT
+                          ThemeMode.LIGHT -> ThemeMode.DARK
+                        }
+                        prayerViewModel.setThemeMode(next)
                       }
                     }
                   },
@@ -1692,6 +1732,83 @@ private fun AzanMainScaffold(
     )
   }
 
+  val toolsDashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
+  val toolsProfileState by worshipViewModel.profileState.collectAsStateWithLifecycle()
+  val toolsSenderName = (toolsProfileState as? UiState.Success)?.data?.displayName
+    ?: UserProfileEntity.DEFAULT_PROFILE_NAME
+
+  if (showVoicesStudioSheet) {
+    val activeDefaultSound = toolsDashboardUi.settings.reminderConfigs[PrayerName.FAJR]?.sound
+      ?: AdhanSound.NASSER_QATAMI
+    PrayerVoicesStudioSheet(
+      activeDefaultSound = activeDefaultSound,
+      onApplyToAll = { sound ->
+        prayerViewModel.applySoundToAllPrayers(sound, "${strings.voicesAppliedAll}: ${strings.soundLabel(sound)}")
+        showVoicesStudioSheet = false
+      },
+      onDismiss = { showVoicesStudioSheet = false },
+      onOpenSoundPacks = {
+        navController.navigate(Routes.MUEZZIN_PACKS) { launchSingleTop = true }
+      },
+    )
+  }
+
+  if (showZakatSheet) {
+    ZakatCalculatorBottomSheet(
+      language = appSettings.language,
+      onDismiss = { showZakatSheet = false },
+    )
+  }
+
+  if (showAsmaSheet) {
+    AsmaUlHusnaBottomSheet(
+      language = appSettings.language,
+      onDismiss = { showAsmaSheet = false },
+    )
+  }
+
+  if (showImsakiyahSheet) {
+    val liveCountdown = prayerViewModel.countdownTextFlow.collectAsStateWithLifecycle().value
+    RamadanImsakiyahBottomSheet(
+      settings = toolsDashboardUi.settings,
+      nightMilestones = toolsDashboardUi.nightMilestones,
+      nextPrayer = toolsDashboardUi.nextPrayer,
+      countdownText = liveCountdown,
+      currentHijriDate = toolsDashboardUi.currentHijriDate,
+      onDismiss = { showImsakiyahSheet = false },
+    )
+  }
+
+  if (showHajjUmrahSheet) {
+    HajjUmrahGuideBottomSheet(
+      language = appSettings.language,
+      onDismiss = { showHajjUmrahSheet = false },
+    )
+  }
+
+  if (showMosqueDirectorySheet) {
+    MosqueDirectoryBottomSheet(
+      mosques = toolsDashboardUi.savedMosques,
+      language = appSettings.language,
+      onSaveMosque = { prayerViewModel.saveMosque(it) },
+      onDeleteMosque = { prayerViewModel.deleteMosque(it) },
+      onFindNearbyOnMap = {
+        showMosqueDirectorySheet = false
+        prayerViewModel.openNearbyMosquesMap()
+      },
+      onDismiss = { showMosqueDirectorySheet = false },
+    )
+  }
+
+  if (showGreetingStudioSheet) {
+    GreetingCardStudioBottomSheet(
+      language = appSettings.language,
+      defaultSenderName = toolsSenderName,
+      onCardShared = { prayerViewModel.notifyStatus(it) },
+      onDismiss = { showGreetingStudioSheet = false },
+    )
+  }
+
   HoistedNearbyMosquesMapHost(
     prayerViewModel = prayerViewModel,
     hasLocationPermission = hasLocationPermission,
@@ -1730,5 +1847,22 @@ private fun HoistedNearbyMosquesMapHost(
       mosqueQuietRemainingMinutes = dashboardUi.mosqueQuietRemainingMinutes,
       onToggleMosqueQuietMode = { prayerViewModel.toggleMosqueQuietMode() },
     )
+  }
+}
+
+private fun requestPinPrayerWidget(context: android.content.Context) {
+  val manager = android.appwidget.AppWidgetManager.getInstance(context)
+  val provider = android.content.ComponentName(context, NoorAzanWidgetProvider::class.java)
+  if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+    manager.isRequestPinAppWidgetSupported
+  ) {
+    manager.requestPinAppWidget(provider, null, null)
+    NoorAzanWidgetProvider.requestUpdate(context)
+  } else {
+    android.widget.Toast.makeText(
+      context,
+      context.getString(R.string.widget_description),
+      android.widget.Toast.LENGTH_LONG,
+    ).show()
   }
 }

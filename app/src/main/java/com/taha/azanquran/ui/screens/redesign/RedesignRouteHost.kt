@@ -562,29 +562,38 @@ fun RedesignSettingsRoute(
 fun RedesignToolsRoute(
   prayerViewModel: PrayerDashboardViewModel,
   onSelectDockTab: (RedesignDockTab) -> Unit,
-  onOpenTool: (String) -> Unit,
+  onToolClick: (RedesignToolItem) -> Unit,
   onOpenLocation: () -> Unit,
 ) {
   val prayerUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
   val schedule = prayerUi.schedule
-  val rawCity = schedule?.cityName?.ifBlank { prayerUi.settings.activeCity.name }
-    ?: prayerUi.settings.activeCity.name
+  val settings = prayerUi.settings
+  val isAr = settings.language.isRtl
+  val rawCity = schedule?.cityName?.ifBlank { settings.activeCity.name } ?: settings.activeCity.name
   val currentPrayer = schedule?.entries
     ?.lastOrNull { it.epochMillis <= System.currentTimeMillis() }?.prayer
+  var searchQuery by remember { mutableStateOf("") }
+  var selectedCategory by remember { mutableStateOf(RedesignToolCategory.ALL) }
 
-  val tools = remember {
-    listOf(
-      RedesignToolItem("tasbeeh", "المسبحة", "عدّاد التسبيح والأذكار", Icons.Outlined.Adjust),
-      RedesignToolItem("calendar", "التقويم", "المواقيت الهجرية والشهرية", Icons.Outlined.DateRange),
-      RedesignToolItem("mosques", "المساجد القريبة", "أقرب المساجد على الخريطة", Icons.Outlined.Mosque),
-      RedesignToolItem("radio", "إذاعة القرآن", "بث مباشر على مدار اليوم", Icons.Outlined.Radio),
-      RedesignToolItem("hadith", "مكتبة الحديث", "رياض الصالحين والأذكار", Icons.Outlined.MenuBook),
-      RedesignToolItem("duas", "الأدعية الشخصية", "احفظ أدعيتك اليومية", Icons.Outlined.AutoAwesome),
-      RedesignToolItem("wudu", "دليل الوضوء", "خطوات الوضوء والصلاة", Icons.Outlined.DoneAll),
-      RedesignToolItem("profile", "ملف العبادة", "المتابعة والقضاء والزكاة", Icons.Outlined.Person),
-      RedesignToolItem("travel", "وضع السفر", "مواقيت أوفلاين للمسافر", Icons.Outlined.FlightTakeoff),
-      RedesignToolItem("sounds", "أصوات المؤذنين", "تنزيل حزم أذان إضافية", Icons.Outlined.GraphicEq),
-      RedesignToolItem("settings", "الإعدادات", "المواقيت والأذان والمظهر", Icons.Outlined.Settings),
+  val themeLabel = when (settings.themeMode) {
+    ThemeMode.SYSTEM -> if (isAr) "النظام" else "System"
+    ThemeMode.DARK -> if (isAr) "داكن" else "Dark"
+    ThemeMode.LIGHT -> if (isAr) "فاتح" else "Light"
+  }
+  val tools = remember(
+    prayerUi.qadaProgress.totalPrayersRemaining,
+    prayerUi.savedMosques.size,
+    settings.calculationMethod,
+    settings.language,
+    themeLabel,
+  ) {
+    RedesignToolsCatalog.withDynamicBadges(
+      tools = RedesignToolsCatalog.items,
+      qadaRemaining = prayerUi.qadaProgress.totalPrayersRemaining,
+      savedMosquesCount = prayerUi.savedMosques.size,
+      methodBadge = settings.calculationMethod.shortLocalizedName(settings.language),
+      languageBadge = settings.language.nativeName,
+      themeBadge = themeLabel,
     )
   }
 
@@ -594,9 +603,14 @@ fun RedesignToolsRoute(
       hijriDateText = schedule?.hijriDate.orEmpty(),
       currentPrayer = currentPrayer,
       tools = tools,
+      searchQuery = searchQuery,
+      selectedCategory = selectedCategory,
+      isArabic = isAr,
     ),
-    onToolClick = { item -> onOpenTool(item.id) },
+    onToolClick = onToolClick,
     onSelectDockTab = onSelectDockTab,
     onLocationClick = onOpenLocation,
+    onSearchQueryChange = { searchQuery = it },
+    onCategorySelected = { selectedCategory = it },
   )
 }

@@ -350,19 +350,24 @@ fun RedesignCircleBackButton(
 fun RedesignPillChip(
   text: String,
   modifier: Modifier = Modifier,
+  selected: Boolean = false,
   onClick: (() -> Unit)? = null,
 ) {
+  val borderColor = if (selected) RedesignColors.goldBright else RedesignColors.borderChip
+  val bgColor = if (selected) RedesignColors.surahBadgeBg else RedesignColors.surfaceCard
+  val textColor = if (selected) RedesignColors.goldBright else RedesignColors.textDock
   Box(
     modifier = modifier
       .clip(RedesignShapes.pill)
-      .border(RedesignDimens.hairline, RedesignColors.borderChip, RedesignShapes.pill)
+      .background(bgColor)
+      .border(RedesignDimens.hairline, borderColor, RedesignShapes.pill)
       .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
       .padding(horizontal = RedesignDimens.sp9, vertical = RedesignDimens.sp5),
     contentAlignment = Alignment.Center,
   ) {
     Text(
       text = text,
-      style = RedesignType.chip,
+      style = RedesignType.chip.copy(color = textColor),
       maxLines = 1,
     )
   }
