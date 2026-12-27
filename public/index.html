@@ -174,11 +174,11 @@ h1.hero-title .gold{
 .chip b{color:var(--gold-2);font-weight:800}
 
 /* ---------- phone mockup ---------- */
-.hero-art{position:relative;display:flex;justify-content:center}
+.hero-art{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .hero-art::before{
   content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:radial-gradient(46% 42% at 50% 44%,rgba(240,185,63,.42),rgba(240,185,63,.16) 42%,rgba(240,185,63,.05) 62%,transparent 78%);
-  filter:blur(10px);
+  background:radial-gradient(52% 46% at 50% 42%,rgba(240,185,63,.55),rgba(240,185,63,.22) 40%,rgba(240,185,63,.06) 62%,transparent 78%);
+  filter:blur(14px);
 }
 .phone{
   position:relative;z-index:1;
@@ -202,7 +202,8 @@ h1.hero-title .gold{
   width:78px;height:9px;border-radius:999px;background:#000;opacity:.85;
 }
 .phone-note{
-  position:absolute;bottom:0;left:50%;transform:translate(-50%,50%);z-index:3;
+  position:relative;z-index:3;
+  margin-top:18px;
   white-space:nowrap;
   font-size:.78rem;color:var(--muted);
   background:#0b0b0b;border:1px solid var(--line-soft);
