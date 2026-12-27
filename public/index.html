@@ -1,161 +1,671 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>سياسة الخصوصية | Privacy Policy - Taha Azan</title>
-    <style>
-        :root { --primary: #0f5132; --primary-light: #e8f5e9; --text: #1f2937; --muted: #6b7280; --bg: #f9fafb; --card: #ffffff; --border: #e5e7eb; }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: var(--bg); color: var(--text); line-height: 1.75; padding: 20px; }
-        .container { max-width: 820px; margin: 20px auto; background: var(--card); border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid var(--border); overflow: hidden; }
-        .header { background: linear-gradient(135deg, var(--primary) 0%, #093621 100%); color: #ffffff; padding: 36px 32px; text-align: center; }
-        .header h1 { font-size: 1.85rem; margin-bottom: 8px; }
-        .header p { color: #d1fae5; font-size: 1.05rem; font-weight: 600; }
-        .lang-switch { display: flex; justify-content: center; gap: 12px; padding: 16px; background: var(--primary-light); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-        .lang-btn { padding: 8px 20px; border: 1px solid var(--primary); border-radius: 999px; background: #ffffff; color: var(--primary); font-weight: 600; cursor: pointer; font-size: 0.9rem; text-decoration: none; }
-        .lang-btn.active { background: var(--primary); color: #ffffff; }
-        .content { padding: 32px; }
-        .section { display: none; }
-        .section.active { display: block; }
-        h2 { color: var(--primary); font-size: 1.25rem; margin: 28px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--primary-light); }
-        h2:first-of-type { margin-top: 8px; }
-        p { margin-bottom: 14px; }
-        ul { margin: 12px 0 18px; padding-inline-start: 24px; }
-        li { margin-bottom: 10px; }
-        a.inline-link { color: var(--primary); font-weight: 600; }
-        .meta-date { display: inline-block; background: var(--primary-light); color: var(--primary); padding: 4px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; margin-bottom: 18px; }
-        .contact-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin-top: 12px; }
-        .contact-box a { color: var(--primary); text-decoration: none; font-weight: 600; }
-        .footer { text-align: center; padding: 20px; font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--border); }
-        .footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طه أذان — مواقيت الصلاة والأذان والمصحف | تحميل APK</title>
+<meta name="description" content="تطبيق طه أذان للأندرويد: مواقيت الصلاة والأذان، المصحف والتلاوات، القبلة، الأذكار والمسبحة، والأدوات — مجاني بالكامل وبدون إعلانات. حمّل آخر إصدار APK.">
+<meta name="theme-color" content="#07110d">
+<link rel="canonical" href="https://tahamostafa305.github.io/Azan/">
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:site_name" content="طه أذان">
+<meta property="og:title" content="طه أذان — مواقيت الصلاة والأذان والمصحف">
+<meta property="og:description" content="مواقيت الصلاة والأذان، المصحف والتلاوات، القبلة والأذكار — تطبيق أندرويد مجاني بدون إعلانات.">
+<meta property="og:url" content="https://tahamostafa305.github.io/Azan/">
+<meta property="og:image" content="https://tahamostafa305.github.io/Azan/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* طه أذان — site.css */
+:root{
+  --bg:#07110d;
+  --bg-2:#0a1a14;
+  --surface:#0e231b;
+  --surface-2:#123027;
+  --line:rgba(216,178,90,.16);
+  --line-strong:rgba(216,178,90,.34);
+  --gold:#d8b25a;
+  --gold-2:#f2d894;
+  --emerald:#17734a;
+  --cream:#f4efe3;
+  --text:#e8efe9;
+  --muted:#a4b5ab;
+  --radius:18px;
+  --wrap:1080px;
+  --shadow:0 24px 60px -30px rgba(0,0,0,.9);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Segoe UI","Noto Naskh Arabic","Dubai",Tahoma,"Helvetica Neue",Arial,sans-serif;
+  font-size:17px;
+  line-height:1.85;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;display:block}
+a{color:var(--gold-2);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3{line-height:1.35;margin:0;font-weight:800;letter-spacing:0}
+p{margin:0 0 14px}
+.wrap{max-width:var(--wrap);margin-inline:auto;padding-inline:20px}
+.skip{position:absolute;inset-inline-start:-9999px;top:0;background:var(--gold);color:#12210f;padding:10px 16px;z-index:99;font-weight:700}
+.skip:focus{inset-inline-start:12px;top:12px}
+
+/* ---------- header ---------- */
+.site-head{
+  position:sticky;top:0;z-index:40;
+  background:rgba(7,17,13,.86);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.site-head .wrap{display:flex;align-items:center;gap:14px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem;color:var(--cream)}
+.brand img{width:34px;height:34px;border-radius:9px;border:1px solid var(--line-strong)}
+.brand span{white-space:nowrap}
+.nav{margin-inline-start:auto;display:flex;align-items:center;gap:4px}
+.nav a{color:var(--muted);padding:8px 12px;border-radius:999px;font-size:.95rem;font-weight:600}
+.nav a:hover{color:var(--cream);background:var(--surface);text-decoration:none}
+.nav .dl{
+  color:#12210f;background:linear-gradient(180deg,var(--gold-2),var(--gold));
+  padding:9px 16px;font-weight:800;
+}
+.nav .dl:hover{background:linear-gradient(180deg,#ffe9b0,var(--gold-2));color:#12210f}
+.nav-toggle{
+  display:none;margin-inline-start:auto;background:var(--surface);color:var(--cream);
+  border:1px solid var(--line-strong);border-radius:12px;padding:8px 12px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;
+}
+@media (max-width:860px){
+  .nav{position:absolute;inset-inline:12px;top:68px;flex-direction:column;align-items:stretch;gap:2px;
+       background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:8px;display:none;box-shadow:var(--shadow)}
+  .nav.open{display:flex}
+  .nav a{padding:12px 14px}
+  .nav .dl{margin-top:6px;text-align:center}
+  .nav-toggle{display:block}
+}
+
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;padding-block:56px 44px;border-bottom:1px solid var(--line)}
+.hero::before{
+  content:"";position:absolute;inset:-20% -10% auto;height:520px;
+  background:radial-gradient(60% 60% at 70% 20%,rgba(23,115,74,.42),transparent 70%),
+             radial-gradient(45% 50% at 15% 0%,rgba(216,178,90,.16),transparent 70%);
+  pointer-events:none;
+}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+@media (max-width:860px){
+  .hero{padding-block:34px 28px}
+  .hero .wrap{grid-template-columns:1fr;gap:22px}
+}
+@media (max-width:640px){
+  .hero .hero-art{display:none}
+}
+.badge{
+  display:inline-flex;align-items:center;gap:8px;font-size:.85rem;font-weight:700;
+  color:var(--gold-2);background:rgba(216,178,90,.1);border:1px solid var(--line-strong);
+  padding:6px 14px;border-radius:999px;margin-bottom:18px;
+}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--gold);display:inline-block}
+h1{font-size:clamp(2.2rem,6vw,3.4rem);color:#fff;margin-bottom:12px}
+h1 em{font-style:normal;color:var(--gold-2)}
+.lede{font-size:clamp(1.02rem,2.4vw,1.2rem);color:var(--muted);max-width:34em;margin-bottom:26px}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  padding:15px 26px;border-radius:14px;font-weight:800;font-size:1.02rem;border:1px solid transparent;
+}
+.btn:hover{text-decoration:none}
+.btn-primary{background:linear-gradient(180deg,var(--gold-2),var(--gold));color:#12210f;box-shadow:0 12px 30px -14px rgba(216,178,90,.8)}
+.btn-primary:hover{background:linear-gradient(180deg,#ffeab5,var(--gold-2))}
+.btn-ghost{background:rgba(255,255,255,.03);border-color:var(--line-strong);color:var(--cream)}
+.btn-ghost:hover{background:var(--surface)}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px;font-size:.86rem;color:var(--muted)}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.02);padding:4px 11px;border-radius:999px}
+.chip b{color:var(--cream);font-weight:700}
+
+/* hero art: mihrab arch */
+.hero-art{display:flex;justify-content:center}
+.arch{
+  position:relative;width:min(300px,74vw);aspect-ratio:.78;
+  border-radius:160px 160px 22px 22px;
+  border:1px solid var(--line-strong);
+  background:linear-gradient(180deg,rgba(216,178,90,.14),rgba(23,115,74,.14) 55%,rgba(7,17,13,.9));
+  display:grid;place-items:center;box-shadow:var(--shadow);
+}
+.arch::after{
+  content:"";position:absolute;inset:10px;border-radius:150px 150px 16px 16px;
+  border:1px dashed rgba(216,178,90,.28);
+}
+.arch img{width:104px;height:104px;border-radius:26px;border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 40px -18px #000}
+.arch .count{position:absolute;bottom:18px;font-size:.78rem;color:var(--muted);letter-spacing:.04em}
+
+/* ---------- sections ---------- */
+.section{padding-block:56px}
+.section + .section{border-top:1px solid rgba(216,178,90,.1)}
+.sec-head{margin-bottom:26px;max-width:46em}
+.sec-head .kicker{color:var(--gold);font-size:.86rem;font-weight:800;letter-spacing:.06em;margin-bottom:6px}
+h2{font-size:clamp(1.5rem,3.6vw,2rem);color:#fff}
+.sec-sub{color:var(--muted);margin-top:8px;margin-bottom:0}
+
+/* features */
+.features{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media (max-width:980px){.features{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.features{grid-template-columns:1fr}}
+.card{
+  background:linear-gradient(180deg,var(--surface),var(--bg-2));
+  border:1px solid var(--line);border-radius:var(--radius);padding:20px 18px;
+}
+.card .ico{
+  width:40px;height:40px;border-radius:12px;display:grid;place-items:center;margin-bottom:12px;
+  background:rgba(216,178,90,.1);border:1px solid var(--line-strong);color:var(--gold-2);
+}
+.card h3{font-size:1.02rem;color:#fff;margin-bottom:6px}
+.card p{font-size:.93rem;color:var(--muted);margin:0;line-height:1.75}
+
+/* gallery */
+.shots{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media (max-width:980px){.shots{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){
+  .shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:10px;margin-inline:-20px;padding-inline:20px}
+  .shot{flex:0 0 62%;scroll-snap-align:center}
+}
+.shot{margin:0}
+.shot .frame{
+  position:relative;aspect-ratio:9/20;border-radius:22px;overflow:hidden;
+  border:1px solid var(--line);background:
+    repeating-linear-gradient(135deg,rgba(216,178,90,.05) 0 10px,transparent 10px 20px),var(--bg-2);
+  display:grid;place-items:center;
+}
+.shot .frame img{width:100%;height:100%;object-fit:cover;object-position:top}
+.shot .ph{color:var(--muted);font-size:.82rem;text-align:center;padding:10px;line-height:1.6}
+.shot .ph b{display:block;color:var(--cream);font-size:.92rem;margin-bottom:2px}
+.shot figcaption{font-size:.82rem;color:var(--muted);text-align:center;margin-top:8px}
+.shot-note{margin-top:14px;font-size:.85rem;color:var(--muted)}
+
+/* what's new */
+.news{
+  background:linear-gradient(180deg,var(--surface-2),var(--bg-2));
+  border:1px solid var(--line-strong);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);
+}
+.news-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:14px}
+.news-head h3{font-size:1.15rem;color:#fff}
+.news-head .ver{
+  font-size:.85rem;font-weight:800;color:#12210f;background:var(--gold);padding:2px 10px;border-radius:999px;
+}
+.news-head .date{font-size:.85rem;color:var(--muted)}
+.news ul{margin:0;padding-inline-start:20px}
+.news li{margin-bottom:9px;color:var(--text);font-size:.95rem}
+.news li::marker{color:var(--gold)}
+.news .more{margin-top:16px;font-size:.92rem;font-weight:700}
+
+/* steps */
+.steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;gap:12px}
+.steps li{
+  counter-increment:s;position:relative;padding:16px 62px 16px 18px;
+  background:var(--bg-2);border:1px solid var(--line);border-radius:14px;font-size:.96rem;
+}
+.steps li::before{
+  content:counter(s);position:absolute;inset-inline-start:14px;top:14px;
+  width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(216,178,90,.12);border:1px solid var(--line-strong);color:var(--gold-2);font-weight:800;font-size:.9rem;
+}
+.steps li{padding-inline-start:62px;padding-inline-end:18px}
+.steps strong{color:#fff}
+.tips{margin-top:16px;display:grid;gap:10px}
+.tip{
+  display:flex;gap:10px;font-size:.9rem;color:var(--muted);
+  background:rgba(23,115,74,.1);border:1px solid rgba(23,115,74,.4);border-radius:12px;padding:12px 14px;
+}
+.tip b{color:var(--cream);font-weight:700}
+
+/* faq */
+.faq{display:grid;gap:10px}
+.faq details{background:var(--bg-2);border:1px solid var(--line);border-radius:14px;padding:0 16px}
+.faq summary{
+  cursor:pointer;list-style:none;padding:15px 0;font-weight:700;color:var(--cream);font-size:.98rem;
+  display:flex;justify-content:space-between;gap:12px;align-items:center;
+}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--gold);font-weight:800;font-size:1.2rem;line-height:1}
+.faq details[open] summary::after{content:"−"}
+.faq details p{color:var(--muted);font-size:.94rem;margin:0 0 15px}
+
+/* privacy band */
+.band{
+  background:linear-gradient(135deg,rgba(23,115,74,.22),rgba(216,178,90,.08));
+  border:1px solid var(--line-strong);border-radius:var(--radius);padding:26px;
+}
+.band h2{font-size:1.35rem;margin-bottom:8px}
+.band p{color:var(--muted);margin-bottom:16px;max-width:52em}
+.band .links{display:flex;flex-wrap:wrap;gap:10px}
+
+/* footer */
+.site-foot{border-top:1px solid var(--line);padding-block:30px;color:var(--muted);font-size:.9rem}
+.site-foot .wrap{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;justify-content:space-between}
+.site-foot .fl{display:flex;flex-wrap:wrap;gap:8px 18px}
+.site-foot a{color:var(--muted)}
+.site-foot a:hover{color:var(--gold-2)}
+.site-foot .who{display:flex;align-items:center;gap:9px;color:var(--cream);font-weight:700}
+.site-foot .who img{width:24px;height:24px;border-radius:7px}
+
+/* motion */
+@media (prefers-reduced-motion:no-preference){
+  .card,.news,.arch{transition:transform .18s ease,border-color .18s ease}
+  .card:hover{transform:translateY(-2px);border-color:var(--line-strong)}
+}
+:focus-visible{outline:2px solid var(--gold-2);outline-offset:3px;border-radius:8px}
+
+/* ---------- download buttons ---------- */
+.btn-dl{
+  flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.25;
+  padding:13px 34px 14px;text-align:center;
+}
+.btn-dl .dl-main{font-size:1.28rem;font-weight:900;letter-spacing:.01em}
+.btn-dl .dl-sub{font-size:.76rem;font-weight:700;opacity:.78;margin-top:2px}
+.btn-sm{padding:12px 18px;font-size:.92rem;border-radius:12px}
+.cta-hint{margin:12px 0 0;font-size:.88rem;color:var(--muted)}
+.cta-hint a{font-weight:700;color:var(--gold-2)}
+.band-dl .cta-row{margin-top:18px;margin-bottom:0}
+
+/* ---------- gallery groups ---------- */
+.shots-group{margin-top:34px}
+.group-title{font-size:1.05rem;color:#fff;margin-bottom:14px}
+.group-title span{font-weight:600;color:var(--muted);font-size:.88rem}
+
+</style>
 </head>
 <body>
-<div class="container">
-    <div class="header">
-        <h1 id="page-title">سياسة الخصوصية</h1>
-        <p>Taha Azan • طه أذان</p>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/icon.png" alt="" width="34" height="34"><span>طه أذان</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav">القائمة</button>
+    <nav class="nav" id="nav" aria-label="التنقل">
+      <a href="#features">المميزات</a>
+      <a href="#shots">صور البرنامج</a>
+      <a href="#new">الجديد</a>
+      <a href="#install">التثبيت</a>
+      <a href="#faq">أسئلة</a>
+      <a href="#privacy">الخصوصية</a>
+      <a class="dl" href="https://github.com/tahamostafa305/Azan/releases/latest/download/app-release.apk" rel="noopener">تحميل</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <span class="badge"><i></i> مجاني بالكامل • بدون إعلانات</span>
+      <h1>طه <em>أذان</em></h1>
+      <p class="lede">مواقيت الصلاة والأذان، المصحف والتلاوات، القبلة والأذكار والمسبحة، وأدوات تانية كتير — كله في تطبيق واحد على موبايلك.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary btn-dl" href="https://github.com/tahamostafa305/Azan/releases/latest/download/app-release.apk" rel="noopener">
+          <span class="dl-main">تحميل</span>
+          <span class="dl-sub">آخر إصدار • APK مباشر من GitHub</span>
+        </a>
+        <a class="btn btn-ghost btn-sm" href="https://github.com/tahamostafa305/Azan/releases/latest/download/wear-release.apk" rel="noopener">نسخة الساعة (Wear OS)</a>
+      </div>
+      <p class="cta-hint">لو التثبيت وقف، <a href="#install">شوف خطوات التثبيت</a>. أو شوف <a href="https://github.com/tahamostafa305/Azan/releases" rel="noopener">كل الإصدارات</a>.</p>
+      <div class="meta-row">
+        <span class="chip">آخر إصدار <b id="ver-chip">v4.3.4</b></span>
+        <span class="chip">أندرويد ٧ وأحدث</span>
+        <span class="chip">حجم الـAPK <b id="size-chip">١٩ ميجا</b></span>
+        <span class="chip">ملف APK مباشر</span>
+      </div>
     </div>
-    <div class="lang-switch">
-        <button class="lang-btn active" id="btn-ar" onclick="switchLang('ar')">العربية</button>
-        <button class="lang-btn" id="btn-en" onclick="switchLang('en')">English</button>
-        <a class="lang-btn" href="delete-account.html" id="delete-link">حذف الحساب</a>
+    <div class="hero-art" aria-hidden="true">
+      <div class="arch">
+        <img src="assets/icon.png" alt="" width="104" height="104">
+        <span class="count">مواقيت • أذان • مصحف</span>
+      </div>
     </div>
-    <div class="content">
-        <div id="content-ar" class="section active" dir="rtl" lang="ar">
-            <span class="meta-date">آخر تحديث: نوفمبر 2026</span>
-            <p>نحن في تطبيق <strong>طه أذان (Taha Azan)</strong> نلتزم بحماية خصوصيتك. التطبيق <strong>خالٍ تماماً من الإعلانات</strong> ولا يبيع بياناتك لأي طرف ثالث. توضح هذه السياسة المعلومات التي يعالجها التطبيق وكيفية حمايتها.</p>
-            <h2>1. المعلومات التي نجمعها وكيفية استخدامها</h2>
-            <ul>
-                <li><strong>بيانات الموقع الجغرافي (الدقيق والتقريبي — أثناء الاستخدام فقط واختياري):</strong> نطلب الوصول إلى موقع جهازك الجغرافي حصرياً أثناء فتح التطبيق لحساب مواقيت الصلاة اليومية بدقة، وتحديد اتجاه القبلة، وعرض المساجد القريبة منك. لا يستخدم التطبيق إذن الموقع في الخلفية (<code>ACCESS_BACKGROUND_LOCATION</code>) نهائياً، وتتم معالجة الإحداثيات محلياً على جهازك دون بيعها أو مشاركتها لأغراض إعلانية. كما يمكنك اختيار المدينة يدوياً دون منح إذن الموقع.</li>
-                <li><strong>ميزة المساجد القريبة (Overpass API / OpenStreetMap — اختياري عند الطلب):</strong> عند فتح ميزة "المساجد القريبة"، يرسل التطبيق إحداثيات موقعك الحالي (أثناء الاستخدام فقط) عبر اتصال HTTPS مشفر إلى واجهة <strong>Overpass API (OpenStreetMap)</strong> لجلب مواقع المساجد المحيطة بك، وذلك دون إرسال أي بيانات حساب أو معرفات شخصية.</li>
-                <li><strong>بيانات الحساب والنسخ الاحتياطي السحابي (اختياري):</strong> في حال اختيارك تسجيل الدخول باستخدام حساب Google لتفعيل النسخ الاحتياطي السحابي، نستخدم خدمات <strong>Firebase Authentication</strong> و <strong>Cloud Firestore</strong> لحفظ ومزامنة سجل العبادات، والإشارات المرجعية في المصحف، وملاحظات الآيات، والأدعية الشخصية، وإعدادات التطبيق (بما في ذلك اسم المدينة والمنطقة الزمنية وإحداثيات المدينة المختارة لضبط المواقيت بدقة على أجهزتك الأخرى). ترتبط بيانات نسختك الاحتياطية بمعرف المستخدم الخاص بك فقط ولا يمكن لأي مستخدم آخر الوصول إليها.</li>
-                <li><strong>غرف الختمة الجماعية (Group Khatmah — اختياري):</strong> في حال اختيارك إنشاء غرفة ختمة جماعية أو الانضمام إليها عبر رمز دعوة في Cloud Firestore (مجموعة <code>khatmah_rooms</code>)، يتم تخزين معرف المستخدم (UID) واسم العرض الذي تختاره ضمن مستند الغرفة ويصبح مرئياً لباقي المشاركين المصادق عليهم في نفس الغرفة فقط لتنسيق توزيع الأجزاء الثلاثين. عند حذف حسابك، يتم حذف الغرف التي تملكها وإزالة عضويتك وحجوزات الأجزاء الخاصة بك من الغرف التي انضممت إليها.</li>
-                <li><strong>مزامنة ساعة Wear OS و Android Auto (اختياري):</strong> عند ربط التطبيق بتطبيق الساعة المرافق (Wear OS Companion)، تتم مزامنة جدول مواقيت اليوم، واتجاه القبلة، وحالة إيقاف الأذان محلياً بين هاتفك وساعتك عبر طبقة بيانات Google Wearable دون إرسالها لأي خادم خارجي.</li>
-                <li><strong>تقارير الأعطال وتشخيص الاستقرار (Firebase Crashlytics — اختياري ومعطّل افتراضياً):</strong> تكون خدمة تقارير الأعطال معطّلة تماماً افتراضياً ولا يُجمع أي سجل أعطال قبل قيامك بتفعيل خيار "تقارير الأعطال التقنية" يدوياً من <strong>الإعدادات</strong>. وعند التفعيل الاختياري، تُجمع فقط معلومات تقنية مجهولة الهوية (مثل إصدار Android ونوع العطل) دون إرسال أي بيانات شخصية أو نصوص مستخدم أو بريد إلكتروني أو إحداثيات موقع. يمكنك إيقافها في أي وقت ويُطبّق القرار فوراً.</li>
-                <li><strong>تحليلات الاستخدام المجهولة (Firebase Analytics — اختياري ومعطّل افتراضياً):</strong> تكون تحليلات الاستخدام معطّلة تماماً افتراضياً (بما في ذلك تعطيل معرف الإعلانات ADID ومعرف SSAID). لا يُجمع أي مؤشر استخدام إلا إذا فعّلت خيار "تحليلات الاستخدام المجهولة" بشكل منفصل من <strong>الإعدادات</strong>، ويمكنك إيقافه في أي وقت ويُطبّق القرار فوراً دون أي تتبع إعلاني.</li>
-                <li><strong>أمان وسلامة التطبيق (Firebase App Check و Google Play Integrity):</strong> نستخدم Firebase App Check عبر Google Play Integrity في إصدارات المتجر للتحقق من سلامة الجهاز والتطبيق وحماية خدمات Cloud Firestore وخدمات Firebase من الوصول غير المصرح به.</li>
-                <li><strong>مستشعرات الجهاز (البوصلة والكاميرا):</strong> يُستخدم الوصول إلى مستشعرات الحركة والمغناطيسية محلياً لتشغيل بوصلة القبلة. وفي حال استخدام ميزة "القبلة بالواقع المعزز (AR)"، تتم معالجة الكاميرا لحظياً على جهازك فقط دون تسجيل أو حفظ أو إرسال أي صور أو مقاطع فيديو.</li>
-                <li><strong>المنبهات والإشعارات والأذكار العائمة وتشغيل الوسائط ووضع عدم الإزعاج (DND):</strong> نستخدم إذن المنبهات الدقيقة (<code>SCHEDULE_EXACT_ALARM</code>) وإشعارات ملء الشاشة (<code>USE_FULL_SCREEN_INTENT</code>) وخدمة تشغيل الوسائط بالخلفية (<code>FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>) لتشغيل الأذان وتلاوات القرآن وإذاعة القرآن في وقتها. وإذا فعّلت اختيارياً "الأذكار العائمة" (<code>SYSTEM_ALERT_WINDOW</code>) أو "الوضع الصامت التلقائي أثناء الصلاة" (<code>ACCESS_NOTIFICATION_POLICY</code>)، يتم استخدام كل إذن لغرضه المحدد فقط.</li>
-                <li><strong>الميكروفون (<code>RECORD_AUDIO</code> — مدرب التلاوة والتسميع، اختياري):</strong> يُستخدم إذن الميكروفون محلياً على جهازك فقط عند استخدام ميزة مدرب التلاوة/التسميع، ولا يتم تسجيل أو حفظ أو رفع أي مقاطع صوتية إلى أي خادم خارجي.</li>
-                <li><strong>الصوتيات والتخزين المحلي:</strong> يقوم التطبيق بحفظ صفحات المصحف والتلاوات المحمّلة وجداول المواقيت وسجلاتك المحلية على ذاكرة جهازك لتمكينك من استخدام التطبيق بالكامل دون اتصال بالإنترنت.</li>
-            </ul>
-            <h2>2. خدمات الطرف الثالث</h2>
-            <ul>
-                <li><strong>خدمات Google Play و Firebase (Authentication و Cloud Firestore و App Check / Play Integrity و Crashlytics الاختياري و Analytics الاختياري):</strong> تُستخدم لتسجيل الدخول الاختياري، والنسخ الاحتياطي السحابي الشخصي، وغرف الختمة الجماعية الاختيارية، وحماية سلامة التطبيق، ومع الموافقة المسبقة فقط لتقارير الأعطال التقنية أو تحليلات الاستخدام المجهولة (كلاهما معطّل افتراضياً).</li>
-                <li><strong>OpenStreetMap / Overpass API:</strong> تُستخدم عبر HTTPS فقط عند البحث الاختياري عن المساجد القريبة لعرض مواقع المساجد دون إرسال أي بيانات تعريفية.</li>
-                <li><strong>خوادم التلاوات الصوتية والإذاعة والتفسير:</strong> تُستخدم عبر اتصالات HTTPS المشفرة فقط عند قيامك بتشغيل أو تحميل التلاوات أو البث المباشر لإذاعة القرآن أو التفسير عبر الإنترنت.</li>
-            </ul>
-            <h2>3. أمان البيانات والاحتفاظ بها</h2>
-            <ul>
-                <li>تُشفّر جميع الاتصالات الشبكية والسحابية إلزامياً باستخدام بروتوكول HTTPS/TLS (<code>cleartextTrafficPermitted="false"</code>).</li>
-                <li>تظل البيانات المحلية والملاحظات والأدعية والإعدادات محفوظة على جهازك حتى تقوم بمسح بيانات التطبيق أو إلغاء تثبيته.</li>
-                <li>تخضع بيانات النسخ الاحتياطي السحابي في Firebase لقواعد أمان صارمة تضمن عدم قدرة أي طرف غيرك على قراءة أو تعديل سجلاتك الشخصية.</li>
-            </ul>
-            <h2>4. حذف الحساب والبيانات</h2>
-            <p>يمكنك حذف حسابك وجميع بيانات النسخ الاحتياطي السحابي وغرف الختمة الجماعية الخاصة بك نهائياً في أي وقت من داخل قسم <strong>حسابي ← النسخ الاحتياطي السحابي</strong> في التطبيق، أو عبر صفحة <a class="inline-link" id="inline-delete-ar" href="delete-account.html">طلب حذف الحساب والبيانات</a>.</p>
-            <h2>5. خصوصية الأطفال</h2>
-            <p>التطبيق مناسب لجميع الفئات العمرية، ولا يقوم بجمع أي معلومات شخصية عن عمد من الأطفال دون سن 13 عاماً.</p>
-            <h2>6. التغييرات على سياسة الخصوصية</h2>
-            <p>قد نقوم بتحديث سياسة الخصوصية هذه من وقت لآخر، وسيتم نشر أي تعديلات على هذه الصفحة مع تحديث تاريخ "آخر تحديث".</p>
-            <h2>7. التواصل معنا</h2>
-            <div class="contact-box">
-                لأي استفسارات حول الخصوصية أو طلبات البيانات، يرجى التواصل عبر البريد الإلكتروني:
-                <a href="mailto:tahamostafa305@gmail.com">tahamostafa305@gmail.com</a>
-            </div>
-        </div>
-        <div id="content-en" class="section" dir="ltr" lang="en">
-            <span class="meta-date">Last Updated: November 2026</span>
-            <p><strong>Taha Azan</strong> ("we," "our," or "us") is committed to protecting your privacy. The App is <strong>completely ad-free</strong> and never sells user data. This Privacy Policy explains how information is processed and safeguarded when you use <strong>Taha Azan</strong> (the "App").</p>
-            <h2>1. Information We Collect and How We Use It</h2>
-            <ul>
-                <li><strong>Location Data (Precise &amp; Approximate — Foreground Only, Optional):</strong> We request access to your device's location strictly while the App is open to calculate accurate daily Islamic prayer times, determine the Qibla direction, and display nearby mosques. Background location (<code>ACCESS_BACKGROUND_LOCATION</code>) is never requested or used. Location coordinates are processed locally on your device and are never sold or shared with third parties for advertising purposes. You may also manually select a city without granting location permissions.</li>
-                <li><strong>Nearby Mosques Lookup (OpenStreetMap / Overpass API — On-Demand Optional):</strong> When you open the Nearby Mosques feature, the App sends your foreground location coordinates over encrypted HTTPS to the public <strong>OpenStreetMap Overpass API</strong> solely to retrieve nearby mosque listings. No account details or personal identifiers are transmitted.</li>
-                <li><strong>Account &amp; Cloud Backup Information (Optional):</strong> If you choose to sign in using Google Sign-In to enable cloud backup, we use <strong>Firebase Authentication</strong> and <strong>Cloud Firestore</strong> to securely store and sync your worship logs, Quran bookmarks, Ayah notes, personal Duas, and app settings (including your selected city name, timezone, and city coordinates so prayer schedules restore accurately on your other devices). Your personal backup data is strictly tied to your authenticated user ID and is inaccessible to other users.</li>
-                <li><strong>Collaborative Group Khatmah Rooms (<code>khatmah_rooms</code> — Optional):</strong> If you voluntarily create or join a Group Khatmah room using an invite code, your Firebase User ID (UID) and chosen display name are stored in that Cloud Firestore room document and visible only to other authenticated members of that same room to coordinate the 30 Juz assignments. When you delete your account, rooms you own are permanently deleted and your UID, display name, and Juz claims are removed from any rooms you joined.</li>
-                <li><strong>Wear OS Companion &amp; Android Auto (Optional):</strong> When paired with the Taha Azan Wear OS companion app, daily prayer schedules, Qibla bearing, and Azan silence commands are synced directly between your phone and watch via the Google Wearable Data Layer without transmitting personal data to third-party servers.</li>
-                <li><strong>Crash Reports &amp; Stability Diagnostics (Firebase Crashlytics — Opt-In, Disabled by Default):</strong> Crash reporting is completely disabled by default and no diagnostic data is collected unless you explicitly enable "Anonymous Crash Reports" in <strong>Settings</strong>. When enabled, only anonymous technical crash metadata (such as Android SDK level and exception type) is sent — never personal identifiers, emails, coordinates, or user-authored text. You may disable it at any time and your choice takes effect immediately.</li>
-                <li><strong>Anonymous Usage Analytics (Firebase Analytics — Opt-In, Disabled by Default):</strong> Usage analytics (as well as ADID and SSAID collection) are completely disabled by default. No usage metrics are collected unless you separately enable "Anonymous Usage Analytics" in <strong>Settings</strong>, and you may disable it at any time with immediate effect and zero ad tracking.</li>
-                <li><strong>App Security &amp; Integrity (Firebase App Check &amp; Google Play Integrity):</strong> Release builds use Firebase App Check backed by Google Play Integrity to verify app and device authenticity and protect Cloud Firestore and Firebase backend endpoints from abuse.</li>
-                <li><strong>Device Sensors (Compass/Magnetometer &amp; Camera):</strong> Access to your device's motion sensors is used locally to operate the Qibla compass. If you use the optional Augmented Reality (AR) Qibla overlay feature, camera feed processing occurs entirely on your device in real time without recording, storing, or transmitting any images or video.</li>
-                <li><strong>Alarms, Notifications, Floating Athkar, Background Media &amp; Do Not Disturb (DND):</strong> We use exact alarm permissions (<code>SCHEDULE_EXACT_ALARM</code>), full-screen notifications (<code>USE_FULL_SCREEN_INTENT</code>), and media playback foreground services (<code>FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>) to deliver timely Azan alerts and background Quran/radio playback. Optional features such as "Floating Athkar" (<code>SYSTEM_ALERT_WINDOW</code>) and "Auto-Silent during Prayer" (<code>ACCESS_NOTIFICATION_POLICY</code>) are only activated if explicitly enabled by you.</li>
-                <li><strong>Microphone (<code>RECORD_AUDIO</code> — Recitation Coach, Optional):</strong> Microphone access is used strictly on-device when you actively use the recitation coach feature. Audio is processed locally on your device and is never recorded, stored, or uploaded to any external server.</li>
-                <li><strong>Audio &amp; Local Storage:</strong> The App stores the Quran text offline, caches Mushaf page images after they are downloaded, and keeps downloaded Quran recitations, offline prayer schedules, and local database records on your device for offline use.</li>
-            </ul>
-            <h2>2. Third-Party Services</h2>
-            <ul>
-                <li><strong>Google Play Services &amp; Firebase (Authentication, Cloud Firestore, App Check / Play Integrity, Optional Crashlytics &amp; Optional Analytics):</strong> Used for optional Google Sign-In, owner-only cloud backup, optional Group Khatmah rooms, backend integrity attestation, and — strictly when explicitly opted in by the user — anonymous crash diagnostics or usage analytics (both disabled by default).</li>
-                <li><strong>OpenStreetMap / Overpass API:</strong> Queried over HTTPS only when you actively search for nearby mosques, using foreground coordinates without personal account identifiers.</li>
-                <li><strong>Quran Audio, Radio &amp; Tafsir Content APIs:</strong> Used over encrypted HTTPS connections only when you actively stream or download Quran recitations, live Quran radio, or online Tafsir.</li>
-            </ul>
-            <h2>3. Data Security and Retention</h2>
-            <ul>
-                <li>All network and cloud communications are strictly encrypted in transit using HTTPS/TLS (<code>cleartextTrafficPermitted="false"</code>).</li>
-                <li>Local worship data, Ayah notes, personal Duas, and settings remain on your device until you clear app data or uninstall the App.</li>
-                <li>Personal cloud backup data stored in Firebase is protected by strict owner-only security rules ensuring only you can read or modify your records.</li>
-            </ul>
-            <h2>4. Account and Data Deletion</h2>
-            <p>You can permanently delete your account, cloud backups, and Group Khatmah participation data at any time from within the App's <strong>Profile &rarr; Cloud Backup &amp; Sync</strong> section, or via our <a class="inline-link" id="inline-delete-en" href="delete-account.html?lang=en">Account &amp; Data Deletion page</a>.</p>
-            <h2>5. Children’s Privacy</h2>
-            <p>Our App is suitable for general audiences and does not knowingly collect personally identifiable information from children under the age of 13.</p>
-            <h2>6. Changes to This Privacy Policy</h2>
-            <p>We may update this Privacy Policy from time to time. Any changes will be posted on this page with an updated "Last Updated" date.</p>
-            <h2>7. Contact Us</h2>
-            <div class="contact-box">
-                If you have any questions about this Privacy Policy or your data, please contact us at:
-                <a href="mailto:tahamostafa305@gmail.com">tahamostafa305@gmail.com</a>
-            </div>
-        </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">المميزات</div>
+      <h2>اللي بتعمله في التطبيق</h2>
+      <p class="sec-sub">كل حاجة أساسية لليوم بتاعك، بدون ما تحتاج تفتح ١٠ تطبيقات.</p>
     </div>
-    <div class="footer">&copy; 2026 Taha Azan. <a id="footer-delete-link" href="delete-account.html">Account Deletion / حذف الحساب</a></div>
-</div>
+    <div class="features">
+      <article class="card">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div>
+        <h3>مواقيت الصلاة والأذان</h3>
+        <p>مواقيت حسب موقعك أو المدينة اللي تختارها، أذان بيشتغل في وقته، وعدّاد للصلاة الجاية.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.5 5 8.5 4.5 6 4.5H4v13h2c2.5 0 4.5.5 6 2 1.5-1.5 3.5-2 6-2h2v-13h-2c-2.5 0-4.5.5-6 2z"/><path d="M12 6.5v13"/></svg></div>
+        <h3>المصحف الشريف</h3>
+        <p>مصحف المدينة، تنقّل بالسور والأجزاء، بحث، علامات، وتفسير وترجمة لمعاني الآيات.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="14" width="4" height="6" rx="2"/><rect x="17.5" y="14" width="4" height="6" rx="2"/></svg></div>
+        <h3>التلاوات وإذاعة القرآن</h3>
+        <p>تلاوات لقرّاء كتير تسمعها أو تنزّلها، وإذاعة قرآن شغالة على طول.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13 13l-4.5 2.5L11 11z"/></svg></div>
+        <h3>القبلة</h3>
+        <p>بوصلة باتجاه القبلة بدقة، وكمان بالكاميرا (AR) لو حبيت.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><circle cx="5.5" cy="9" r="1.6"/><circle cx="18.5" cy="9" r="1.6"/><circle cx="8" cy="16" r="1.6"/><circle cx="16" cy="16" r="1.6"/><circle cx="12" cy="20.5" r="1.6"/></svg></div>
+        <h3>الأذكار والمسبحة</h3>
+        <p>أذكار الصباح والمساء وأذكار اليوم، ومسبحة بعدّاد بتحفظ لك اللي وصلت له.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="4" height="16" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><path d="M17 5.2 20.5 6l-3 14.5"/></svg></div>
+        <h3>المكتبة</h3>
+        <p>رياض الصالحين بالبحث، وأدعية، وتفسير — كل ده جوه التطبيق.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></div>
+        <h3>أدوات مساعدة</h3>
+        <p>حاسبة الزكاة، متابعة القضاء، الأسماء الحسنى، المساجد القريبة، وبطاقات التهنئة.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="6.5" width="10" height="11" rx="3"/><path d="M9 6.5V3.5M15 6.5V3.5M9 17.5v3M15 17.5v3"/><path d="M12 9.5v2.5l2 1"/></svg></div>
+        <h3>الودجت والساعة</h3>
+        <p>ودجت بأكتر من لون وعدّاد للصلاة الجاية، وتطبيق Wear OS للساعة.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="shots">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">من جوه التطبيق</div>
+      <h2>صور البرنامج</h2>
+      <p class="sec-sub">لقطات حقيقية من الواجهة الجديدة.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot"><div class="frame"><img src="assets/shots/01-home.webp" alt="الرئيسية: عدّاد الأذان القادم ومواقيت اليوم" loading="lazy" width="720" height="1600"></div><figcaption>الرئيسية — ثيم النهار</figcaption></figure>
+      <figure class="shot"><div class="frame"><img src="assets/shots/02-quran.webp" alt="المصحف: بحث وقايمة السور ومتابعة القراءة" loading="lazy" width="720" height="1600"></div><figcaption>المصحف</figcaption></figure>
+      <figure class="shot"><div class="frame"><img src="assets/shots/03-qibla.webp" alt="القبلة: بوصلة ودرجة الاتجاه" loading="lazy" width="720" height="1600"></div><figcaption>القبلة</figcaption></figure>
+      <figure class="shot"><div class="frame"><img src="assets/shots/04-reader.webp" alt="قارئ المصحف: سورة الملك" loading="lazy" width="720" height="1561"></div><figcaption>قارئ المصحف</figcaption></figure>
+      <figure class="shot"><div class="frame"><img src="assets/shots/05-settings.webp" alt="الإعدادات: المواقيت والأذان والمظهر" loading="lazy" width="720" height="1600"></div><figcaption>الإعدادات</figcaption></figure>
+      <figure class="shot"><div class="frame"><img src="assets/shots/06-home-sunset.webp" alt="الرئيسية: ثيم الغروب" loading="lazy" width="720" height="1561"></div><figcaption>الرئيسية — ثيم الغروب</figcaption></figure>
+    </div>
+    <div class="shots-group" id="old-group" hidden>
+      <h3 class="group-title">الواجهة القديمة <span>(اختيارية — تقدر ترجع لها من الإعدادات)</span></h3>
+      <div class="shots">
+        <figure class="shot" data-shot="07-old-01"><div class="frame"><div class="ph"><b>الواجهة القديمة</b>لقطة ١</div></div></figure>
+        <figure class="shot" data-shot="07-old-02"><div class="frame"><div class="ph"><b>الواجهة القديمة</b>لقطة ٢</div></div></figure>
+        <figure class="shot" data-shot="07-old-03"><div class="frame"><div class="ph"><b>الواجهة القديمة</b>لقطة ٣</div></div></figure>
+        <figure class="shot" data-shot="07-old-04"><div class="frame"><div class="ph"><b>الواجهة القديمة</b>لقطة ٤</div></div></figure>
+        <figure class="shot" data-shot="07-old-05"><div class="frame"><div class="ph"><b>الواجهة القديمة</b>لقطة ٥</div></div></figure>
+        <figure class="shot" data-shot="07-old-06"><div class="frame"><div class="ph"><b>الواجهة القديمة</b>لقطة ٦</div></div></figure>
+      </div>
+    </div>
+    <!-- صور الواجهة القديمة: حطّها في assets/shots/ بالأسماء 07-old-01.png … 07-old-06.png والقسم هيظهر لوحده -->
+  </div>
+</section>
+
+<section class="section" id="new">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">آخر تحديث</div>
+      <h2>الجديد في التحديث</h2>
+    </div>
+    <div class="news">
+      <div class="news-head">
+        <h3>اللي اتغيّر في آخر إصدار</h3>
+        <span class="ver" id="news-ver">v4.3.4</span>
+        <span class="date" id="news-date">٢٧ ديسمبر ٢٠٢٦</span>
+      </div>
+      <ul id="news-list">
+        <li>الأذان يوقف أي صوت تاني شغال فوراً (تطبيقات أخرى، راديو القرآن، التلاوة، ونطق الكلمات) بدون تداخل.</li>
+        <li>المكالمة الهاتفية أو مكالمة التطبيقات توقف الأذان نهائياً بدل إيقافه مؤقتاً ثم استكماله.</li>
+        <li>تحسين إيقاف الأذان بأزرار الصوت على كل القنوات وبزر الباور عند ظهور شاشة الأذان الكاملة، مع بقاء حماية تحدي الفجر الذكي.</li>
+        <li>الواجهة الجديدة بقت هي الافتراضية بعد التحديث، والرجوع للقديمة متاح في أي وقت من الإعدادات ← «الواجهة الجديدة / القديمة».</li>
+        <li>حلقة عدّاد الصلاة في الواجهة الجديدة بقت بتتحرك بسلاسة بين الصلوات بدل ما تكون واقفة.</li>
+        <li>تحسين فتح السور الطويلة في المصحف، وتحميل بطاقة اليوم في الخلفية، وانتقالات أسرع بين الشاشات.</li>
+      </ul>
+      <p class="more"><a href="https://github.com/tahamostafa305/Azan/releases" rel="noopener">كل التحديثات السابقة على GitHub ←</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="install">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">التثبيت</div>
+      <h2>إزاي تثبّت التطبيق على أندرويد</h2>
+      <p class="sec-sub">التطبيق مش على Google Play، فالتثبيت بيتم من ملف APK من GitHub. الخطوات بسيطة ومش بتاخد دقيقة.</p>
+    </div>
+    <ol class="steps">
+      <li><strong>نزّل الملف الصح:</strong> اضغط «حمّل آخر إصدار» فوق، وهينزل ملف اسمه <code>app-release.apk</code> (حوالي ١٩ ميجا). متحمّلش <code>wear-release.apk</code> على الموبايل — ده بتاع الساعة بس.</li>
+      <li><strong>افتح الملف من الإشعار:</strong> أول ما التحميل يخلص اضغط عليه من شريط الإشعارات، أو افتحه من مجلد التنزيلات.</li>
+      <li><strong>اسمح بالمصدر:</strong> لو ظهرت رسالة «لأمانك، هاتفك مش مسموح له بتثبيت تطبيقات من مصدر غير معروف»، اضغط <strong>«الإعدادات»</strong> ← فعّل السماح للمتصفح اللي بتنزّل منه ← ارجع واضغط <strong>«تثبيت»</strong>.</li>
+      <li><strong>لو Play Protect اعترض:</strong> هيظهر «التطبيق مش معروف» أو «مش متحقّق منه» — اضغط <strong>«تثبيت على أي حال»</strong> (Install anyway). ده طبيعي لأن التطبيق مش منزّل على المتجر.</li>
+      <li><strong>لو ظهر «لم يتم التثبيت» أو خطأ توقيع:</strong> عندك نسخة قديمة موقّعة بمفتاح مختلف — شيلها الأول من إعدادات الجهاز ← التطبيقات، وبعدها ثبّت النسخة الجديدة.</li>
+    </ol>
+    <div class="tips">
+      <div class="tip"><span>•</span><span><b>نسخة الساعة:</b> <a href="https://github.com/tahamostafa305/Azan/releases/latest/download/wear-release.apk" rel="noopener">wear-release.apk</a> — لتطبيق Wear OS بس.</span></div>
+      <div class="tip"><span>•</span><span><b>التحديثات بعد كده:</b> بتوصل من جوه التطبيق نفسه، وبيوريك «الجديد في التحديث» قبل ما تنزّل. التوقيع واحد، فالتحديث بيتثبّت فوق النسخة اللي عندك.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">أسئلة شائعة</div>
+      <h2>أسئلة بتتكرر</h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>التطبيق مجاني؟</summary>
+        <p>آه، مجاني بالكامل وبدون إعلانات، ومفيش نسخة مدفوعة ولا اشتراك. التطبيق مش على Google Play، بينزل من GitHub مباشرة.</p>
+      </details>
+      <details>
+        <summary>الأذان مش بيشتغل في ميعاده، أعمل إيه؟</summary>
+        <p>أغلب المشاكل من إعدادات الموبايل نفسه. اتأكد من تلات حاجات: صلاحية «المنبهات والتذكيرات» مفعّلة للتطبيق، واستهلاك البطارية للتطبيق «غير مقيّد»، وإيقاف تحسين البطارية (خصوصًا في شاومي وأوبو وفيفو وسامسونج وهوواوي). وجوه التطبيق في قسم <strong>«فحص الأذان»</strong> بيوريك خطوات جهازك بالظبط.</p>
+      </details>
+      <details>
+        <summary>المصحف شغال أوفلاين؟</summary>
+        <p>نص المصحف كامل على جهازك. صور صفحات المصحف والتلاوات والتفسير بيتحمّلوا أول مرة، وبعد كده بيشتغلوا بدون نت.</p>
+      </details>
+      <details>
+        <summary>بيشتغل على أي إصدار أندرويد؟</summary>
+        <p>أندرويد ٧ (7.0) وأحدث.</p>
+      </details>
+      <details>
+        <summary>التحديثات بتيجي إزاي؟</summary>
+        <p>التطبيق بيدوّر على إصدار جديد، ولما يلاقي بيوريك رقم الإصدار و«الجديد في التحديث» قبل ما تنزّل، والتثبيت بموافقتك.</p>
+      </details>
+      <details>
+        <summary>في تطبيق للساعة؟</summary>
+        <p>آه، تطبيق Wear OS منفصل. نزّل <a href="https://github.com/tahamostafa305/Azan/releases/latest/download/wear-release.apk" rel="noopener">wear-release.apk</a> وثبّته على الساعة، ومش بيتثبّت على الموبايل.</p>
+      </details>
+      <details>
+        <summary>بياناتي بتروح فين؟</summary>
+        <p>بياناتك بتتحفظ على جهازك. النسخ الاحتياطي السحابي اختياري بحساب جوجل، وتقدر تحذف حسابك وبياناتك في أي وقت من التطبيق أو من صفحة حذف الحساب.</p>
+      </details>
+      <details>
+        <summary>التطبيق هيتنزل على Google Play؟</summary>
+        <p>حاليًا التوزيع على GitHub Releases بس. لو نزل على Play هيتكتب هنا وفي التطبيق.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="download">
+  <div class="wrap">
+    <div class="band band-dl">
+      <h2>جاهز تجرّبه؟</h2>
+      <p>نزّل آخر إصدار مباشرة من GitHub، والتثبيت بياخد خطوتين.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary btn-dl" href="https://github.com/tahamostafa305/Azan/releases/latest/download/app-release.apk" rel="noopener">
+          <span class="dl-main">تحميل</span>
+          <span class="dl-sub">آخر إصدار • APK مباشر من GitHub</span>
+        </a>
+        <a class="btn btn-ghost btn-sm" href="https://github.com/tahamostafa305/Azan/releases/latest/download/wear-release.apk" rel="noopener">نسخة الساعة (Wear OS)</a>
+      </div>
+      <p class="cta-hint">لو التثبيت وقف، <a href="#install">شوف خطوات التثبيت</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="privacy">
+  <div class="wrap">
+    <div class="band">
+      <h2>الخصوصية في سطر</h2>
+      <p>مفيش إعلانات، ومفيش بيع بيانات، والموقع ده نفسه مفيهوش تتبّع ولا كوكيز. اللي بيتم جمعه وإزاي بيتحفظ — كله مكتوب بالتفصيل في سياسة الخصوصية.</p>
+      <div class="links">
+        <a class="btn btn-ghost" href="privacy.html">سياسة الخصوصية</a>
+        <a class="btn btn-ghost" href="delete-account.html">حذف الحساب والبيانات</a>
+        <a class="btn btn-ghost" href="https://github.com/tahamostafa305/Azan" rel="noopener">كود المشروع على GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="who"><img src="assets/icon.png" alt="" width="24" height="24"> طه أذان</div>
+    <div class="fl">
+      <a href="https://github.com/tahamostafa305/Azan/releases" rel="noopener">الإصدارات</a>
+      <a href="privacy.html">الخصوصية</a>
+      <a href="delete-account.html">حذف الحساب</a>
+      <a href="mailto:tahamostafa305@gmail.com">تواصل معنا</a>
+    </div>
+    <div>تطبيق أندرويد مجاني • توزيع عبر GitHub</div>
+  </div>
+</footer>
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"طه أذان","alternateName":"Taha Azan","operatingSystem":"Android 7.0+","applicationCategory":"LifestyleApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"EGP"},"inLanguage":"ar","url":"https://tahamostafa305.github.io/Azan/","downloadUrl":"https://github.com/tahamostafa305/Azan/releases/latest/download/app-release.apk","fileFormat":"application/vnd.android.package-archive"}
+</script>
 <script>
-    function switchLang(lang) {
-        var isAr = lang === 'ar';
-        var deleteHref = isAr ? 'delete-account.html' : 'delete-account.html?lang=en';
-        document.documentElement.lang = isAr ? 'ar' : 'en';
-        document.documentElement.dir = isAr ? 'rtl' : 'ltr';
-        document.getElementById('page-title').textContent = isAr ? 'سياسة الخصوصية' : 'Privacy Policy';
-        var deleteLink = document.getElementById('delete-link');
-        deleteLink.textContent = isAr ? 'حذف الحساب' : 'Delete Account';
-        deleteLink.setAttribute('href', deleteHref);
-        var footerLink = document.getElementById('footer-delete-link');
-        if (footerLink) {
-            footerLink.setAttribute('href', deleteHref);
+/* طه أذان — site.js */
+(function () {
+  'use strict';
+
+  /* ---- قائمة الموبايل ---- */
+  var toggle = document.querySelector('.nav-toggle');
+  var nav = document.getElementById('nav');
+  if (toggle && nav) {
+    toggle.addEventListener('click', function () {
+      var open = nav.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    nav.addEventListener('click', function (e) {
+      if (e.target.tagName === 'A' && nav.classList.contains('open')) {
+        nav.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  /* ---- آخر إصدار من GitHub ---- */
+  var REPO = 'tahamostafa305/Azan';
+  var fixups = [
+    [/الإعدادات\s*←\s*المظهر\s*←\s*«الواجهة الجديدة \(أوقفها للقديمة\)»/g, 'الإعدادات ← «الواجهة الجديدة / القديمة»']
+  ];
+
+  function clean(line) {
+    for (var i = 0; i < fixups.length; i++) line = line.replace(fixups[i][0], fixups[i][1]);
+    return line.replace(/`/g, '').trim();
+  }
+
+  function fmtDate(iso) {
+    try {
+      return new Date(iso).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+    } catch (e) { return ''; }
+  }
+
+  function mb(bytes) {
+    return Math.round(bytes / 1024 / 1024) + ' ميجا';
+  }
+
+  fetch('https://api.github.com/repos/' + REPO + '/releases/latest', {
+    headers: { 'Accept': 'application/vnd.github+json' }
+  }).then(function (r) {
+    return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status));
+  }).then(function (rel) {
+    if (!rel || !rel.tag_name) return;
+
+    var chip = document.getElementById('ver-chip');
+    if (chip) chip.textContent = rel.tag_name;
+
+    var nver = document.getElementById('news-ver');
+    if (nver) nver.textContent = rel.tag_name;
+
+    var ndate = document.getElementById('news-date');
+    if (ndate && rel.published_at) ndate.textContent = fmtDate(rel.published_at);
+
+    var size = document.getElementById('size-chip');
+    if (size && rel.assets) {
+      for (var i = 0; i < rel.assets.length; i++) {
+        if (rel.assets[i].name === 'app-release.apk' && rel.assets[i].size) {
+          size.textContent = mb(rel.assets[i].size);
+          break;
         }
-        document.getElementById('btn-ar').classList.toggle('active', isAr);
-        document.getElementById('btn-en').classList.toggle('active', !isAr);
-        document.getElementById('content-ar').classList.toggle('active', isAr);
-        document.getElementById('content-en').classList.toggle('active', !isAr);
+      }
     }
 
-    (function () {
-        var params = new URLSearchParams(window.location.search);
-        if (params.get('lang') === 'en') {
-            switchLang('en');
-        }
-    })();
+    var list = document.getElementById('news-list');
+    var body = (rel.body || '').replace(/\r/g, '');
+    var parts = body.split(/\n---+\n/);
+    var notes = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+    var items = notes.split('\n').filter(function (l) {
+      return /^\s*[-*•]\s+/.test(l);
+    }).map(function (l) {
+      return clean(l.replace(/^\s*[-*•]\s+/, '').replace(/\*\*/g, ''));
+    }).filter(Boolean);
+
+    if (list && items.length) {
+      list.innerHTML = '';
+      items.forEach(function (t) {
+        var li = document.createElement('li');
+        li.textContent = t;
+        list.appendChild(li);
+      });
+    }
+  }).catch(function () { /* الشبكة أو الـAPI وقعت: نسيب المحتوى الثابت */ });
+
+  /* ---- صور الواجهة القديمة (تظهر لو الملفات موجودة) ---- */
+  var oldGroup = document.getElementById('old-group');
+  if (oldGroup) {
+    var slots = oldGroup.querySelectorAll('[data-shot]');
+    var loaded = 0;
+    var pending = slots.length;
+    slots.forEach(function (fig) {
+      var base = 'assets/shots/' + fig.getAttribute('data-shot');
+      var exts = ['png', 'webp', 'jpg'];
+      (function next(i) {
+        if (i >= exts.length) { if (--pending === 0 && !loaded) oldGroup.hidden = true; return; }
+        var img = new Image();
+        img.onload = function () {
+          var frame = fig.querySelector('.frame');
+          img.alt = 'لقطة من الواجهة القديمة';
+          img.loading = 'lazy';
+          frame.innerHTML = '';
+          frame.appendChild(img);
+          loaded++;
+          oldGroup.hidden = false;
+          if (--pending === 0) oldGroup.hidden = loaded === 0;
+        };
+        img.onerror = function () { next(i + 1); };
+        img.src = base + '.' + exts[i];
+      })(0);
+    });
+  }
+})();
+
 </script>
 </body>
 </html>
