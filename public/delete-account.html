@@ -31,6 +31,58 @@
         .footer { text-align: center; padding: 20px; font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--border); }
         .footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
     </style>
+<style>
+/* طه أذان — dark + gold override (matches the main site) */
+:root{
+  --primary:#f0b93f;
+  --primary-light:rgba(240,185,63,.10);
+  --text:#f4f1e9;
+  --muted:#a6a094;
+  --bg:#060606;
+  --card:#0c0c0c;
+  --border:rgba(240,185,63,.18);
+}
+body{
+  background:#060606;
+  color:#f4f1e9;
+  font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23f0b93f' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M60 4 76 20 96 20 96 40 112 60 96 80 96 100 76 100 60 116 44 100 24 100 24 80 8 60 24 40 24 20 44 20Z'/%3E%3Cpath d='M60 20 80 40 80 80 60 100 40 80 40 40Z'/%3E%3Ccircle cx='60' cy='60' r='16'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:120px 120px;
+}
+.container{
+  background:#0c0c0c;
+  border:1px solid rgba(240,185,63,.2);
+  box-shadow:0 30px 70px -50px rgba(0,0,0,.95);
+}
+.header{
+  background:linear-gradient(160deg,#171207 0%,#0a0a0a 65%);
+  border-bottom:1px solid rgba(240,185,63,.2);
+}
+.header h1{color:#ffd97a}
+.header p{color:#a6a094}
+.lang-switch{
+  background:rgba(240,185,63,.05);
+  border-bottom:1px solid rgba(240,185,63,.14);
+}
+.lang-btn{
+  background:transparent;
+  border-color:rgba(240,185,63,.32);
+  color:#ffd97a;
+}
+.lang-btn.active{
+  background:linear-gradient(180deg,#ffd97a,#f0b93f);
+  border-color:transparent;
+  color:#171000;
+}
+h2{color:#f0b93f;border-bottom-color:rgba(240,185,63,.18)}
+.meta-date{background:rgba(240,185,63,.1);color:#ffd97a}
+.contact-box,.action-box{background:#0a0a0a;border-color:rgba(240,185,63,.18)}
+a.inline-link{color:#ffd97a}
+.action-btn{background:linear-gradient(180deg,#ffd97a,#f0b93f);color:#171000;border-color:transparent}
+.footer{color:#a6a094;border-top:1px solid rgba(240,185,63,.14)}
+strong{color:#ffffff}
+
+</style>
 </head>
 <body>
 <div class="container">
