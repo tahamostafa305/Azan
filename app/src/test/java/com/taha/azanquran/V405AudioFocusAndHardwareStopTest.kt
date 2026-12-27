@@ -25,45 +25,28 @@ class V405AudioFocusAndHardwareStopTest {
   }
 
   @Test
-  fun actionForAudioFocusChange_pausesOnTransient_resumesOnGain_stopsOnPermanentLoss() {
+  fun actionForAudioFocusChange_stopsOnAnyLoss_andIgnoresGain() {
     assertEquals(
-      AzanPlaybackForegroundService.AudioFocusAction.PAUSE,
-      AzanPlaybackForegroundService.actionForAudioFocusChange(
-        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-        pausedForTransientLoss = false,
-      ),
-    )
-    assertEquals(
-      AzanPlaybackForegroundService.AudioFocusAction.RESUME,
-      AzanPlaybackForegroundService.actionForAudioFocusChange(
-        AudioManager.AUDIOFOCUS_GAIN,
-        pausedForTransientLoss = true,
-      ),
-    )
-    assertEquals(
-      AzanPlaybackForegroundService.AudioFocusAction.NONE,
-      AzanPlaybackForegroundService.actionForAudioFocusChange(
-        AudioManager.AUDIOFOCUS_GAIN,
-        pausedForTransientLoss = false,
-      ),
+      AzanPlaybackForegroundService.AudioFocusAction.STOP,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS),
     )
     assertEquals(
       AzanPlaybackForegroundService.AudioFocusAction.STOP,
-      AzanPlaybackForegroundService.actionForAudioFocusChange(
-        AudioManager.AUDIOFOCUS_LOSS,
-        pausedForTransientLoss = false,
-      ),
+      AzanPlaybackForegroundService.actionForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT),
+    )
+    assertEquals(
+      AzanPlaybackForegroundService.AudioFocusAction.STOP,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK),
     )
     assertEquals(
       AzanPlaybackForegroundService.AudioFocusAction.NONE,
-      AzanPlaybackForegroundService.actionForAudioFocusChange(
-        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
-        pausedForTransientLoss = false,
-      ),
+      AzanPlaybackForegroundService.actionForAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN),
     )
     assertTrue(AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS))
-    assertFalse(AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT))
-    assertFalse(AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK))
+    assertTrue(AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT))
+    assertTrue(
+      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK),
+    )
     assertFalse(AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN))
   }
 
@@ -90,10 +73,19 @@ class V405AudioFocusAndHardwareStopTest {
   }
 
   @Test
-  fun watchedVolumeStreams_onlyMonitorsAlarmStream_andStopInternalAudioClearsWordPlayer() {
+  fun watchedVolumeStreams_monitorsHardwareKeyStreams_andStopInternalAudioClearsPlayers() {
     val service = AzanPlaybackForegroundService()
-    assertEquals(listOf(AudioManager.STREAM_ALARM), service.watchedVolumeStreams())
+    val expectedStreams = listOf(
+      AudioManager.STREAM_MUSIC,
+      AudioManager.STREAM_ALARM,
+      AudioManager.STREAM_RING,
+      AudioManager.STREAM_NOTIFICATION,
+      AudioManager.STREAM_SYSTEM,
+    )
+    assertEquals(expectedStreams, service.watchedVolumeStreams())
+    assertFalse(service.watchedVolumeStreams().contains(AudioManager.STREAM_VOICE_CALL))
     service.stopInternalAppAudio()
     assertNull(WordPronunciationPlayer.playingWordPosition.value)
+    assertFalse(com.taha.azanquran.audio.QuranRadioPlayer.state.value.isPlaying)
   }
 }

@@ -36,6 +36,7 @@ import androidx.core.net.toUri
 import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
 import com.taha.azanquran.audio.QuranMediaPlaybackService
+import com.taha.azanquran.audio.QuranRadioPlayer
 import com.taha.azanquran.audio.WordPronunciationPlayer
 import com.taha.azanquran.diagnostics.AppCrashReporter
 import com.taha.azanquran.domain.model.AdhanSound
@@ -63,8 +64,6 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private var audioFocusRequest: AudioFocusRequest? = null
   private var hasAudioFocus: Boolean = false
   private var mediaSession: MediaSession? = null
-  private var pausedForTransientFocusLoss: Boolean = false
-  private var pausedPositionMs: Int = 0
   internal val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
     handleAudioFocusChange(focusChange)
   }
@@ -298,8 +297,11 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   ) {
     releaseMediaOnly()
     cancelFade()
-    pausedForTransientFocusLoss = false
-    pausedPositionMs = 0
+    // Avoid playing Azan over an active phone/VoIP call or incoming ring without READ_PHONE_STATE.
+    if (isCallInProgress()) {
+      stopPlaybackAndSelf()
+      return
+    }
     this.smartFajrChallengeLocked = smartFajrChallengeLocked
     stopInternalAppAudio()
     handler.removeCallbacks(safetyTimeoutRunnable)
@@ -455,32 +457,24 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   }
 
   internal fun stopInternalAppAudio() {
+    // Pause Quran radio explicitly before playback starts because ExoPlayer's own focus loss reacts slightly later.
+    runCatching { QuranRadioPlayer.pauseIfPlaying() }
     runCatching { QuranMediaPlaybackService.pauseAllQuranPlayback() }
     runCatching { WordPronunciationPlayer.stop() }
   }
 
+  private fun isCallInProgress(): Boolean {
+    // AudioManager.mode detects active/incoming calls and VoIP without requiring READ_PHONE_STATE.
+    val mode = runCatching { audioManager()?.mode ?: AudioManager.MODE_NORMAL }.getOrDefault(AudioManager.MODE_NORMAL)
+    return mode == AudioManager.MODE_IN_CALL ||
+      mode == AudioManager.MODE_IN_COMMUNICATION ||
+      mode == AudioManager.MODE_RINGTONE
+  }
+
   internal fun handleAudioFocusChange(focusChange: Int) {
-    when (actionForAudioFocusChange(focusChange, pausedForTransientFocusLoss)) {
+    if (smartFajrChallengeLocked) return
+    when (actionForAudioFocusChange(focusChange)) {
       AudioFocusAction.STOP -> stopPlaybackAndSelf()
-      AudioFocusAction.PAUSE -> {
-        val player = mediaPlayer ?: return
-        val wasPlaying = runCatching { player.isPlaying }.getOrDefault(false)
-        if (!wasPlaying && pausedForTransientFocusLoss) return
-        pausedPositionMs = runCatching { player.currentPosition }.getOrDefault(0).coerceAtLeast(0)
-        cancelFade()
-        runCatching { if (wasPlaying) player.pause() }
-        pausedForTransientFocusLoss = true
-      }
-      AudioFocusAction.RESUME -> {
-        pausedForTransientFocusLoss = false
-        val player = mediaPlayer ?: return
-        val resumeAt = pausedPositionMs
-        pausedPositionMs = 0
-        runCatching {
-          if (resumeAt > 0) player.seekTo(resumeAt)
-          if (!player.isPlaying) player.start()
-        }
-      }
       AudioFocusAction.NONE -> Unit
     }
   }
@@ -670,8 +664,13 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     }
   }
 
-  internal fun watchedVolumeStreams(): List<Int> =
-    listOf(AudioManager.STREAM_ALARM)
+  internal fun watchedVolumeStreams(): List<Int> = listOf(
+    AudioManager.STREAM_MUSIC,
+    AudioManager.STREAM_ALARM,
+    AudioManager.STREAM_RING,
+    AudioManager.STREAM_NOTIFICATION,
+    AudioManager.STREAM_SYSTEM,
+  )
 
   private fun audioManager(): AudioManager? =
     getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -892,6 +891,11 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
    */
   private fun handleScreenOff() {
     if (smartFajrChallengeLocked) return
+    // FullScreenAzanActivity keeps FLAG_KEEP_SCREEN_ON while visible, so any SCREEN_OFF is a power press.
+    if (FullScreenAzanActivity.isVisible()) {
+      stopPlaybackAndSelf()
+      return
+    }
     val timeoutMillis = screenOffTimeoutMillis()
     val referenceElapsed = screenOnAtElapsed
     if (timeoutMillis <= 0L || referenceElapsed <= 0L) return
@@ -954,8 +958,9 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     if (hasAudioFocus) return
     val result = runCatching {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
           .setAudioAttributes(alarmAudioAttributes())
+          .setWillPauseWhenDucked(false)
           .setOnAudioFocusChangeListener(audioFocusChangeListener)
           .build()
           .also { audioFocusRequest = it }
@@ -965,7 +970,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
         am.requestAudioFocus(
           audioFocusChangeListener,
           AudioManager.STREAM_ALARM,
-          AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
+          AudioManager.AUDIOFOCUS_GAIN,
         )
       }
     }.getOrDefault(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
@@ -1080,8 +1085,6 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private fun stopPlaybackAndSelf() {
     isActivePlayback = false
     smartFajrChallengeLocked = false
-    pausedForTransientFocusLoss = false
-    pausedPositionMs = 0
     handler.removeCallbacks(safetyTimeoutRunnable)
     cancelFade()
     unregisterFlipSensor()
@@ -1097,8 +1100,6 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   override fun onDestroy() {
     isActivePlayback = false
     smartFajrChallengeLocked = false
-    pausedForTransientFocusLoss = false
-    pausedPositionMs = 0
     handler.removeCallbacks(safetyTimeoutRunnable)
     cancelFade()
     unregisterFlipSensor()
@@ -1110,7 +1111,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     super.onDestroy()
   }
 
-  internal enum class AudioFocusAction { STOP, PAUSE, RESUME, NONE }
+  internal enum class AudioFocusAction { STOP, NONE }
 
   companion object {
     internal fun shouldStopForVolumeAdjust(direction: Int, smartFajrLocked: Boolean): Boolean =
@@ -1134,18 +1135,17 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     internal fun azanShouldStopForVolumeChange(before: Int, now: Int): Boolean =
       before >= 0 && now >= 0 && now != before
 
-    internal fun actionForAudioFocusChange(
-      focusChange: Int,
-      pausedForTransientLoss: Boolean,
-    ): AudioFocusAction = when (focusChange) {
-      AudioManager.AUDIOFOCUS_LOSS -> AudioFocusAction.STOP
-      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> AudioFocusAction.PAUSE
-      AudioManager.AUDIOFOCUS_GAIN -> if (pausedForTransientLoss) AudioFocusAction.RESUME else AudioFocusAction.NONE
+    internal fun actionForAudioFocusChange(focusChange: Int): AudioFocusAction = when (focusChange) {
+      AudioManager.AUDIOFOCUS_LOSS,
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
+      -> AudioFocusAction.STOP
+      AudioManager.AUDIOFOCUS_GAIN -> AudioFocusAction.NONE
       else -> AudioFocusAction.NONE
     }
 
     internal fun shouldStopForAudioFocusChange(focusChange: Int): Boolean =
-      actionForAudioFocusChange(focusChange, pausedForTransientLoss = false) == AudioFocusAction.STOP
+      actionForAudioFocusChange(focusChange) == AudioFocusAction.STOP
 
     internal fun shouldStopForScreenOn(
       smartFajrChallengeLocked: Boolean,
@@ -1162,7 +1162,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     private const val MAX_AZAN_DURATION_MILLIS = 5L * 60L * 1000L
     private const val VOLUME_BASELINE_DELAY_MILLIS = 500L
     private const val VOLUME_POLL_INTERVAL_MILLIS = 500L
-    private const val SCREEN_OFF_TIMEOUT_MARGIN_MILLIS = 2_000L
+    private const val SCREEN_OFF_TIMEOUT_MARGIN_MILLIS = 1_000L
     private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
     private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
 

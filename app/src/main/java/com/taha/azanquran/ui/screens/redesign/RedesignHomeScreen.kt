@@ -25,7 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -95,6 +98,8 @@ fun RedesignHomeScreen(
   state: RedesignHomeUiState,
   actions: RedesignHomeActions,
   modifier: Modifier = Modifier,
+  countdownFlow: StateFlow<String>? = null,
+  countdownFormatter: (String) -> String = { it },
 ) {
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
     Box(
@@ -127,6 +132,8 @@ fun RedesignHomeScreen(
 
           HomeHeroRing(
             state = state,
+            countdownFlow = countdownFlow,
+            countdownFormatter = countdownFormatter,
             modifier = Modifier
               .weight(1f)
               .fillMaxWidth(),
@@ -162,6 +169,8 @@ fun RedesignHomeScreen(
 @Composable
 private fun HomeHeroRing(
   state: RedesignHomeUiState,
+  countdownFlow: StateFlow<String>? = null,
+  countdownFormatter: (String) -> String = { it },
   modifier: Modifier = Modifier,
 ) {
   val clampedProgress = state.progressFraction.coerceIn(0f, 1f)
@@ -237,10 +246,10 @@ private fun HomeHeroRing(
           overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(RedesignDimens.sp7))
-        Text(
-          text = state.remainingText,
-          style = RedesignType.heroRemaining,
-          maxLines = 1,
+        HeroCountdownText(
+          fallbackText = state.remainingText,
+          countdownFlow = countdownFlow,
+          countdownFormatter = countdownFormatter,
         )
         Spacer(Modifier.height(RedesignDimens.sp5))
         Text(
@@ -252,6 +261,25 @@ private fun HomeHeroRing(
       }
     }
   }
+}
+
+@Composable
+private fun HeroCountdownText(
+  fallbackText: String,
+  countdownFlow: StateFlow<String>?,
+  countdownFormatter: (String) -> String,
+) {
+  val text = if (countdownFlow != null) {
+    val raw by countdownFlow.collectAsStateWithLifecycle()
+    countdownFormatter(raw)
+  } else {
+    fallbackText
+  }
+  Text(
+    text = text,
+    style = RedesignType.heroRemaining,
+    maxLines = 1,
+  )
 }
 
 @Composable

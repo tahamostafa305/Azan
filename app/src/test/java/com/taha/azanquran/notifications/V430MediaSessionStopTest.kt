@@ -65,13 +65,13 @@ class V430MediaSessionStopTest {
   }
 
   @Test
-  fun uiModePreferences_defaultsToClassicUiAndPersistsToggle() {
+  fun uiModePreferences_defaultsToNewUiAndPersistsToggle() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     context.getSharedPreferences("taha_ui_mode_prefs", Context.MODE_PRIVATE).edit().clear().commit()
-    assertFalse(UiModePreferences.isEnabled(context))
-    UiModePreferences.setUseNewUi(context, true)
     assertTrue(UiModePreferences.isEnabled(context))
     UiModePreferences.setUseNewUi(context, false)
     assertFalse(UiModePreferences.isEnabled(context))
+    UiModePreferences.setUseNewUi(context, true)
+    assertTrue(UiModePreferences.isEnabled(context))
   }
 }

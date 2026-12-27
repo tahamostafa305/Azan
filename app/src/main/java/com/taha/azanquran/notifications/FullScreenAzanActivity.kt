@@ -87,6 +87,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.taha.azanquran.R
 import com.taha.azanquran.audio.QuranMediaPlaybackService
+import com.taha.azanquran.audio.QuranRadioPlayer
+import com.taha.azanquran.audio.WordPronunciationPlayer
 import com.taha.azanquran.domain.model.AdhanSound
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.PrayerName
@@ -112,7 +114,16 @@ class FullScreenAzanActivity : ComponentActivity(), SensorEventListener {
   private var azanPlayer: MediaPlayer? = null
   private var audioFocusRequest: AudioFocusRequest? = null
   private var hasAudioFocus: Boolean = false
-  private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { _ -> }
+  private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+    if (challengeLocked) return@OnAudioFocusChangeListener
+    when (AzanPlaybackForegroundService.actionForAudioFocusChange(focusChange)) {
+      AzanPlaybackForegroundService.AudioFocusAction.STOP -> {
+        stopAzanAudio()
+        dismissAndFinish()
+      }
+      AzanPlaybackForegroundService.AudioFocusAction.NONE -> Unit
+    }
+  }
   private var wakeLock: PowerManager.WakeLock? = null
   private val autoDismissHandler = Handler(Looper.getMainLooper())
   private var activeNotificationId: Int = -1
@@ -391,6 +402,15 @@ class FullScreenAzanActivity : ComponentActivity(), SensorEventListener {
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
   }
 
+  private fun isCallInProgress(): Boolean {
+    // AudioManager.mode detects active/incoming calls and VoIP without requiring READ_PHONE_STATE.
+    val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+    val mode = runCatching { am.mode }.getOrDefault(AudioManager.MODE_NORMAL)
+    return mode == AudioManager.MODE_IN_CALL ||
+      mode == AudioManager.MODE_IN_COMMUNICATION ||
+      mode == AudioManager.MODE_RINGTONE
+  }
+
   private fun startAzanAudio(
     sound: AdhanSound,
     customUri: String?,
@@ -398,7 +418,11 @@ class FullScreenAzanActivity : ComponentActivity(), SensorEventListener {
     maxVolumeFraction: Float = 1.0f,
   ) {
     stopAzanAudio()
+    // Avoid playing Azan over an active phone/VoIP call or incoming ring without READ_PHONE_STATE.
+    if (isCallInProgress()) return
+    runCatching { QuranRadioPlayer.pauseIfPlaying() }
     QuranMediaPlaybackService.pauseAllQuranPlayback()
+    runCatching { WordPronunciationPlayer.stop() }
     val clampedMax = maxVolumeFraction.coerceIn(0f, 1f)
     if (clampedMax <= 0f) return
     val initialVol = if (fadeIn) (0.15f * clampedMax) else clampedMax
@@ -476,8 +500,9 @@ class FullScreenAzanActivity : ComponentActivity(), SensorEventListener {
     if (hasAudioFocus) return
     val result = runCatching {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
           .setAudioAttributes(alarmAudioAttributes())
+          .setWillPauseWhenDucked(false)
           .setOnAudioFocusChangeListener(audioFocusChangeListener)
           .build()
           .also { audioFocusRequest = it }
@@ -487,7 +512,7 @@ class FullScreenAzanActivity : ComponentActivity(), SensorEventListener {
         am.requestAudioFocus(
           audioFocusChangeListener,
           AudioManager.STREAM_ALARM,
-          AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
+          AudioManager.AUDIOFOCUS_GAIN,
         )
       }
     }.getOrDefault(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
@@ -562,6 +587,11 @@ class FullScreenAzanActivity : ComponentActivity(), SensorEventListener {
   companion object {
     @Volatile
     private var activeInstanceRef: java.lang.ref.WeakReference<FullScreenAzanActivity>? = null
+
+    fun isVisible(): Boolean {
+      val activity = activeInstanceRef?.get() ?: return false
+      return !activity.isFinishing && !activity.isDestroyed
+    }
 
     fun silenceActiveIfRunning() {
       val activity = activeInstanceRef?.get() ?: return

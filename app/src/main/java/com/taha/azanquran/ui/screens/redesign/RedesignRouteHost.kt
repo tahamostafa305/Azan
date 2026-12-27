@@ -17,7 +17,14 @@ import androidx.compose.material.icons.outlined.Radio
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.outlined.WbTwilight
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import com.taha.azanquran.ui.theme.RedesignColors
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -201,7 +208,6 @@ fun RedesignHomeRoute(
   onOpenPrayerRow: (PrayerName) -> Unit,
 ) {
   val uiState by prayerViewModel.uiState.collectAsStateWithLifecycle()
-  val countdown by prayerViewModel.countdownTextFlow.collectAsStateWithLifecycle()
   val schedule = uiState.schedule
   val entries = schedule?.entries.orEmpty()
   val now = System.currentTimeMillis()
@@ -250,7 +256,7 @@ fun RedesignHomeRoute(
       nextPrayerLabel = nextEntry?.let { prayerLabelAr(it.prayer) } ?: "—",
       nextPrayerTime = nextEntry?.let { formatTimeArabic12h(it.hour24, it.minute) } ?: "--:--",
       nextPrayerDateLine = dateAr,
-      remainingText = formatCountdownArabic(countdown),
+      remainingText = "",
       prevPrayerLabel = prevEntry?.let { prayerLabelAr(it.prayer) } ?: "—",
       prevPrayerTime = prevEntry?.let { formatTimeArabic12h(it.hour24, it.minute) } ?: "--:--",
       progressFraction = progressFraction,
@@ -263,6 +269,8 @@ fun RedesignHomeRoute(
       onOpenLocation = onOpenLocation,
       onOpenPrayerRow = onOpenPrayerRow,
     ),
+    countdownFlow = prayerViewModel.countdownTextFlow,
+    countdownFormatter = ::formatCountdownArabic,
   )
 }
 
@@ -282,6 +290,9 @@ fun RedesignQuranRoute(
     val firstPage = selected.ayahs.firstOrNull()?.page
       ?: BundledQuranStore.getStartingPageForSurah(selected.meta.number, context)
     val firstJuz = selected.ayahs.firstOrNull()?.juz ?: 1
+    val ayahDisplays = remember(selected.meta.number, selected.ayahs.size) {
+      selected.ayahs.map { RedesignAyahDisplay(it.numberInSurah, it.arabicText) }
+    }
     RedesignMushafReaderScreen(
       state = RedesignMushafReaderUiState(
         surahNameAr = selected.meta.arabicName,
@@ -290,11 +301,25 @@ fun RedesignQuranRoute(
         ayahCount = selected.meta.ayahCount,
         juz = firstJuz,
         pageNumber = firstPage,
-        ayahs = selected.ayahs.map { RedesignAyahDisplay(it.numberInSurah, it.arabicText) },
+        ayahs = ayahDisplays,
       ),
       onBack = { quranViewModel.closeSurah() },
       onSelectDockTab = onSelectDockTab,
     )
+    return
+  }
+
+  if (quranUi.isLoadingSurah) {
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(RedesignColors.backgroundBrush),
+      contentAlignment = Alignment.Center,
+    ) {
+      CircularProgressIndicator(
+        color = RedesignColors.goldBase,
+      )
+    }
     return
   }
 

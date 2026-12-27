@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,11 +36,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +61,9 @@ import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.notifications.IslamicGreetingCardHelper
 import java.io.File
 import java.util.Calendar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Dashboard card showing today's authentic Quranic Ayah or Prophetic Hadith
@@ -79,15 +83,10 @@ fun DailyInspirationCard(
   }
   val isAyah = item.type == InspirationType.AYAH
 
+  val scope = rememberCoroutineScope()
   var previewFile by remember { mutableStateOf<File?>(null) }
   var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
-
-  DisposableEffect(Unit) {
-    onDispose {
-      previewBitmap?.recycle()
-      previewBitmap = null
-    }
-  }
+  var isRenderingCard by remember { mutableStateOf(false) }
 
   Card(
     modifier = modifier
@@ -181,35 +180,52 @@ fun DailyInspirationCard(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         FilledTonalButton(
+          enabled = !isRenderingCard,
           onClick = {
-            runCatching {
-              val renderedFile = IslamicGreetingCardHelper.renderDailyInspirationPng(context, item, isAr)
-              val decoded = BitmapFactory.decodeFile(renderedFile.absolutePath)
-              if (decoded != null) {
-                previewBitmap?.recycle()
-                previewFile = renderedFile
-                previewBitmap = decoded
-              } else {
-                val shared = IslamicGreetingCardHelper.shareExistingPngFile(context, renderedFile, isAr)
-                if (!shared) {
-                  Toast.makeText(
-                    context,
-                    if (isAr) "تعذّرت مشاركة بطاقة الصورة" else "Unable to share image card",
-                    Toast.LENGTH_SHORT,
-                  ).show()
+            if (isRenderingCard) return@FilledTonalButton
+            isRenderingCard = true
+            scope.launch {
+              val renderResult = withContext(Dispatchers.IO) {
+                runCatching {
+                  val renderedFile = IslamicGreetingCardHelper.renderDailyInspirationPng(context, item, isAr)
+                  val decoded = BitmapFactory.decodeFile(renderedFile.absolutePath)
+                  renderedFile to decoded
                 }
               }
-            }.onFailure {
-              Toast.makeText(
-                context,
-                if (isAr) "تعذّر إنشاء بطاقة الصورة" else "Unable to create image card",
-                Toast.LENGTH_SHORT,
-              ).show()
+              isRenderingCard = false
+              renderResult.onSuccess { (renderedFile, decoded) ->
+                if (decoded != null) {
+                  previewFile = renderedFile
+                  previewBitmap = decoded
+                } else {
+                  val shared = IslamicGreetingCardHelper.shareExistingPngFile(context, renderedFile, isAr)
+                  if (!shared) {
+                    Toast.makeText(
+                      context,
+                      if (isAr) "تعذّرت مشاركة بطاقة الصورة" else "Unable to share image card",
+                      Toast.LENGTH_SHORT,
+                    ).show()
+                  }
+                }
+              }.onFailure {
+                Toast.makeText(
+                  context,
+                  if (isAr) "تعذّر إنشاء بطاقة الصورة" else "Unable to create image card",
+                  Toast.LENGTH_SHORT,
+                ).show()
+              }
             }
           },
           modifier = Modifier.weight(1f).testTag("daily_inspiration_share_png"),
         ) {
-          Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(17.dp))
+          if (isRenderingCard) {
+            CircularProgressIndicator(
+              modifier = Modifier.size(16.dp),
+              strokeWidth = 2.dp,
+            )
+          } else {
+            Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(17.dp))
+          }
           Spacer(Modifier.width(6.dp))
           Text(if (isAr) "بطاقة صورة" else "Share Card")
         }
@@ -229,10 +245,9 @@ fun DailyInspirationCard(
 
   val activeFile = previewFile
   val activeBitmap = previewBitmap
-  if (activeFile != null && activeBitmap != null && !activeBitmap.isRecycled) {
+  if (activeFile != null && activeBitmap != null) {
     Dialog(
       onDismissRequest = {
-        previewBitmap?.recycle()
         previewBitmap = null
         previewFile = null
       },
@@ -265,7 +280,6 @@ fun DailyInspirationCard(
             )
             IconButton(
               onClick = {
-                previewBitmap?.recycle()
                 previewBitmap = null
                 previewFile = null
               },

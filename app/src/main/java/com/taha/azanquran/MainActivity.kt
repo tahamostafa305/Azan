@@ -1075,7 +1075,30 @@ private fun AzanMainScaffold(
             )
           }
           Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-            NavHost(navController = navController, startDestination = Routes.PRAYERS) {
+            NavHost(
+              navController = navController,
+              startDestination = Routes.PRAYERS,
+              enterTransition = {
+                androidx.compose.animation.fadeIn(
+                  animationSpec = androidx.compose.animation.core.tween(180),
+                )
+              },
+              exitTransition = {
+                androidx.compose.animation.fadeOut(
+                  animationSpec = androidx.compose.animation.core.tween(180),
+                )
+              },
+              popEnterTransition = {
+                androidx.compose.animation.fadeIn(
+                  animationSpec = androidx.compose.animation.core.tween(180),
+                )
+              },
+              popExitTransition = {
+                androidx.compose.animation.fadeOut(
+                  animationSpec = androidx.compose.animation.core.tween(180),
+                )
+              },
+            ) {
             composable(Routes.PRAYERS) {
               if (useNewUi) {
                 RedesignHomeRoute(

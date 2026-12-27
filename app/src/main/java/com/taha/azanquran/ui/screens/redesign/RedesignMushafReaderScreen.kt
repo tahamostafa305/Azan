@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -182,28 +182,75 @@ private fun MushafDoubleFrame(
   }
 }
 
+private const val MUSHAF_BLOCK_SIZE = 6
+
 @Composable
 private fun MushafScrollableBody(
   state: RedesignMushafReaderUiState,
 ) {
-  val annotatedAyahs = remember(state.ayahs) {
+  val ayahBlocks = remember(state.surahNumber, state.ayahs) {
+    state.ayahs.chunked(MUSHAF_BLOCK_SIZE)
+  }
+
+  LazyColumn(
+    modifier = Modifier.fillMaxSize(),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    item(key = "surah_header_${state.surahNumber}") {
+      Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        SurahBanner(
+          surahNameAr = state.surahNameAr,
+          isMakki = state.isMakki,
+          ayahCount = state.ayahCount,
+        )
+        if (state.surahNumber != 9) {
+          Spacer(Modifier.height(RedesignDimens.sp11))
+          Text(
+            text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+            style = RedesignType.basmala,
+            modifier = Modifier.fillMaxWidth(),
+          )
+        }
+        Spacer(Modifier.height(RedesignDimens.sp11))
+      }
+    }
+
+    itemsIndexed(
+      items = ayahBlocks,
+      key = { index, block ->
+        val first = block.firstOrNull()?.number ?: index
+        val last = block.lastOrNull()?.number ?: index
+        "ayah_block_${state.surahNumber}_${index}_${first}_$last"
+      },
+    ) { _, block ->
+      MushafAyahBlock(block = block)
+    }
+  }
+}
+
+@Composable
+private fun MushafAyahBlock(block: List<RedesignAyahDisplay>) {
+  val annotatedBlock = remember(block) {
     buildAnnotatedString {
-      state.ayahs.forEachIndexed { index, ayah ->
+      block.forEachIndexed { index, ayah ->
         append(ayah.text)
         append("\u00A0")
         appendInlineContent(
           id = ayahInlineId(ayah.number),
           alternateText = "(${ayah.number})",
         )
-        if (index < state.ayahs.lastIndex) {
+        if (index < block.lastIndex) {
           append(" ")
         }
       }
     }
   }
 
-  val inlineContent = remember(state.ayahs) {
-    state.ayahs.associate { ayah ->
+  val inlineContent = remember(block) {
+    block.associate { ayah ->
       ayahInlineId(ayah.number) to InlineTextContent(
         placeholder = Placeholder(
           width = 19.sp,
@@ -221,33 +268,14 @@ private fun MushafScrollableBody(
     }
   }
 
-  Column(
+  Text(
+    text = annotatedBlock,
+    inlineContent = inlineContent,
+    style = RedesignType.mushafBody.copy(textAlign = TextAlign.Justify),
     modifier = Modifier
-      .fillMaxSize()
-      .verticalScroll(rememberScrollState()),
-    horizontalAlignment = Alignment.CenterHorizontally,
-  ) {
-    SurahBanner(
-      surahNameAr = state.surahNameAr,
-      isMakki = state.isMakki,
-      ayahCount = state.ayahCount,
-    )
-    if (state.surahNumber != 9) {
-      Spacer(Modifier.height(RedesignDimens.sp11))
-      Text(
-        text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
-        style = RedesignType.basmala,
-        modifier = Modifier.fillMaxWidth(),
-      )
-    }
-    Spacer(Modifier.height(RedesignDimens.sp11))
-    Text(
-      text = annotatedAyahs,
-      inlineContent = inlineContent,
-      style = RedesignType.mushafBody.copy(textAlign = TextAlign.Justify),
-      modifier = Modifier.fillMaxWidth(),
-    )
-  }
+      .fillMaxWidth()
+      .padding(bottom = RedesignDimens.sp4),
+  )
 }
 
 @Composable

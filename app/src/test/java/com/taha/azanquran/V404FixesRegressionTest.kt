@@ -66,11 +66,19 @@ class V404FixesRegressionTest {
   }
 
   @Test
-  fun azanPlaybackService_watchedVolumeStreams_onlyMonitorsAlarmStream() {
+  fun azanPlaybackService_watchedVolumeStreams_monitorsHardwareStreamsExcludingVoiceCall() {
     val streams = AzanPlaybackForegroundService().watchedVolumeStreams()
-    assertEquals(listOf(AudioManager.STREAM_ALARM), streams)
-    assertFalse(streams.contains(AudioManager.STREAM_MUSIC))
-    assertFalse(streams.contains(AudioManager.STREAM_RING))
+    assertEquals(
+      listOf(
+        AudioManager.STREAM_MUSIC,
+        AudioManager.STREAM_ALARM,
+        AudioManager.STREAM_RING,
+        AudioManager.STREAM_NOTIFICATION,
+        AudioManager.STREAM_SYSTEM,
+      ),
+      streams,
+    )
+    assertFalse(streams.contains(AudioManager.STREAM_VOICE_CALL))
   }
 
   @Test
