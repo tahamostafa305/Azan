@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.taha.azanquran.ui.screens.redesign
 
 import androidx.compose.foundation.background
