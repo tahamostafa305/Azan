@@ -261,6 +261,8 @@ fun RedesignHomeRoute(
       prevPrayerTime = prevEntry?.let { formatTimeArabic12h(it.hour24, it.minute) } ?: "--:--",
       progressFraction = progressFraction,
       prayers = slots,
+      prevEntryEpochMillis = prevEntry?.epochMillis ?: 0L,
+      nextEntryEpochMillis = nextEntry?.epochMillis ?: 0L,
     ),
     actions = RedesignHomeActions(
       onSelectDockTab = onSelectDockTab,

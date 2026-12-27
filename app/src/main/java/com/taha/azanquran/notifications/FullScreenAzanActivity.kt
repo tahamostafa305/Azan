@@ -115,13 +115,14 @@ class FullScreenAzanActivity : ComponentActivity(), SensorEventListener {
   private var audioFocusRequest: AudioFocusRequest? = null
   private var hasAudioFocus: Boolean = false
   private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
-    if (challengeLocked) return@OnAudioFocusChangeListener
-    when (AzanPlaybackForegroundService.actionForAudioFocusChange(focusChange)) {
-      AzanPlaybackForegroundService.AudioFocusAction.STOP -> {
-        stopAzanAudio()
-        dismissAndFinish()
-      }
-      AzanPlaybackForegroundService.AudioFocusAction.NONE -> Unit
+    if (AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+        focusChange = focusChange,
+        smartFajrChallengeLocked = challengeLocked,
+        callInProgress = isCallInProgress(),
+      )
+    ) {
+      stopAzanAudio()
+      dismissAndFinish()
     }
   }
   private var wakeLock: PowerManager.WakeLock? = null

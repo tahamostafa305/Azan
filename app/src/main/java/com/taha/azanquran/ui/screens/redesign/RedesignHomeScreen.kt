@@ -1,5 +1,8 @@
 package com.taha.azanquran.ui.screens.redesign
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,8 +29,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -79,6 +84,8 @@ data class RedesignHomeUiState(
   val prevPrayerTime: String,
   val progressFraction: Float,
   val prayers: List<RedesignPrayerSlot>,
+  val prevEntryEpochMillis: Long = 0L,
+  val nextEntryEpochMillis: Long = 0L,
 )
 
 @Immutable
@@ -166,6 +173,94 @@ fun RedesignHomeScreen(
   }
 }
 
+private const val HERO_RING_TICK_MILLIS = 30_000L
+
+internal fun heroProgressFraction(
+  nowMillis: Long,
+  prevMillis: Long,
+  nextMillis: Long,
+): Float {
+  val span = nextMillis - prevMillis
+  if (span <= 0L) return 0f
+  val elapsed = (nowMillis - prevMillis).coerceIn(0L, span)
+  return (elapsed.toFloat() / span.toFloat()).coerceIn(0f, 1f)
+}
+
+@Composable
+private fun HeroProgressRingCanvas(
+  fallbackProgress: Float,
+  prevMillis: Long,
+  nextMillis: Long,
+  modifier: Modifier = Modifier,
+) {
+  val hasEpochBounds = prevMillis > 0L && nextMillis > prevMillis
+  val rawProgress by produceState(
+    initialValue = if (hasEpochBounds) {
+      heroProgressFraction(System.currentTimeMillis(), prevMillis, nextMillis)
+    } else {
+      fallbackProgress.coerceIn(0f, 1f)
+    },
+    key1 = prevMillis,
+    key2 = nextMillis,
+    key3 = fallbackProgress,
+  ) {
+    if (!hasEpochBounds) {
+      value = fallbackProgress.coerceIn(0f, 1f)
+      return@produceState
+    }
+    while (true) {
+      value = heroProgressFraction(System.currentTimeMillis(), prevMillis, nextMillis)
+      delay(HERO_RING_TICK_MILLIS)
+    }
+  }
+  val animatedProgress by animateFloatAsState(
+    targetValue = rawProgress.coerceIn(0f, 1f),
+    animationSpec = tween(durationMillis = 1000, easing = LinearEasing),
+    label = "hero_progress_ring",
+  )
+
+  Canvas(modifier = modifier) {
+    val dimRadius = 150.dp.toPx()
+    drawCircle(
+      brush = Brush.radialGradient(
+        0.0f to Color(0x9905080E),
+        0.52f to Color(0x8A05080E),
+        0.86f to Color.Transparent,
+        center = center,
+        radius = dimRadius,
+      ),
+      radius = dimRadius,
+      center = center,
+    )
+
+    val ringRadius = 152.dp.toPx()
+    drawCircle(
+      color = RedesignColors.ringTrack,
+      radius = ringRadius,
+      center = center,
+      style = Stroke(width = 0.7.dp.toPx()),
+    )
+
+    if (animatedProgress > 0f) {
+      val arcDiameter = ringRadius * 2f
+      val arcTopLeft = Offset(center.x - ringRadius, center.y - ringRadius)
+      drawArc(
+        brush = Brush.linearGradient(
+          colors = listOf(RedesignColors.goldText, RedesignColors.goldBase),
+          start = Offset(center.x, center.y - ringRadius),
+          end = Offset(center.x, center.y + ringRadius),
+        ),
+        startAngle = -90f,
+        sweepAngle = 360f * animatedProgress,
+        useCenter = false,
+        topLeft = arcTopLeft,
+        size = Size(arcDiameter, arcDiameter),
+        style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round),
+      )
+    }
+  }
+}
+
 @Composable
 private fun HomeHeroRing(
   state: RedesignHomeUiState,
@@ -173,7 +268,6 @@ private fun HomeHeroRing(
   countdownFormatter: (String) -> String = { it },
   modifier: Modifier = Modifier,
 ) {
-  val clampedProgress = state.progressFraction.coerceIn(0f, 1f)
   Box(
     modifier = modifier,
     contentAlignment = Alignment.Center,
@@ -182,46 +276,12 @@ private fun HomeHeroRing(
       modifier = Modifier.size(320.dp),
       contentAlignment = Alignment.Center,
     ) {
-      Canvas(modifier = Modifier.fillMaxSize()) {
-        val dimRadius = 150.dp.toPx()
-        drawCircle(
-          brush = Brush.radialGradient(
-            0.0f to Color(0x9905080E),
-            0.52f to Color(0x8A05080E),
-            0.86f to Color.Transparent,
-            center = center,
-            radius = dimRadius,
-          ),
-          radius = dimRadius,
-          center = center,
-        )
-
-        val ringRadius = 152.dp.toPx()
-        drawCircle(
-          color = RedesignColors.ringTrack,
-          radius = ringRadius,
-          center = center,
-          style = Stroke(width = 0.7.dp.toPx()),
-        )
-
-        if (clampedProgress > 0f) {
-          val arcDiameter = ringRadius * 2f
-          val arcTopLeft = Offset(center.x - ringRadius, center.y - ringRadius)
-          drawArc(
-            brush = Brush.linearGradient(
-              colors = listOf(RedesignColors.goldText, RedesignColors.goldBase),
-              start = Offset(center.x, center.y - ringRadius),
-              end = Offset(center.x, center.y + ringRadius),
-            ),
-            startAngle = -90f,
-            sweepAngle = 360f * clampedProgress,
-            useCenter = false,
-            topLeft = arcTopLeft,
-            size = Size(arcDiameter, arcDiameter),
-            style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round),
-          )
-        }
-      }
+      HeroProgressRingCanvas(
+        fallbackProgress = state.progressFraction,
+        prevMillis = state.prevEntryEpochMillis,
+        nextMillis = state.nextEntryEpochMillis,
+        modifier = Modifier.fillMaxSize(),
+      )
 
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -88,4 +88,50 @@ class V405AudioFocusAndHardwareStopTest {
     assertNull(WordPronunciationPlayer.playingWordPosition.value)
     assertFalse(com.taha.azanquran.audio.QuranRadioPlayer.state.value.isPlaying)
   }
+
+  @Test
+  fun fajrChallengeLocked_stillStopsAzanOnIncomingCall() {
+    assertTrue(
+      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+        focusChange = AudioManager.AUDIOFOCUS_LOSS,
+        smartFajrChallengeLocked = true,
+        callInProgress = false,
+      ),
+    )
+    assertTrue(
+      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+        focusChange = AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+        smartFajrChallengeLocked = true,
+        callInProgress = false,
+      ),
+    )
+    assertFalse(
+      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+        focusChange = AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
+        smartFajrChallengeLocked = true,
+        callInProgress = false,
+      ),
+    )
+    assertTrue(
+      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+        focusChange = AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
+        smartFajrChallengeLocked = false,
+        callInProgress = false,
+      ),
+    )
+    assertTrue(
+      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+        focusChange = AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
+        smartFajrChallengeLocked = true,
+        callInProgress = true,
+      ),
+    )
+    assertFalse(
+      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+        focusChange = AudioManager.AUDIOFOCUS_GAIN,
+        smartFajrChallengeLocked = true,
+        callInProgress = true,
+      ),
+    )
+  }
 }

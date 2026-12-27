@@ -468,10 +468,8 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   }
 
   internal fun handleAudioFocusChange(focusChange: Int) {
-    if (smartFajrChallengeLocked) return
-    when (actionForAudioFocusChange(focusChange)) {
-      AudioFocusAction.STOP -> stopPlaybackAndSelf()
-      AudioFocusAction.NONE -> Unit
+    if (shouldStopForAudioFocusChange(focusChange, smartFajrChallengeLocked, isCallInProgress())) {
+      stopPlaybackAndSelf()
     }
   }
 
@@ -1142,6 +1140,18 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
 
     internal fun shouldStopForAudioFocusChange(focusChange: Int): Boolean =
       actionForAudioFocusChange(focusChange) == AudioFocusAction.STOP
+
+    internal fun shouldStopForAudioFocusChange(
+      focusChange: Int,
+      smartFajrChallengeLocked: Boolean,
+      callInProgress: Boolean,
+    ): Boolean {
+      if (focusChange == AudioManager.AUDIOFOCUS_GAIN) return false
+      return callInProgress ||
+        focusChange == AudioManager.AUDIOFOCUS_LOSS ||
+        focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
+        (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK && !smartFajrChallengeLocked)
+    }
 
     internal fun shouldStopForScreenOn(
       smartFajrChallengeLocked: Boolean,
