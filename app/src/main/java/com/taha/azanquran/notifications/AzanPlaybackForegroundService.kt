@@ -297,8 +297,9 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   ) {
     releaseMediaOnly()
     cancelFade()
+    val maxVol = volumePercent.coerceIn(0, 100) / 100f
     // Avoid playing Azan over an active phone/VoIP call or incoming ring without READ_PHONE_STATE.
-    if (isCallInProgress()) {
+    if (isCallInProgress() || maxVol <= 0f) {
       stopPlaybackAndSelf()
       return
     }
@@ -307,11 +308,6 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     handler.removeCallbacks(safetyTimeoutRunnable)
     handler.postDelayed(safetyTimeoutRunnable, MAX_AZAN_DURATION_MILLIS)
 
-    val maxVol = volumePercent.coerceIn(0, 100) / 100f
-    if (maxVol <= 0f) {
-      stopPlaybackAndSelf()
-      return
-    }
     val initialVol = if (fadeInEnabled) (0.18f * maxVol) else maxVol
 
     requestAudioFocus()

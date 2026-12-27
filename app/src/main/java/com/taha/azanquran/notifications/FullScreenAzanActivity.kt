@@ -418,13 +418,12 @@ class FullScreenAzanActivity : ComponentActivity(), SensorEventListener {
     maxVolumeFraction: Float = 1.0f,
   ) {
     stopAzanAudio()
+    val clampedMax = maxVolumeFraction.coerceIn(0f, 1f)
     // Avoid playing Azan over an active phone/VoIP call or incoming ring without READ_PHONE_STATE.
-    if (isCallInProgress()) return
+    if (isCallInProgress() || clampedMax <= 0f) return
     runCatching { QuranRadioPlayer.pauseIfPlaying() }
     QuranMediaPlaybackService.pauseAllQuranPlayback()
     runCatching { WordPronunciationPlayer.stop() }
-    val clampedMax = maxVolumeFraction.coerceIn(0f, 1f)
-    if (clampedMax <= 0f) return
     val initialVol = if (fadeIn) (0.15f * clampedMax) else clampedMax
 
     fun startBundledRaw() {
