@@ -11,6 +11,8 @@
     <string name="widget_next_prayer_title">الصلاة القادمة</string>
     <string name="widget_remaining">باقي</string>
     <string name="widget_quran_radio_row">إذاعة القرآن الكريم</string>
+    <string name="widget_radio_live_prefix">● مباشر • </string>
+    <string name="widget_radio_connecting_prefix">جاري الاتصال • </string>
     <string name="widget_placeholder_fajr">الفجر\n٠٥:١٠</string>
     <string name="widget_placeholder_sunrise">الشروق\n٠٦:٣٥</string>
     <string name="widget_placeholder_dhuhr">الظهر\n١٢:١٥</string>

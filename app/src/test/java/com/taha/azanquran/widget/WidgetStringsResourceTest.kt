@@ -15,15 +15,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "en")
 class WidgetStringsResourceTest {
 
   private val app: Application
     get() = ApplicationProvider.getApplicationContext()
 
   @Test
-  @Config(qualifiers = "ar")
-  fun big4x4NextPrayerLabel_usesArabicStringResource() {
+  fun big4x4NextPrayerLabel_usesArabicAppLanguageEvenUnderEnglishSystemLocale() {
     val settings = UserAppSettings(
       activeCity = OfflineCities.findById("cairo"),
       language = AppLanguage.AR,
@@ -36,12 +35,12 @@ class WidgetStringsResourceTest {
     )
     val inflated = rv.apply(app, FrameLayout(app))
     val actual = inflated.findViewById<TextView>(R.id.big4x4_next_prayer_label).text.toString()
-    assertEquals(app.getString(R.string.widget_next_prayer_title), actual)
+    assertEquals(widgetString(app, R.string.widget_next_prayer_title, AppLanguage.AR), actual)
+    assertEquals("الصلاة القادمة", actual)
   }
 
   @Test
-  @Config(qualifiers = "en")
-  fun big4x4NextPrayerLabel_usesEnglishStringResource() {
+  fun big4x4NextPrayerLabel_usesEnglishAppLanguage() {
     val settings = UserAppSettings(
       activeCity = OfflineCities.findById("cairo"),
       language = AppLanguage.EN,
@@ -54,6 +53,7 @@ class WidgetStringsResourceTest {
     )
     val inflated = rv.apply(app, FrameLayout(app))
     val actual = inflated.findViewById<TextView>(R.id.big4x4_next_prayer_label).text.toString()
-    assertEquals(app.getString(R.string.widget_next_prayer_title), actual)
+    assertEquals(widgetString(app, R.string.widget_next_prayer_title, AppLanguage.EN), actual)
+    assertEquals("Next prayer", actual)
   }
 }

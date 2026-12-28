@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.5.2] — 2026-12-28
+- **نصوص الودجت بلغة التطبيق (`widgetString`):** إضافة الهيلبر المشترك `widgetString(context, resId, language)` في `WidgetRadioRowBinder.kt` وتطبيقه على `big4x2_next_prayer_label` و`big4x4_next_prayer_label` و`big4x4_starts_in` وبريفكسات الراديو (`widget_radio_live_prefix`, `widget_radio_connecting_prefix`) حتى لا تعتمد على لغة النظام في اللانشر
+- **إصلاح هيدر الودجتين (`4×2` و`4×4`):** إضافة `layout_marginEnd` (`8dp` / `10dp`) وتحديد `textDirection` (`ltr` للمدينة، `rtl` للهجري) مع استدعاء `setGravity` الصريح حسب لغة التطبيق لمنع التصاق التاريخ الهجري باسم المدينة
+- **إعادة سطر الراديو الكامل (`WidgetRadioRowBinder.kt`):** إضافة أيقونة الراديو (`ic_widget_radio`) + اسم المحطة (`big4x*_radio_station`) + زر التشغيل/الإيقاف (`big4x*_radio_play`) + زر المحطة التالية (`big4x*_radio_next`) مع ربط مشترك عبر `togglePlayPendingIntent(7411)` و`nextStationPendingIntent(7412)`
+- **تعريب اسم المدينة المخزّن عند بداية التطبيق:** إضافة الدالة النقية `needsCityRelocalization` في `LocationService.kt` واستدعاء `reverseGeocode` عند الحاجة (بمهلة `5s`) في `MainActivity.kt` مع حفظ الاسم عبر `SettingsRepository.selectCity`
+- **استكمال شغل `v4.4.1` الناقص:** إضافة ماركر الترحيل لمرة واحدة `ui_default_440_applied` في `UiModePreferences.kt`، وحذف `RedesignSettingsRoute` الميّتة وصف السويتش المكرر من `RedesignSettingsScreen.kt` وتحديث `RedesignScreensRenderTest.kt`
+- **اختبارات جديدة ومحدّثة:** `V441UiDefaultMigrationTest`، `CityRelocalizationTest`، `WidgetHeaderLayoutTest`، وتحديث `WidgetStringsResourceTest` و`NoorAzanWidgetProviderTest`
+
 ## [4.5.1] — 2026-12-28
 - **الودجت الرئيسي متكيّف بالتصميم الجديد (`NoorAzanWidgetProvider`):** بناء `RemoteViews` لكل `widgetId` حسب `OPTION_APPWIDGET_MIN_HEIGHT` (أقل من `300dp` → ليوت `4×2`، ومن `300dp` فأكثر → ليوت `4×4`) وإزالة مسار `widget_noor_azan` القديم من الكود مع الإبقاء على ملف XML مؤقتاً لتسهيل الرجوع
 - **زرار التحديث في هيدر التصميمين:** إضافة `big4x2_refresh` (`13dp`) و`big4x4_refresh` (`18dp`) في `widget_big_next_prayer_4x2.xml` و`widget_big_next_prayer_4x4.xml` وربطهما بـ`ACTION_MANUAL_REFRESH` وتحديث كل الودجتات في `WidgetActionReceiver` عبر `NoorAzanWidgetProvider.requestUpdate(appContext)`

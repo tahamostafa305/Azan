@@ -143,7 +143,7 @@ class NoorAzanWidgetProviderTest {
     assertEquals("Sunrise", sunriseName.text.toString())
     assertTrue("Expected sunrise time to contain ':' but was '${sunriseTime.text}'", sunriseTime.text.toString().contains(":"))
 
-    val radioStripStation = widgetView.findViewById<TextView>(R.id.big4x2_radio_title)
+    val radioStripStation = widgetView.findViewById<TextView>(R.id.big4x2_radio_station)
     assertNotNull(radioStripStation)
     assertTrue(radioStripStation.text.toString().isNotBlank())
 

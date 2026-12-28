@@ -12,6 +12,7 @@ import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.Gravity
 import android.view.View
 import android.widget.RemoteViews
 import com.taha.azanquran.MainActivity
@@ -232,13 +233,21 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
 
         setTextViewText(R.id.big4x2_brand, strings.appName)
         setTextViewText(R.id.big4x2_city, cityWithBearing)
+        setInt(
+          R.id.big4x2_city,
+          "setGravity",
+          (if (isAr) Gravity.RIGHT else Gravity.LEFT) or Gravity.CENTER_VERTICAL,
+        )
         setTextViewText(R.id.big4x2_hijri, schedule.hijriDate)
+        setTextViewText(
+          R.id.big4x2_next_prayer_label,
+          widgetString(context, R.string.widget_next_prayer_title, settings.language),
+        )
         setTextViewText(R.id.big4x2_next_prayer_name, strings.prayerLabel(nextEntry.prayer))
         setTextViewText(
           R.id.big4x2_next_prayer_time,
           PrayerTimeDisplayFormatter.format(nextEntry.formattedTime, settings.language),
         )
-        setInt(R.id.big4x2_radio_play, "setColorFilter", accentTextColor)
         setInt(R.id.big4x2_refresh, "setColorFilter", secondaryTextColor)
 
         setTextColor(R.id.big4x2_brand, accentTextColor)
@@ -249,7 +258,18 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
         setTextColor(R.id.big4x2_next_prayer_time, accentTextColor)
         setTextColor(R.id.big4x2_starts_in, secondaryTextColor)
         setTextColor(R.id.big4x2_countdown, accentTextColor)
-        setTextColor(R.id.big4x2_radio_title, primaryTextColor)
+
+        WidgetRadioRowBinder.bind(
+          context = context,
+          views = this,
+          language = settings.language,
+          iconViewId = R.id.big4x2_radio_icon,
+          stationViewId = R.id.big4x2_radio_station,
+          playViewId = R.id.big4x2_radio_play,
+          nextViewId = R.id.big4x2_radio_next,
+          primaryTextColor = primaryTextColor,
+          accentTextColor = accentTextColor,
+        )
 
         setProgressBar(R.id.big4x2_ring_progress, 1000, progressValue, false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

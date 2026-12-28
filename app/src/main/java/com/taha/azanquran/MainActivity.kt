@@ -334,7 +334,26 @@ class MainActivity : ComponentActivity() {
         return@launch
       }
       runCatching {
-        val settings = SettingsRepository(appCtx).settingsFlow.first()
+        val repo = SettingsRepository(appCtx)
+        val settings = repo.settingsFlow.first()
+        runCatching {
+          val activeCity = settings.activeCity
+          if (com.taha.azanquran.location.needsCityRelocalization(activeCity.name, settings.language)) {
+            val resolved = kotlinx.coroutines.withTimeoutOrNull(5_000L) {
+              com.taha.azanquran.location.LocationService(appCtx)
+                .reverseGeocode(activeCity.latitude, activeCity.longitude)
+            }
+            if (resolved != null && resolved.first != "Current Location" && resolved.first != activeCity.name) {
+              repo.selectCity(
+                city = activeCity.copy(
+                  name = resolved.first,
+                  country = resolved.second.ifBlank { activeCity.country },
+                ),
+                fromGps = settings.useGpsLocation,
+              )
+            }
+          }
+        }
         runCatching { MissedPrayerCatchUpHelper.checkAndNotifyIfNeeded(appCtx, settings) }
         val todayKey = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
           timeZone = java.util.TimeZone.getTimeZone(settings.activeCity.timeZoneId)

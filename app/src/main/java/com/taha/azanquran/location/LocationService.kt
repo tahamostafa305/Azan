@@ -459,7 +459,7 @@ class LocationService internal constructor(
     }
   }
 
-  private suspend fun reverseGeocode(lat: Double, lng: Double): Pair<String, String> =
+  suspend fun reverseGeocode(lat: Double, lng: Double): Pair<String, String> =
     withContext(Dispatchers.IO) {
       try {
         if (!Geocoder.isPresent()) return@withContext "Current Location" to ""
@@ -568,5 +568,17 @@ internal fun geocodeLocales(
     if (seenLanguages.add(locale.language.lowercase(Locale.ROOT))) {
       add(locale)
     }
+  }
+}
+
+internal fun needsCityRelocalization(
+  name: String,
+  language: AppLanguage,
+): Boolean {
+  val hasArabic = name.any { it in '\u0600'..'\u06FF' }
+  return when (language) {
+    AppLanguage.AR -> name.isNotBlank() && !hasArabic && name.any { it.isLetter() }
+    AppLanguage.EN -> hasArabic
+    else -> false
   }
 }

@@ -13,14 +13,18 @@ import kotlinx.coroutines.flow.asStateFlow
 object UiModePreferences {
   private const val PREFS_NAME = "taha_ui_mode_prefs"
   private const val KEY_USE_NEW_UI = "use_new_ui_redesign_v1"
+  private const val KEY_UI_DEFAULT_440_APPLIED = "ui_default_440_applied"
 
   @Volatile
   private var stateFlow: MutableStateFlow<Boolean>? = null
 
-  fun isEnabled(context: Context): Boolean =
-    context.applicationContext
-      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-      .getBoolean(KEY_USE_NEW_UI, true)
+  fun isEnabled(context: Context): Boolean {
+    val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    if (!prefs.getBoolean(KEY_UI_DEFAULT_440_APPLIED, false)) {
+      prefs.edit().putBoolean(KEY_USE_NEW_UI, true).putBoolean(KEY_UI_DEFAULT_440_APPLIED, true).apply()
+    }
+    return prefs.getBoolean(KEY_USE_NEW_UI, true)
+  }
 
   fun observe(context: Context): StateFlow<Boolean> {
     val existing = stateFlow

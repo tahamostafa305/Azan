@@ -39,14 +39,15 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:fontFamily="@font/tajawal_medium"
-            android:gravity="start"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="@string/widget_placeholder_city"
             android:textColor="#FCF7ED"
+            android:textDirection="ltr"
             android:textSize="9.5sp" />
 
         <TextView
@@ -59,6 +60,7 @@
             android:maxLines="1"
             android:text="@string/widget_placeholder_hijri"
             android:textColor="#8B94A6"
+            android:textDirection="rtl"
             android:textSize="9sp" />
 
         <ImageView
@@ -416,11 +418,20 @@
         android:background="@drawable/widget_chip_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp">
+
+        <ImageView
+            android:id="@+id/big4x2_radio_icon"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_marginEnd="3dp"
+            android:contentDescription="@string/widget_quran_radio_row"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_widget_radio" />
 
         <TextView
-            android:id="@+id/big4x2_radio_title"
+            android:id="@+id/big4x2_radio_station"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -430,13 +441,22 @@
             android:maxLines="1"
             android:text="@string/widget_quran_radio_row"
             android:textColor="#FCF7ED"
-            android:textSize="8.5sp" />
+            android:textSize="8sp" />
 
         <ImageView
             android:id="@+id/big4x2_radio_play"
-            android:layout_width="12dp"
-            android:layout_height="12dp"
-            android:contentDescription="@string/widget_quran_radio_row"
+            android:layout_width="13dp"
+            android:layout_height="13dp"
+            android:layout_marginStart="3dp"
+            android:contentDescription="@string/widget_radio_play_pause"
             android:src="@drawable/ic_widget_play" />
+
+        <ImageView
+            android:id="@+id/big4x2_radio_next"
+            android:layout_width="11dp"
+            android:layout_height="11dp"
+            android:layout_marginStart="3dp"
+            android:contentDescription="@string/widget_radio_next"
+            android:src="@drawable/ic_widget_next" />
     </LinearLayout>
 </LinearLayout>

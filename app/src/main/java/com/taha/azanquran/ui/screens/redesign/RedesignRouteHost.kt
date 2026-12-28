@@ -513,51 +513,6 @@ fun RedesignAthkarRoute(
   )
 }
 
-@Suppress("LongParameterList")
-@Composable
-fun RedesignSettingsRoute(
-  settings: UserAppSettings,
-  useNewUi: Boolean,
-  onToggleNewUi: (Boolean) -> Unit,
-  onBack: () -> Unit,
-  onToggleDarkMode: (Boolean) -> Unit,
-  onToggleAzan: (Boolean) -> Unit,
-  onOpenClassicSettings: () -> Unit,
-) {
-  RedesignSettingsScreen(
-    state = RedesignSettingsUiState(
-      methodLabel = settings.calculationMethod.displayName,
-      hijriCalendarLabel = if (settings.hijriDayAdjustment == 0) "رؤية الهلال" else "تعديل ${settings.hijriDayAdjustment}",
-      adjustmentLabel = if (settings.hijriDayAdjustment == 0) "تلقائي" else "${settings.hijriDayAdjustment} يوم",
-      azanEnabled = settings.fullScreenAzanEnabled,
-      preReminderLabel = if (settings.preReminder15mEnabled) "${settings.preReminderMinutes} دقائق" else "إيقاف",
-      azanSoundLabel = settings.customAzanUri?.substringAfterLast('/') ?: "الأذان الافتراضي",
-      skyBackgroundLabel = "تتغير مع الفترة",
-      darkModeEnabled = settings.themeMode != ThemeMode.LIGHT,
-      numeralsLabel = "123",
-      mushafFontSizeLabel = "افتراضي",
-      morningAthkarLabel = formatTimeArabic12h(settings.morningAthkarHour, settings.morningAthkarMinute),
-      eveningAthkarLabel = formatTimeArabic12h(settings.eveningAthkarHour, settings.eveningAthkarMinute),
-      versionName = BuildConfig.VERSION_NAME,
-    ),
-    useNewUi = useNewUi,
-    onUseNewUiToggle = onToggleNewUi,
-    onBack = onBack,
-    onMethodClick = onOpenClassicSettings,
-    onHijriCalendarClick = onOpenClassicSettings,
-    onAdjustmentClick = onOpenClassicSettings,
-    onAzanToggle = onToggleAzan,
-    onPreReminderClick = onOpenClassicSettings,
-    onAzanSoundClick = onOpenClassicSettings,
-    onSkyBackgroundClick = onOpenClassicSettings,
-    onDarkModeToggle = onToggleDarkMode,
-    onNumeralsClick = onOpenClassicSettings,
-    onMushafFontSizeClick = onOpenClassicSettings,
-    onMorningAthkarClick = onOpenClassicSettings,
-    onEveningAthkarClick = onOpenClassicSettings,
-  )
-}
-
 @Composable
 fun RedesignToolsRoute(
   prayerViewModel: PrayerDashboardViewModel,

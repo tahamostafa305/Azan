@@ -76,8 +76,6 @@ fun RedesignSettingsScreen(
   onMorningAthkarClick: () -> Unit,
   onEveningAthkarClick: () -> Unit,
   modifier: Modifier = Modifier,
-  useNewUi: Boolean = true,
-  onUseNewUiToggle: ((Boolean) -> Unit)? = null,
 ) {
   val resolvedVersion = state.versionName.ifBlank { BuildConfig.VERSION_NAME }
 
@@ -169,11 +167,6 @@ fun RedesignSettingsScreen(
         title = "الأرقام",
         value = state.numeralsLabel,
         onClick = onNumeralsClick,
-      )
-      SettingsToggleRow(
-        title = "الواجهة الجديدة (أوقفها للقديمة)",
-        checked = useNewUi,
-        onCheckedChange = { enabled -> onUseNewUiToggle?.invoke(enabled) },
       )
 
       SettingsGroupHeader(title = "القرآن والأذكار")
