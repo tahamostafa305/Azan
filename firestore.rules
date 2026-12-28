@@ -195,33 +195,38 @@ service cloud.firestore {
       );
     }
 
-    function isJuzPairAllowedForMember(oldMap, newMap, diffKeys, a, b) {
-      return isJuzSlotAllowedForMember(oldMap, newMap, diffKeys, a) &&
-             isJuzSlotAllowedForMember(oldMap, newMap, diffKeys, b);
+    function isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, a, b, c, d) {
+      return !diffKeys.hasAny([a, b, c, d]) || (
+        isJuzSlotAllowedForMember(oldMap, newMap, diffKeys, a) &&
+        isJuzSlotAllowedForMember(oldMap, newMap, diffKeys, b) &&
+        isJuzSlotAllowedForMember(oldMap, newMap, diffKeys, c) &&
+        isJuzSlotAllowedForMember(oldMap, newMap, diffKeys, d)
+      );
     }
 
-    function isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, keys) {
-      return !diffKeys.hasAny(keys) || (
-        isJuzPairAllowedForMember(oldMap, newMap, diffKeys, keys[0], keys[1]) &&
-        isJuzPairAllowedForMember(oldMap, newMap, diffKeys, keys[2], keys[3])
+    function isJuzTripleAllowedForMember(oldMap, newMap, diffKeys, a, b, c) {
+      return !diffKeys.hasAny([a, b, c]) || (
+        isJuzSlotAllowedForMember(oldMap, newMap, diffKeys, a) &&
+        isJuzSlotAllowedForMember(oldMap, newMap, diffKeys, b) &&
+        isJuzSlotAllowedForMember(oldMap, newMap, diffKeys, c)
       );
     }
 
     function isJuzHalf1AllowedForMember(oldMap, newMap, diffKeys) {
       return !diffKeys.hasAny(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15']) || (
-        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['1', '2', '3', '4']) &&
-        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['5', '6', '7', '8']) &&
-        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['9', '10', '11', '12']) &&
-        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['13', '14', '15', '15'])
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, '1', '2', '3', '4') &&
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, '5', '6', '7', '8') &&
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, '9', '10', '11', '12') &&
+        isJuzTripleAllowedForMember(oldMap, newMap, diffKeys, '13', '14', '15')
       );
     }
 
     function isJuzHalf2AllowedForMember(oldMap, newMap, diffKeys) {
       return !diffKeys.hasAny(['16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30']) || (
-        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['16', '17', '18', '19']) &&
-        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['20', '21', '22', '23']) &&
-        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['24', '25', '26', '27']) &&
-        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, ['28', '29', '30', '30'])
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, '16', '17', '18', '19') &&
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, '20', '21', '22', '23') &&
+        isJuzQuadAllowedForMember(oldMap, newMap, diffKeys, '24', '25', '26', '27') &&
+        isJuzTripleAllowedForMember(oldMap, newMap, diffKeys, '28', '29', '30')
       );
     }
 
@@ -291,41 +296,96 @@ service cloud.firestore {
               newMembers.toSet().size() == oldMembers.toSet().size() - 1);
     }
 
+    function isJuzCompleted(m, k) {
+      return k in m && 'status' in m[k] && m[k].status == 'COMPLETED';
+    }
+
     function completedJuzCount(m) {
-      return (('1' in m && m['1'].status == 'COMPLETED') ? 1 : 0)
-           + (('2' in m && m['2'].status == 'COMPLETED') ? 1 : 0)
-           + (('3' in m && m['3'].status == 'COMPLETED') ? 1 : 0)
-           + (('4' in m && m['4'].status == 'COMPLETED') ? 1 : 0)
-           + (('5' in m && m['5'].status == 'COMPLETED') ? 1 : 0)
-           + (('6' in m && m['6'].status == 'COMPLETED') ? 1 : 0)
-           + (('7' in m && m['7'].status == 'COMPLETED') ? 1 : 0)
-           + (('8' in m && m['8'].status == 'COMPLETED') ? 1 : 0)
-           + (('9' in m && m['9'].status == 'COMPLETED') ? 1 : 0)
-           + (('10' in m && m['10'].status == 'COMPLETED') ? 1 : 0)
-           + (('11' in m && m['11'].status == 'COMPLETED') ? 1 : 0)
-           + (('12' in m && m['12'].status == 'COMPLETED') ? 1 : 0)
-           + (('13' in m && m['13'].status == 'COMPLETED') ? 1 : 0)
-           + (('14' in m && m['14'].status == 'COMPLETED') ? 1 : 0)
-           + (('15' in m && m['15'].status == 'COMPLETED') ? 1 : 0)
-           + (('16' in m && m['16'].status == 'COMPLETED') ? 1 : 0)
-           + (('17' in m && m['17'].status == 'COMPLETED') ? 1 : 0)
-           + (('18' in m && m['18'].status == 'COMPLETED') ? 1 : 0)
-           + (('19' in m && m['19'].status == 'COMPLETED') ? 1 : 0)
-           + (('20' in m && m['20'].status == 'COMPLETED') ? 1 : 0)
-           + (('21' in m && m['21'].status == 'COMPLETED') ? 1 : 0)
-           + (('22' in m && m['22'].status == 'COMPLETED') ? 1 : 0)
-           + (('23' in m && m['23'].status == 'COMPLETED') ? 1 : 0)
-           + (('24' in m && m['24'].status == 'COMPLETED') ? 1 : 0)
-           + (('25' in m && m['25'].status == 'COMPLETED') ? 1 : 0)
-           + (('26' in m && m['26'].status == 'COMPLETED') ? 1 : 0)
-           + (('27' in m && m['27'].status == 'COMPLETED') ? 1 : 0)
-           + (('28' in m && m['28'].status == 'COMPLETED') ? 1 : 0)
-           + (('29' in m && m['29'].status == 'COMPLETED') ? 1 : 0)
-           + (('30' in m && m['30'].status == 'COMPLETED') ? 1 : 0);
+      return (isJuzCompleted(m, '1') ? 1 : 0)
+           + (isJuzCompleted(m, '2') ? 1 : 0)
+           + (isJuzCompleted(m, '3') ? 1 : 0)
+           + (isJuzCompleted(m, '4') ? 1 : 0)
+           + (isJuzCompleted(m, '5') ? 1 : 0)
+           + (isJuzCompleted(m, '6') ? 1 : 0)
+           + (isJuzCompleted(m, '7') ? 1 : 0)
+           + (isJuzCompleted(m, '8') ? 1 : 0)
+           + (isJuzCompleted(m, '9') ? 1 : 0)
+           + (isJuzCompleted(m, '10') ? 1 : 0)
+           + (isJuzCompleted(m, '11') ? 1 : 0)
+           + (isJuzCompleted(m, '12') ? 1 : 0)
+           + (isJuzCompleted(m, '13') ? 1 : 0)
+           + (isJuzCompleted(m, '14') ? 1 : 0)
+           + (isJuzCompleted(m, '15') ? 1 : 0)
+           + (isJuzCompleted(m, '16') ? 1 : 0)
+           + (isJuzCompleted(m, '17') ? 1 : 0)
+           + (isJuzCompleted(m, '18') ? 1 : 0)
+           + (isJuzCompleted(m, '19') ? 1 : 0)
+           + (isJuzCompleted(m, '20') ? 1 : 0)
+           + (isJuzCompleted(m, '21') ? 1 : 0)
+           + (isJuzCompleted(m, '22') ? 1 : 0)
+           + (isJuzCompleted(m, '23') ? 1 : 0)
+           + (isJuzCompleted(m, '24') ? 1 : 0)
+           + (isJuzCompleted(m, '25') ? 1 : 0)
+           + (isJuzCompleted(m, '26') ? 1 : 0)
+           + (isJuzCompleted(m, '27') ? 1 : 0)
+           + (isJuzCompleted(m, '28') ? 1 : 0)
+           + (isJuzCompleted(m, '29') ? 1 : 0)
+           + (isJuzCompleted(m, '30') ? 1 : 0);
+    }
+
+    function isValidCreateCompletedCount(data) {
+      return data.juzStatuses.size() == 0
+        ? data.completedCount == 0
+        : data.completedCount == completedJuzCount(data.juzStatuses);
+    }
+
+    function juzCompletedDelta(oldMap, newMap, diffKeys, k) {
+      return !(k in diffKeys) ? 0
+        : (isJuzCompleted(newMap, k) ? 1 : 0) - (isJuzCompleted(oldMap, k) ? 1 : 0);
+    }
+
+    function juzCompletedDeltaQuad(oldMap, newMap, diffKeys, a, b, c, d) {
+      return !diffKeys.hasAny([a, b, c, d]) ? 0
+        : juzCompletedDelta(oldMap, newMap, diffKeys, a)
+        + juzCompletedDelta(oldMap, newMap, diffKeys, b)
+        + juzCompletedDelta(oldMap, newMap, diffKeys, c)
+        + juzCompletedDelta(oldMap, newMap, diffKeys, d);
+    }
+
+    function juzCompletedDeltaTriple(oldMap, newMap, diffKeys, a, b, c) {
+      return !diffKeys.hasAny([a, b, c]) ? 0
+        : juzCompletedDelta(oldMap, newMap, diffKeys, a)
+        + juzCompletedDelta(oldMap, newMap, diffKeys, b)
+        + juzCompletedDelta(oldMap, newMap, diffKeys, c);
+    }
+
+    function juzCompletedDeltaHalf1(oldMap, newMap, diffKeys) {
+      return !diffKeys.hasAny(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15']) ? 0
+        : juzCompletedDeltaQuad(oldMap, newMap, diffKeys, '1', '2', '3', '4')
+        + juzCompletedDeltaQuad(oldMap, newMap, diffKeys, '5', '6', '7', '8')
+        + juzCompletedDeltaQuad(oldMap, newMap, diffKeys, '9', '10', '11', '12')
+        + juzCompletedDeltaTriple(oldMap, newMap, diffKeys, '13', '14', '15');
+    }
+
+    function juzCompletedDeltaHalf2(oldMap, newMap, diffKeys) {
+      return !diffKeys.hasAny(['16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30']) ? 0
+        : juzCompletedDeltaQuad(oldMap, newMap, diffKeys, '16', '17', '18', '19')
+        + juzCompletedDeltaQuad(oldMap, newMap, diffKeys, '20', '21', '22', '23')
+        + juzCompletedDeltaQuad(oldMap, newMap, diffKeys, '24', '25', '26', '27')
+        + juzCompletedDeltaTriple(oldMap, newMap, diffKeys, '28', '29', '30');
+    }
+
+    function isValidUpdateCompletedCount(oldData, newData) {
+      let diffKeys = newData.juzStatuses.diff(oldData.juzStatuses).affectedKeys();
+      return diffKeys.size() == 0
+        ? newData.completedCount == oldData.completedCount
+        : newData.completedCount == oldData.completedCount
+          + juzCompletedDeltaHalf1(oldData.juzStatuses, newData.juzStatuses, diffKeys)
+          + juzCompletedDeltaHalf2(oldData.juzStatuses, newData.juzStatuses, diffKeys);
     }
 
     function isValidKhatmahRoom(data, roomCode) {
-      return data.roomCode is string && data.roomCode == roomCode && isValidRoomCode(roomCode) &&
+      return data.roomCode is string && data.roomCode == roomCode &&
              data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
              data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
              data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 60 &&
@@ -337,9 +397,35 @@ service cloud.firestore {
              data.juzStatuses is map && data.juzStatuses.size() <= 30 &&
              isValidJuzKeySet(data.juzStatuses) &&
              data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 30 &&
-             data.completedCount == completedJuzCount(data.juzStatuses) &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidKhatmahUpdate(roomCode, oldData, newData) {
+      let changed = newData.diff(oldData).affectedKeys();
+      let juzChanged = 'juzStatuses' in changed;
+      return isValidKhatmahRoom(newData, roomCode) &&
+             newData.roomCode == oldData.roomCode &&
+             newData.ownerId == oldData.ownerId &&
+             newData.createdAt == oldData.createdAt &&
+             oldData.ownerId in newData.memberUids &&
+             changed.hasOnly([
+               'title', 'memberUids', 'juzStatuses', 'completedCount', 'updatedAt'
+             ]) &&
+             (
+               !juzChanged
+                 ? newData.completedCount == oldData.completedCount
+                 : isValidUpdateCompletedCount(oldData, newData)
+             ) &&
+             (
+               oldData.ownerId == request.auth.uid
+                 ? (!juzChanged || isValidOwnerJuzUpdate(oldData.juzStatuses, newData.juzStatuses))
+                 : (
+                     !('title' in changed) &&
+                     isValidNonOwnerMemberUpdate(oldData.memberUids, newData.memberUids) &&
+                     (!juzChanged || isValidNonOwnerJuzUpdate(oldData.juzStatuses, newData.juzStatuses))
+                   )
+             );
     }
 
     match /khatmah_rooms/{roomCode} {
@@ -361,27 +447,12 @@ service cloud.firestore {
                        incoming().ownerId == request.auth.uid &&
                        incoming().memberUids == [request.auth.uid] &&
                        isValidKhatmahRoom(incoming(), roomCode) &&
+                       isValidCreateCompletedCount(incoming()) &&
                        isValidNonOwnerJuzUpdate({}, incoming().juzStatuses);
 
       allow update: if isValidRoomCode(roomCode) &&
                        isSignedIn() &&
-                       isValidKhatmahRoom(incoming(), roomCode) &&
-                       incoming().roomCode == existing().roomCode &&
-                       incoming().ownerId == existing().ownerId &&
-                       incoming().createdAt == existing().createdAt &&
-                       existing().ownerId in incoming().memberUids &&
-                       incoming().diff(existing()).affectedKeys().hasOnly([
-                         'title', 'memberUids', 'juzStatuses', 'completedCount', 'updatedAt'
-                       ]) &&
-                       (
-                         existing().ownerId == request.auth.uid
-                           ? isValidOwnerJuzUpdate(existing().juzStatuses, incoming().juzStatuses)
-                           : (
-                               !('title' in incoming().diff(existing()).affectedKeys()) &&
-                               isValidNonOwnerMemberUpdate(existing().memberUids, incoming().memberUids) &&
-                               isValidNonOwnerJuzUpdate(existing().juzStatuses, incoming().juzStatuses)
-                             )
-                       );
+                       isValidKhatmahUpdate(roomCode, existing(), incoming());
 
       allow delete: if isValidRoomCode(roomCode) &&
                        isSignedIn() &&
