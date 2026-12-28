@@ -74,6 +74,17 @@ class WidgetThemesRenderTest {
     val now = System.currentTimeMillis()
     val elapsed = 100_000L
 
+    // 0. Redesign Night 4x2 & 4x4 (v4.5.0 default golden ring)
+    val (rn4x2, _) = BigNextPrayerWidget4x2Provider.buildRemoteViews(
+      app, settings, now, elapsed, CountdownWidgetTheme.REDESIGN_NIGHT,
+    )
+    saveWidgetPng(rn4x2.apply(app, FrameLayout(app)), 320, 141, "widget_00_redesign_night_4x2.png")
+
+    val (rn4x4, _) = BigNextPrayerWidget4x4Provider.buildRemoteViews(
+      app, settings, now, elapsed, CountdownWidgetTheme.REDESIGN_NIGHT,
+    )
+    saveWidgetPng(rn4x4.apply(app, FrameLayout(app)), 320, 320, "widget_00_redesign_night_4x4.png")
+
     // 1. Default NoorAzanWidget (new redesign dark palette)
     WidgetStyleHelper.setWidgetColor(app, null)
     val (noorRv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, now, elapsed)

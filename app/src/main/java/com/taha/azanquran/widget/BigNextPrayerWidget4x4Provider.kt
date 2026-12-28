@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
+import android.view.View
 import android.widget.RemoteViews
 import com.taha.azanquran.MainActivity
 import com.taha.azanquran.R
@@ -22,6 +23,7 @@ import com.taha.azanquran.domain.prayer.PrayerTimeDisplayFormatter
 import com.taha.azanquran.domain.worship.PrayerLogStatus
 import com.taha.azanquran.domain.worship.PrayerLogStatusStore
 import com.taha.azanquran.localization.stringsFor
+import com.taha.azanquran.ui.screens.redesign.localizeCityNameArabic
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -286,10 +288,11 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
       settings: UserAppSettings,
       nowMillis: Long,
       elapsedRealtimeMillis: Long,
-      theme: CountdownWidgetTheme = CountdownWidgetTheme.EMERALD_GOLD,
+      theme: CountdownWidgetTheme = CountdownWidgetTheme.REDESIGN_NIGHT,
       loggedPrayers: Set<PrayerName> = emptySet(),
     ): Pair<RemoteViews, Long> {
       val strings = stringsFor(settings.language)
+      val isAr = settings.language.isRtl
       val snapshot = WidgetPrayerCalculator.computeState(settings, nowMillis, elapsedRealtimeMillis)
       val schedule = snapshot.todaySchedule
       val nextEntry = snapshot.nextPrayer
@@ -304,17 +307,19 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
       )
 
-      val cityHijri = if (schedule.hijriDate.isNotBlank()) {
-        "${schedule.cityName} • ${schedule.hijriDate}"
-      } else {
-        schedule.cityName
-      }
+      val displayCity = if (isAr) localizeCityNameArabic(schedule.cityName) else schedule.cityName
+      val cityWithBearing = "${displayCity} • ${schedule.qiblaBearingDegrees.toInt()}°"
 
       val resolvedDynamic = CountdownWidgetThemeStore.resolveDynamicPaletteOrNull(context, theme)
       val primaryTextColor = resolvedDynamic?.primaryTextColor ?: theme.primaryTextColor
       val accentTextColor = resolvedDynamic?.accentTextColor ?: theme.accentTextColor
       val secondaryTextColor = resolvedDynamic?.secondaryTextColor ?: theme.secondaryTextColor
       val pillBackgroundResId = resolvedDynamic?.pillBackgroundResId ?: theme.pillBackgroundResId
+      val progressValue = BigNextPrayerWidget4x2Provider.computeRingProgress(
+        schedule.entries.map { it.epochMillis },
+        nextEntry.epochMillis,
+        nowMillis,
+      )
 
       val views = RemoteViews(context.packageName, R.layout.widget_big_next_prayer_4x4).apply {
         CountdownWidgetThemeStore.applyThemeBackground(
@@ -323,137 +328,75 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           theme = theme,
           resolvedPalette = resolvedDynamic,
         )
+        if (theme == CountdownWidgetTheme.REDESIGN_NIGHT) {
+          setInt(R.id.widget_container, "setBackgroundResource", R.drawable.widget_bg_redesign_night_4x4)
+        }
         setInt(R.id.big4x4_brand, "setBackgroundResource", pillBackgroundResId)
-        setInt(R.id.big4x4_hero_pill, "setBackgroundResource", pillBackgroundResId)
+        setInt(R.id.big4x4_radio_row, "setBackgroundResource", pillBackgroundResId)
         setOnClickPendingIntent(R.id.widget_container, launchPending)
+        setOnClickPendingIntent(R.id.big4x4_radio_row, QuranRadioWidgetProvider.togglePlayPendingIntent(context))
 
         setTextViewText(R.id.big4x4_brand, strings.appName)
-        setTextViewText(R.id.big4x4_city_hijri, cityHijri)
-        setTextViewText(R.id.big4x4_next_prayer_label, strings.nextPrayer)
+        setTextViewText(R.id.big4x4_city_hijri, cityWithBearing)
+        setTextViewText(R.id.big4x4_hijri, schedule.hijriDate)
+        setTextViewText(R.id.big4x4_next_prayer_label, if (isAr) "الصلاة القادمة" else "Next prayer")
         setTextViewText(R.id.big4x4_next_prayer_name, strings.prayerLabel(nextEntry.prayer))
         setTextViewText(
           R.id.big4x4_next_prayer_time,
           PrayerTimeDisplayFormatter.format(nextEntry.formattedTime, settings.language),
         )
-        setTextViewText(R.id.big4x4_starts_in, strings.startsIn)
+        setTextViewText(R.id.big4x4_starts_in, if (isAr) "باقي" else "Remaining")
+        setTextViewText(R.id.big4x4_radio_title, if (isAr) "إذاعة القرآن الكريم" else "Quran Radio")
+        setInt(R.id.big4x4_radio_play, "setColorFilter", accentTextColor)
 
         setTextColor(R.id.big4x4_brand, accentTextColor)
         setTextColor(R.id.big4x4_city_hijri, primaryTextColor)
+        setTextColor(R.id.big4x4_hijri, secondaryTextColor)
         setTextColor(R.id.big4x4_next_prayer_label, secondaryTextColor)
         setTextColor(R.id.big4x4_next_prayer_name, primaryTextColor)
         setTextColor(R.id.big4x4_next_prayer_time, accentTextColor)
         setTextColor(R.id.big4x4_starts_in, secondaryTextColor)
         setTextColor(R.id.big4x4_countdown, accentTextColor)
+        setTextColor(R.id.big4x4_radio_title, primaryTextColor)
+
+        setProgressBar(R.id.big4x4_ring_progress, 1000, progressValue, false)
 
         setChronometer(R.id.big4x4_countdown, snapshot.chronometerBaseElapsedRealtime, null, true)
         setChronometerCountDown(R.id.big4x4_countdown, true)
 
-        fun fmtTime(prayer: PrayerName): String =
-          PrayerTimeDisplayFormatter.format(byPrayer[prayer]?.formattedTime.orEmpty(), settings.language)
+        fun fmtShortTime(prayer: PrayerName): String {
+          val raw = PrayerTimeDisplayFormatter.format(byPrayer[prayer]?.formattedTime.orEmpty(), settings.language)
+          return raw.substringBefore(" ").ifBlank { raw }
+        }
 
         val todayKey = todayDateKey(nowMillis)
-
-        bindPrayerRow(
-          views = this,
-          rowId = R.id.big4x4_row_fajr,
-          nameId = R.id.big4x4_fajr_name,
-          timeId = R.id.big4x4_fajr_time,
-          label = strings.prayerFajr,
-          time = fmtTime(PrayerName.FAJR),
-          isNext = nextEntry.prayer == PrayerName.FAJR,
-          isLogged = PrayerName.FAJR in loggedPrayers,
-          primaryTextColor = primaryTextColor,
-          accentTextColor = accentTextColor,
-          pillBackgroundResId = pillBackgroundResId,
-          togglePendingIntent = togglePrayerPendingIntent(context, PrayerName.FAJR, todayKey),
+        val gridSlots = listOf(
+          Triple(PrayerName.FAJR, R.id.big4x4_row_fajr, Triple(R.id.big4x4_fajr_time, R.id.big4x4_fajr_name, R.id.big4x4_fajr_indicator)),
+          Triple(PrayerName.SUNRISE, R.id.big4x4_row_sunrise, Triple(R.id.big4x4_sunrise_time, R.id.big4x4_sunrise_name, R.id.big4x4_sunrise_indicator)),
+          Triple(PrayerName.DHUHR, R.id.big4x4_row_dhuhr, Triple(R.id.big4x4_dhuhr_time, R.id.big4x4_dhuhr_name, R.id.big4x4_dhuhr_indicator)),
+          Triple(PrayerName.ASR, R.id.big4x4_row_asr, Triple(R.id.big4x4_asr_time, R.id.big4x4_asr_name, R.id.big4x4_asr_indicator)),
+          Triple(PrayerName.MAGHRIB, R.id.big4x4_row_maghrib, Triple(R.id.big4x4_maghrib_time, R.id.big4x4_maghrib_name, R.id.big4x4_maghrib_indicator)),
+          Triple(PrayerName.ISHA, R.id.big4x4_row_isha, Triple(R.id.big4x4_isha_time, R.id.big4x4_isha_name, R.id.big4x4_isha_indicator)),
         )
-        bindPrayerRow(
-          views = this,
-          rowId = R.id.big4x4_row_dhuhr,
-          nameId = R.id.big4x4_dhuhr_name,
-          timeId = R.id.big4x4_dhuhr_time,
-          label = strings.prayerDhuhr,
-          time = fmtTime(PrayerName.DHUHR),
-          isNext = nextEntry.prayer == PrayerName.DHUHR,
-          isLogged = PrayerName.DHUHR in loggedPrayers,
-          primaryTextColor = primaryTextColor,
-          accentTextColor = accentTextColor,
-          pillBackgroundResId = pillBackgroundResId,
-          togglePendingIntent = togglePrayerPendingIntent(context, PrayerName.DHUHR, todayKey),
-        )
-        bindPrayerRow(
-          views = this,
-          rowId = R.id.big4x4_row_asr,
-          nameId = R.id.big4x4_asr_name,
-          timeId = R.id.big4x4_asr_time,
-          label = strings.prayerAsr,
-          time = fmtTime(PrayerName.ASR),
-          isNext = nextEntry.prayer == PrayerName.ASR,
-          isLogged = PrayerName.ASR in loggedPrayers,
-          primaryTextColor = primaryTextColor,
-          accentTextColor = accentTextColor,
-          pillBackgroundResId = pillBackgroundResId,
-          togglePendingIntent = togglePrayerPendingIntent(context, PrayerName.ASR, todayKey),
-        )
-        bindPrayerRow(
-          views = this,
-          rowId = R.id.big4x4_row_maghrib,
-          nameId = R.id.big4x4_maghrib_name,
-          timeId = R.id.big4x4_maghrib_time,
-          label = strings.prayerMaghrib,
-          time = fmtTime(PrayerName.MAGHRIB),
-          isNext = nextEntry.prayer == PrayerName.MAGHRIB,
-          isLogged = PrayerName.MAGHRIB in loggedPrayers,
-          primaryTextColor = primaryTextColor,
-          accentTextColor = accentTextColor,
-          pillBackgroundResId = pillBackgroundResId,
-          togglePendingIntent = togglePrayerPendingIntent(context, PrayerName.MAGHRIB, todayKey),
-        )
-        bindPrayerRow(
-          views = this,
-          rowId = R.id.big4x4_row_isha,
-          nameId = R.id.big4x4_isha_name,
-          timeId = R.id.big4x4_isha_time,
-          label = strings.prayerIsha,
-          time = fmtTime(PrayerName.ISHA),
-          isNext = nextEntry.prayer == PrayerName.ISHA,
-          isLogged = PrayerName.ISHA in loggedPrayers,
-          primaryTextColor = primaryTextColor,
-          accentTextColor = accentTextColor,
-          pillBackgroundResId = pillBackgroundResId,
-          togglePendingIntent = togglePrayerPendingIntent(context, PrayerName.ISHA, todayKey),
-        )
+        gridSlots.forEach { (prayer, rowId, ids) ->
+          val entry = byPrayer[prayer]
+          val isNext = nextEntry.prayer == prayer
+          val isPast = entry != null && !isNext && entry.epochMillis <= nowMillis
+          val isLogged = prayer in loggedPrayers
+          val label = if (isLogged) "${strings.prayerLabel(prayer)} ✓" else strings.prayerLabel(prayer)
+          setTextViewText(ids.first, fmtShortTime(prayer))
+          setTextViewText(ids.second, label)
+          setTextColor(ids.first, if (isNext) accentTextColor else primaryTextColor)
+          setTextColor(ids.second, if (isNext) accentTextColor else secondaryTextColor)
+          setViewVisibility(ids.third, if (isNext) View.VISIBLE else View.INVISIBLE)
+          setFloat(rowId, "setAlpha", if (isPast) 0.45f else 1.0f)
+          if (prayer.isFard) {
+            setOnClickPendingIntent(rowId, togglePrayerPendingIntent(context, prayer, todayKey))
+          }
+        }
       }
 
       return views to snapshot.nextRefreshDelayMillis
-    }
-
-    private fun bindPrayerRow(
-      views: RemoteViews,
-      rowId: Int,
-      nameId: Int,
-      timeId: Int,
-      label: String,
-      time: String,
-      isNext: Boolean,
-      isLogged: Boolean,
-      primaryTextColor: Int,
-      accentTextColor: Int,
-      pillBackgroundResId: Int,
-      togglePendingIntent: PendingIntent,
-    ) {
-      val displayLabel = if (isLogged) "$label ✓" else label
-      views.setTextViewText(nameId, displayLabel)
-      views.setTextViewText(timeId, time)
-      val color = if (isNext) accentTextColor else primaryTextColor
-      views.setTextColor(nameId, color)
-      views.setTextColor(timeId, color)
-      views.setInt(
-        rowId,
-        "setBackgroundResource",
-        if (isNext) pillBackgroundResId else 0,
-      )
-      views.setOnClickPendingIntent(rowId, togglePendingIntent)
     }
 
     private fun togglePrayerPendingIntent(

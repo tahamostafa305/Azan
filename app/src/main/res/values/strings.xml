@@ -8,6 +8,9 @@
     <string name="widget_placeholder_next_prayer">Next Prayer • Dhuhr</string>
     <string name="widget_placeholder_next_time">12:15 PM</string>
     <string name="widget_placeholder_starts_in">Starts in</string>
+    <string name="widget_next_prayer_title">Next prayer</string>
+    <string name="widget_remaining">Remaining</string>
+    <string name="widget_quran_radio_row">Quran Radio</string>
     <string name="widget_placeholder_fajr">Fajr\n05:10</string>
     <string name="widget_placeholder_sunrise">Sunrise\n06:35</string>
     <string name="widget_placeholder_dhuhr">Dhuhr\n12:15</string>

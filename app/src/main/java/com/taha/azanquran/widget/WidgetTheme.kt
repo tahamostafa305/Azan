@@ -25,6 +25,18 @@ enum class CountdownWidgetTheme(
   val previewSurfaceHex: Long,
   val previewAccentHex: Long,
 ) {
+  REDESIGN_NIGHT(
+    key = "redesign_night",
+    titleAr = "ليل طه أذان",
+    titleEn = "Taha Azan Night",
+    backgroundResId = R.drawable.widget_bg_redesign_night,
+    primaryTextColor = 0xFFFCF7ED.toInt(),
+    accentTextColor = 0xFFF0C07A.toInt(),
+    secondaryTextColor = 0xFF8B94A6.toInt(),
+    pillBackgroundResId = R.drawable.widget_chip_bg,
+    previewSurfaceHex = 0xFF070A11,
+    previewAccentHex = 0xFFF0C07A,
+  ),
   EMERALD_GOLD(
     key = "emerald_gold",
     titleAr = "زمردي وذهبي",
@@ -88,7 +100,7 @@ enum class CountdownWidgetTheme(
 
   companion object {
     fun fromKey(key: String?): CountdownWidgetTheme =
-      entries.firstOrNull { it.key == key } ?: EMERALD_GOLD
+      entries.firstOrNull { it.key == key } ?: REDESIGN_NIGHT
   }
 }
 
@@ -99,6 +111,12 @@ data class ResolvedWidgetPalette(
   @param:DrawableRes val pillBackgroundResId: Int,
   @param:ColorInt val effectiveCardBackgroundArgb: Int,
   @param:ColorInt val effectivePillBackgroundArgb: Int,
+  @param:ColorInt val heroTextColor: Int = primaryTextColor,
+  @param:ColorInt val accentColor: Int = accentTextColor,
+  @param:ColorInt val mutedColor: Int = secondaryTextColor,
+  @param:ColorInt val trackColor: Int = 0x14FFFFFF,
+  @param:ColorInt val chipBackgroundColor: Int = 0x14FFFFFF,
+  @param:ColorInt val hairlineColor: Int = 0x1FFFFFFF,
 )
 
 object CountdownWidgetThemeStore {
@@ -290,7 +308,7 @@ object CountdownWidgetThemeStore {
     return if (WidgetStyleHelper.getSavedWidgetColor(context) != null) {
       CountdownWidgetTheme.FOLLOW_SETTINGS
     } else {
-      CountdownWidgetTheme.EMERALD_GOLD
+      CountdownWidgetTheme.REDESIGN_NIGHT
     }
   }
 

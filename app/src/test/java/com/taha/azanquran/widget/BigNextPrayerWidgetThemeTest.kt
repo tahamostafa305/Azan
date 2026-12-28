@@ -49,7 +49,7 @@ class BigNextPrayerWidgetThemeTest {
   @Test
   fun themeStore_persistsPerWidgetIdAndClearsOnDeleted() {
     assertEquals(
-      CountdownWidgetTheme.EMERALD_GOLD,
+      CountdownWidgetTheme.REDESIGN_NIGHT,
       CountdownWidgetThemeStore.getThemeForWidget(app, 103),
     )
 
@@ -65,13 +65,13 @@ class BigNextPrayerWidgetThemeTest {
       CountdownWidgetThemeStore.getThemeForWidget(app, 102),
     )
     assertEquals(
-      CountdownWidgetTheme.EMERALD_GOLD,
+      CountdownWidgetTheme.REDESIGN_NIGHT,
       CountdownWidgetThemeStore.getThemeForWidget(app, 103),
     )
 
     BigNextPrayerWidget4x2Provider().onDeleted(app, intArrayOf(101))
     assertEquals(
-      CountdownWidgetTheme.EMERALD_GOLD,
+      CountdownWidgetTheme.REDESIGN_NIGHT,
       CountdownWidgetThemeStore.getThemeForWidget(app, 101),
     )
     assertEquals(
@@ -81,7 +81,7 @@ class BigNextPrayerWidgetThemeTest {
 
     BigNextPrayerWidget4x4Provider().onDeleted(app, intArrayOf(102))
     assertEquals(
-      CountdownWidgetTheme.EMERALD_GOLD,
+      CountdownWidgetTheme.REDESIGN_NIGHT,
       CountdownWidgetThemeStore.getThemeForWidget(app, 102),
     )
   }
@@ -131,8 +131,8 @@ class BigNextPrayerWidgetThemeTest {
       observedSecondaryColors[theme] = startsInView.currentTextColor
     }
 
-    assertEquals(3, observedPrimaryColors.values.toSet().size)
-    assertEquals(3, observedSecondaryColors.values.toSet().size)
+    assertEquals(4, observedPrimaryColors.values.toSet().size)
+    assertEquals(4, observedSecondaryColors.values.toSet().size)
     assertNotEquals(
       observedAccentColors[CountdownWidgetTheme.EMERALD_GOLD],
       observedAccentColors[CountdownWidgetTheme.WARM_PARCHMENT],
@@ -182,7 +182,7 @@ class BigNextPrayerWidgetThemeTest {
       observedAccentColors[theme] = chronometer.currentTextColor
     }
 
-    assertEquals(3, observedPrimaryColors.values.toSet().size)
+    assertEquals(4, observedPrimaryColors.values.toSet().size)
     assertNotEquals(
       observedAccentColors[CountdownWidgetTheme.MIDNIGHT_SAPPHIRE],
       observedAccentColors[CountdownWidgetTheme.WARM_PARCHMENT],
@@ -247,7 +247,7 @@ class BigNextPrayerWidgetThemeTest {
   @Test
   fun themeStore_autoSelectsFollowSettingsWhenGlobalWidgetColorSaved() {
     assertEquals(
-      CountdownWidgetTheme.EMERALD_GOLD,
+      CountdownWidgetTheme.REDESIGN_NIGHT,
       CountdownWidgetThemeStore.getThemeForWidget(app, 103),
     )
 
@@ -266,7 +266,7 @@ class BigNextPrayerWidgetThemeTest {
     CountdownWidgetThemeStore.clearThemeForWidget(app, 103)
     WidgetStyleHelper.setWidgetColor(app, null)
     assertEquals(
-      CountdownWidgetTheme.EMERALD_GOLD,
+      CountdownWidgetTheme.REDESIGN_NIGHT,
       CountdownWidgetThemeStore.getThemeForWidget(app, 103),
     )
   }
@@ -293,7 +293,7 @@ class BigNextPrayerWidgetThemeTest {
     val inflated4x2Dark = rv4x2Dark.apply(app, FrameLayout(app))
     val container4x2Dark = inflated4x2Dark.findViewById<View>(R.id.widget_container)
     assertRoundedGradientBackground(container4x2Dark, expectedTintArgb = darkColor)
-    assertNotNull(inflated4x2Dark.findViewById<View>(R.id.big4x2_countdown_pill).background)
+    assertNotNull(inflated4x2Dark.findViewById<View>(R.id.big4x2_radio_row).background)
     assertEquals(
       CountdownWidgetTheme.FOLLOW_SETTINGS.primaryTextColor,
       inflated4x2Dark.findViewById<TextView>(R.id.big4x2_next_prayer_name).currentTextColor,
@@ -314,7 +314,7 @@ class BigNextPrayerWidgetThemeTest {
     val inflated4x4Dark = rv4x4Dark.apply(app, FrameLayout(app))
     val container4x4Dark = inflated4x4Dark.findViewById<View>(R.id.widget_container)
     assertRoundedGradientBackground(container4x4Dark, expectedTintArgb = darkColor)
-    assertNotNull(inflated4x4Dark.findViewById<View>(R.id.big4x4_hero_pill).background)
+    assertNotNull(inflated4x4Dark.findViewById<View>(R.id.big4x4_radio_row).background)
     assertEquals(
       CountdownWidgetTheme.FOLLOW_SETTINGS.primaryTextColor,
       inflated4x4Dark.findViewById<TextView>(R.id.big4x4_next_prayer_name).currentTextColor,
@@ -339,7 +339,7 @@ class BigNextPrayerWidgetThemeTest {
     val inflated4x2Light = rv4x2Light.apply(app, FrameLayout(app))
     val container4x2Light = inflated4x2Light.findViewById<View>(R.id.widget_container)
     assertRoundedGradientBackground(container4x2Light, expectedTintArgb = lightColor)
-    assertNotNull(inflated4x2Light.findViewById<View>(R.id.big4x2_countdown_pill).background)
+    assertNotNull(inflated4x2Light.findViewById<View>(R.id.big4x2_radio_row).background)
     assertEquals(
       CountdownWidgetTheme.WARM_PARCHMENT.primaryTextColor,
       inflated4x2Light.findViewById<TextView>(R.id.big4x2_next_prayer_name).currentTextColor,
@@ -364,7 +364,7 @@ class BigNextPrayerWidgetThemeTest {
     val inflated4x4Light = rv4x4Light.apply(app, FrameLayout(app))
     val container4x4Light = inflated4x4Light.findViewById<View>(R.id.widget_container)
     assertRoundedGradientBackground(container4x4Light, expectedTintArgb = lightColor)
-    assertNotNull(inflated4x4Light.findViewById<View>(R.id.big4x4_hero_pill).background)
+    assertNotNull(inflated4x4Light.findViewById<View>(R.id.big4x4_radio_row).background)
     assertEquals(
       CountdownWidgetTheme.WARM_PARCHMENT.primaryTextColor,
       inflated4x4Light.findViewById<TextView>(R.id.big4x4_next_prayer_name).currentTextColor,

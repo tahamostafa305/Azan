@@ -74,11 +74,12 @@ class V400MaterialYouAppAndWidgetTest {
     assertEquals("ألوان النظام (Material You)", CountdownWidgetTheme.MATERIAL_YOU.titleAr)
     assertEquals("Material You (Dynamic)", CountdownWidgetTheme.MATERIAL_YOU.titleEn)
 
+    assertEquals(CountdownWidgetTheme.REDESIGN_NIGHT, CountdownWidgetTheme.fromKey("redesign_night"))
     assertEquals(CountdownWidgetTheme.EMERALD_GOLD, CountdownWidgetTheme.fromKey("emerald_gold"))
     assertEquals(CountdownWidgetTheme.MIDNIGHT_SAPPHIRE, CountdownWidgetTheme.fromKey("midnight_sapphire"))
     assertEquals(CountdownWidgetTheme.WARM_PARCHMENT, CountdownWidgetTheme.fromKey("warm_parchment"))
     assertEquals(CountdownWidgetTheme.FOLLOW_SETTINGS, CountdownWidgetTheme.fromKey("follow_settings"))
-    assertEquals(CountdownWidgetTheme.EMERALD_GOLD, CountdownWidgetTheme.fromKey("unknown"))
+    assertEquals(CountdownWidgetTheme.REDESIGN_NIGHT, CountdownWidgetTheme.fromKey("unknown"))
   }
 
   @Test

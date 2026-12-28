@@ -8,6 +8,9 @@
     <string name="widget_placeholder_next_prayer">الصلاة القادمة • الظهر</string>
     <string name="widget_placeholder_next_time">١٢:١٥ م</string>
     <string name="widget_placeholder_starts_in">متبقي</string>
+    <string name="widget_next_prayer_title">الصلاة القادمة</string>
+    <string name="widget_remaining">باقي</string>
+    <string name="widget_quran_radio_row">إذاعة القرآن الكريم</string>
     <string name="widget_placeholder_fajr">الفجر\n٠٥:١٠</string>
     <string name="widget_placeholder_sunrise">الشروق\n٠٦:٣٥</string>
     <string name="widget_placeholder_dhuhr">الظهر\n١٢:١٥</string>

@@ -83,16 +83,11 @@ object RedesignColors {
 }
 
 object RedesignFonts {
-  val Cairo = FontFamily(
-    Font(R.font.cairo_medium, FontWeight.Medium),
-    Font(R.font.cairo_semibold, FontWeight.SemiBold),
-    Font(R.font.cairo_bold, FontWeight.Bold),
-  )
-
   val Tajawal = FontFamily(
     Font(R.font.tajawal_regular, FontWeight.Normal),
     Font(R.font.tajawal_medium, FontWeight.Medium),
     Font(R.font.tajawal_bold, FontWeight.Bold),
+    Font(R.font.tajawal_extrabold, FontWeight.ExtraBold),
   )
 
   val NotoNaskh = FontFamily(
@@ -118,7 +113,7 @@ object RedesignType {
     color = RedesignColors.textMuted,
   )
   val h1 = TextStyle(
-    fontFamily = RedesignFonts.Cairo,
+    fontFamily = RedesignFonts.Tajawal,
     fontWeight = FontWeight.Bold,
     fontSize = 22.sp,
     color = RedesignColors.textPrimary,
@@ -130,8 +125,8 @@ object RedesignType {
     color = RedesignColors.textMuted2,
   )
   val heroPrayerName = TextStyle(
-    fontFamily = RedesignFonts.Cairo,
-    fontWeight = FontWeight.Bold,
+    fontFamily = RedesignFonts.Tajawal,
+    fontWeight = FontWeight.ExtraBold,
     fontSize = 57.sp,
     lineHeight = (57f * 1.12f).sp,
     color = RedesignColors.textPrimary,
@@ -159,7 +154,7 @@ object RedesignType {
     color = RedesignColors.textMuted,
   )
   val railTime = TextStyle(
-    fontFamily = RedesignFonts.Cairo,
+    fontFamily = RedesignFonts.Tajawal,
     fontWeight = FontWeight.Medium,
     fontSize = 15.sp,
     fontFeatureSettings = LATN_NUM,
@@ -178,8 +173,8 @@ object RedesignType {
     color = RedesignColors.textMuted,
   )
   val rowTitle = TextStyle(
-    fontFamily = RedesignFonts.Cairo,
-    fontWeight = FontWeight.SemiBold,
+    fontFamily = RedesignFonts.Tajawal,
+    fontWeight = FontWeight.Bold,
     fontSize = 13.sp,
     lineHeight = (13f * 1.2f).sp,
     color = RedesignColors.textBody,
@@ -198,8 +193,8 @@ object RedesignType {
     color = RedesignColors.textFaint,
   )
   val tab = TextStyle(
-    fontFamily = RedesignFonts.Cairo,
-    fontWeight = FontWeight.Medium,
+    fontFamily = RedesignFonts.Tajawal,
+    fontWeight = FontWeight.Bold,
     fontSize = 11.sp,
   )
   val settingsGroup = TextStyle(
@@ -210,8 +205,8 @@ object RedesignType {
     color = RedesignColors.goldDim,
   )
   val settingsRowTitle = TextStyle(
-    fontFamily = RedesignFonts.Cairo,
-    fontWeight = FontWeight.Medium,
+    fontFamily = RedesignFonts.Tajawal,
+    fontWeight = FontWeight.Bold,
     fontSize = 12.sp,
     color = RedesignColors.textSecondary,
   )
@@ -223,13 +218,13 @@ object RedesignType {
     color = RedesignColors.textMuted,
   )
   val readerTitle = TextStyle(
-    fontFamily = RedesignFonts.Cairo,
-    fontWeight = FontWeight.SemiBold,
+    fontFamily = RedesignFonts.Tajawal,
+    fontWeight = FontWeight.Bold,
     fontSize = 14.sp,
     color = RedesignColors.textPrimary,
   )
   val readerSurahBanner = TextStyle(
-    fontFamily = RedesignFonts.Cairo,
+    fontFamily = RedesignFonts.Tajawal,
     fontWeight = FontWeight.Bold,
     fontSize = 13.sp,
     color = RedesignColors.goldSoft,
@@ -250,8 +245,8 @@ object RedesignType {
     textAlign = TextAlign.Justify,
   )
   val ayahBadgeNumber = TextStyle(
-    fontFamily = RedesignFonts.Cairo,
-    fontWeight = FontWeight.SemiBold,
+    fontFamily = RedesignFonts.Tajawal,
+    fontWeight = FontWeight.Bold,
     fontSize = 8.sp,
     fontFeatureSettings = LATN_NUM,
     color = RedesignColors.goldSoft,
@@ -264,7 +259,7 @@ object RedesignType {
     color = RedesignColors.textDhikr,
   )
   val dhikrCounter = TextStyle(
-    fontFamily = RedesignFonts.Cairo,
+    fontFamily = RedesignFonts.Tajawal,
     fontWeight = FontWeight.Bold,
     fontSize = 45.sp,
     lineHeight = 1.0.em,
@@ -272,7 +267,7 @@ object RedesignType {
     color = RedesignColors.textPrimary,
   )
   val qiblaDegree = TextStyle(
-    fontFamily = RedesignFonts.Cairo,
+    fontFamily = RedesignFonts.Tajawal,
     fontWeight = FontWeight.Bold,
     fontSize = 35.sp,
     lineHeight = 1.0.em,
@@ -293,8 +288,8 @@ object RedesignType {
     color = RedesignColors.textDock,
   )
   val bottomLocationTitle = TextStyle(
-    fontFamily = RedesignFonts.Cairo,
-    fontWeight = FontWeight.SemiBold,
+    fontFamily = RedesignFonts.Tajawal,
+    fontWeight = FontWeight.Medium,
     fontSize = 11.sp,
     color = RedesignColors.textBody,
   )

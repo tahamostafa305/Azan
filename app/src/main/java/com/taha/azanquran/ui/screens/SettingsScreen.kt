@@ -1826,12 +1826,29 @@ private fun SettingsThemeContainer(
   val baseTypography = MaterialTheme.typography
   val redesignTypography = remember(baseTypography) {
     baseTypography.copy(
-      titleLarge = baseTypography.titleLarge.copy(fontFamily = RedesignFonts.Cairo, color = RedesignColors.textPrimary),
-      titleMedium = baseTypography.titleMedium.copy(fontFamily = RedesignFonts.Cairo, color = RedesignColors.goldSoft),
-      titleSmall = baseTypography.titleSmall.copy(fontFamily = RedesignFonts.Cairo, color = RedesignColors.textSecondary),
-      bodyLarge = baseTypography.bodyLarge.copy(fontFamily = RedesignFonts.Cairo, color = RedesignColors.textPrimary),
+      titleLarge = baseTypography.titleLarge.copy(
+        fontFamily = RedesignFonts.Tajawal,
+        fontWeight = FontWeight.Bold,
+        color = RedesignColors.textPrimary,
+      ),
+      titleMedium = baseTypography.titleMedium.copy(
+        fontFamily = RedesignFonts.Tajawal,
+        fontWeight = FontWeight.Bold,
+        color = RedesignColors.goldSoft,
+      ),
+      titleSmall = baseTypography.titleSmall.copy(
+        fontFamily = RedesignFonts.Tajawal,
+        fontWeight = FontWeight.Medium,
+        color = RedesignColors.textSecondary,
+      ),
+      bodyLarge = baseTypography.bodyLarge.copy(
+        fontFamily = RedesignFonts.Tajawal,
+        fontWeight = FontWeight.Normal,
+        color = RedesignColors.textPrimary,
+      ),
       bodyMedium = baseTypography.bodyMedium.copy(
-        fontFamily = RedesignFonts.Cairo,
+        fontFamily = RedesignFonts.Tajawal,
+        fontWeight = FontWeight.Normal,
         color = RedesignColors.textSecondary,
       ),
       bodySmall = baseTypography.bodySmall.copy(fontFamily = RedesignFonts.Tajawal, color = RedesignColors.textMuted),

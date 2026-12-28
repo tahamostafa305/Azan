@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.5.0] — 2026-12-28
+- **إصلاح خطوط الواجهة الجديدة:** إضافة `tajawal_extrabold.ttf` الرسمي (v1.700، SHA-256 محقق)، حذف ملفات `cairo_medium/semibold/bold.ttf` اللاتينية الخاطئة، وتحويل جميع ستايلات `RedesignTokens.kt` و`SettingsScreen.kt` إلى `RedesignFonts.Tajawal` (صفر مراجع متبقية لـ`RedesignFonts.Cairo` أو `R.font.cairo_`)
+- **إعادة تصميم ودجت الصلاة الكبير (`4×2` و`4×4`):** إضافة ثيم `REDESIGN_NIGHT` كافتراضي أول في `CountdownWidgetTheme` مع خلفيات `widget_bg_redesign_night.xml` (`19dp`) و`widget_bg_redesign_night_4x4.xml` (`22dp`)، قوس التقدّم الذهبي `widget_ring_progress.xml` (`ProgressBar`، `0..1000`)، شيب `widget_chip_bg.xml`، ومؤشر `widget_gold_indicator.xml`
+- إعادة بناء `widget_big_next_prayer_4x2.xml` و`widget_big_next_prayer_4x4.xml` بخطوط Tajawal من XML مباشرةً، الحفاظ على `Chronometer` الحي و`updatePeriodMillis = 1800000`، ترتيب الأوقات RTL (الفجر يمين)، إضافة صف راديو القرآن المربوط بـ`QuranRadioWidgetProvider.togglePlayPendingIntent`، وتعريب اسم المدينة عند اللغة العربية
+- إضافة النصوص المطلوبة (`widget_next_prayer_title`, `widget_remaining`, `widget_quran_radio_row`) في `values` و`values-ar` وتحديث اختبارات الودجت
+
 ## [4.4.0] — 2026-12-27
 - استكمال شاشة «الأدوات» في الواجهة الجديدة (`RedesignToolsCatalog.kt` + `RedesignToolsScreen.kt`): 23 أداة فريدة (عبادة 5، علم 5، خدمات 7، جهاز 6) بدون تكرار القبلة الموجودة في الدوك
 - إضافة شريط البحث الفوري (`redesign_tools_search`)، فلتر الأقسام (`RedesignPillChip` محدد باللون الذهبي)، عدّاد حي في الهيدر (`23 أداة` / `N من 23`)، وشارات ديناميكية (القضاء، عدد المساجد، طريقة الحساب، اللغة، المظهر، `99`، `40`)
