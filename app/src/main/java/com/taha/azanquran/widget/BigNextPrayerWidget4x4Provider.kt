@@ -283,6 +283,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
       if (entity?.ishaDone == true) add(PrayerName.ISHA)
     }
 
+    @Suppress("LongParameterList")
     internal fun buildRemoteViews(
       context: Context,
       settings: UserAppSettings,
