@@ -16,6 +16,7 @@ import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.domain.prayer.OfflineCities
 import com.taha.azanquran.domain.prayer.PrayerTimesCalculator
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -122,10 +123,20 @@ class NoorAzanWidgetProviderTest {
       R.layout.widget_big_next_prayer_4x2,
     )
 
-    NoorAzanWidgetProvider.updateWidgets(app, widgetManager, intArrayOf(widgetId))
+    val settings = com.taha.azanquran.data.local.SettingsRepository(app).settingsFlow.first()
+    val (rv, delay) = NoorAzanWidgetProvider.buildRemoteViews(
+      app,
+      settings,
+      System.currentTimeMillis(),
+      android.os.SystemClock.elapsedRealtime(),
+      minHeightDp = 141,
+    )
+    widgetManager.updateAppWidget(widgetId, rv)
+    NoorAzanWidgetProvider.scheduleNextRefresh(app, delay)
     Shadows.shadowOf(Looper.getMainLooper()).idle()
 
     val widgetView = shadowWidgetManager.getViewFor(widgetId)
+    val expectedStrings = com.taha.azanquran.localization.stringsFor(settings.language)
     val widgetTitle = widgetView.findViewById<TextView>(R.id.big4x2_brand)
     val chronometer = widgetView.findViewById<Chronometer>(R.id.big4x2_countdown)
     val nextLabel = widgetView.findViewById<TextView>(R.id.big4x2_next_prayer_label)
@@ -134,13 +145,13 @@ class NoorAzanWidgetProviderTest {
     val sunriseTime = widgetView.findViewById<TextView>(R.id.big4x2_sunrise_time)
 
     assertNotNull(widgetTitle)
-    assertEquals("Taha Azan", widgetTitle.text.toString())
+    assertEquals(expectedStrings.appName, widgetTitle.text.toString())
     assertNotNull(chronometer)
     assertTrue(chronometer.isCountDown)
     assertTrue(nextLabel.text.toString().isNotBlank())
     assertTrue(nextTime.text.toString().isNotBlank())
     assertNotNull(sunriseName)
-    assertEquals("Sunrise", sunriseName.text.toString())
+    assertEquals(expectedStrings.prayerSunrise, sunriseName.text.toString())
     assertTrue("Expected sunrise time to contain ':' but was '${sunriseTime.text}'", sunriseTime.text.toString().contains(":"))
 
     val radioStripStation = widgetView.findViewById<TextView>(R.id.big4x2_radio_station)
