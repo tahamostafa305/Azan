@@ -60,6 +60,15 @@
             android:text="@string/widget_placeholder_hijri"
             android:textColor="#8B94A6"
             android:textSize="9sp" />
+
+        <ImageView
+            android:id="@+id/big4x2_refresh"
+            android:layout_width="13dp"
+            android:layout_height="13dp"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@string/widget_refresh"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_widget_refresh" />
     </LinearLayout>
 
     <!-- Golden Progress Ring with Centered Next Prayer & Live Chronometer -->

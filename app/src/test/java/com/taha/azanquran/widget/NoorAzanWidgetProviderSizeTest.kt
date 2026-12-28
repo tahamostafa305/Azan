@@ -1,0 +1,63 @@
+package com.taha.azanquran.widget
+
+import android.app.Application
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ProgressBar
+import androidx.test.core.app.ApplicationProvider
+import com.taha.azanquran.R
+import com.taha.azanquran.data.local.UserAppSettings
+import com.taha.azanquran.domain.model.AppLanguage
+import com.taha.azanquran.domain.prayer.OfflineCities
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class NoorAzanWidgetProviderSizeTest {
+
+  private val app: Application
+    get() = ApplicationProvider.getApplicationContext()
+
+  private val settings = UserAppSettings(
+    activeCity = OfflineCities.findById("cairo"),
+    language = AppLanguage.AR,
+  )
+
+  @Test
+  fun buildRemoteViews_at141dp_uses4x2LayoutWithRingAndNoLegacyProgress() {
+    val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(
+      context = app,
+      settings = settings,
+      nowMillis = 1_700_000_000_000L,
+      elapsedRealtimeMillis = 100_000L,
+      minHeightDp = 141,
+    )
+    assertEquals(R.layout.widget_big_next_prayer_4x2, rv.layoutId)
+    val inflated = rv.apply(app, FrameLayout(app))
+    assertNotNull(inflated.findViewById<ProgressBar>(R.id.big4x2_ring_progress))
+    assertNull(inflated.findViewById<View>(R.id.widget_progress_percent))
+    assertNull(inflated.findViewById<View>(R.id.widget_prayer_progress))
+  }
+
+  @Test
+  fun buildRemoteViews_at300dp_uses4x4LayoutWithRingAndNoLegacyProgress() {
+    val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(
+      context = app,
+      settings = settings,
+      nowMillis = 1_700_000_000_000L,
+      elapsedRealtimeMillis = 100_000L,
+      minHeightDp = 300,
+    )
+    assertEquals(R.layout.widget_big_next_prayer_4x4, rv.layoutId)
+    val inflated = rv.apply(app, FrameLayout(app))
+    assertNotNull(inflated.findViewById<ProgressBar>(R.id.big4x4_ring_progress))
+    assertNull(inflated.findViewById<View>(R.id.widget_progress_percent))
+    assertNull(inflated.findViewById<View>(R.id.widget_prayer_progress))
+  }
+}

@@ -26,10 +26,13 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.google.android.gms.tasks.Task
+import com.taha.azanquran.data.local.SettingsRepository
+import com.taha.azanquran.domain.model.AppLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -460,12 +463,10 @@ class LocationService internal constructor(
     withContext(Dispatchers.IO) {
       try {
         if (!Geocoder.isPresent()) return@withContext "Current Location" to ""
-        val localesToTry = buildList {
-          add(Locale.getDefault())
-          if (Locale.getDefault().language != Locale.US.language) {
-            add(Locale.US)
-          }
-        }
+        val appLanguage = runCatching {
+          SettingsRepository(context).settingsFlow.first().language
+        }.getOrDefault(AppLanguage.AR)
+        val localesToTry = geocodeLocales(appLanguage, Locale.getDefault())
         for (locale in localesToTry) {
           val resolved = reverseGeocodeWithLocale(lat, lng, locale)
           if (resolved != null && resolved.first != "Current Location") {
@@ -554,6 +555,18 @@ class LocationService internal constructor(
       GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
     } catch (_: Throwable) {
       false
+    }
+  }
+}
+
+internal fun geocodeLocales(
+  appLanguage: AppLanguage,
+  systemLocale: Locale,
+): List<Locale> = buildList {
+  val seenLanguages = mutableSetOf<String>()
+  listOf(Locale.forLanguageTag(appLanguage.code), systemLocale, Locale.US).forEach { locale ->
+    if (seenLanguages.add(locale.language.lowercase(Locale.ROOT))) {
+      add(locale)
     }
   }
 }

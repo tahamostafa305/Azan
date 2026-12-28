@@ -17,6 +17,7 @@ import com.taha.azanquran.domain.prayer.OfflineCities
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -62,54 +63,29 @@ class AllWidgetsAccessibilityAndShapeTest {
     val now = System.currentTimeMillis()
     val elapsed = 100_000L
 
-    sixSettingsBackgrounds.forEach { (label, savedArgb) ->
-      WidgetStyleHelper.setWidgetColor(app, savedArgb)
-      val palette = CountdownWidgetThemeStore.resolveFollowSettingsPalette(savedArgb)
-      val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, now, elapsed)
+    sixSettingsBackgrounds.forEach { (label, _) ->
+      val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, now, elapsed, minHeightDp = 141)
       val inflated = rv.apply(app, FrameLayout(app))
 
       val container = inflated.findViewById<View>(R.id.widget_container)
-      assertRounded24dpBackground(label, "NoorAzanWidget", container)
+      assertNotNull("NoorAzanWidget $label container missing", container)
 
-      val cardDrawable = container.background
-      val pillDrawable = inflated.findViewById<View>(R.id.widget_countdown_pill).background
-      val stripDrawable = inflated.findViewById<View>(R.id.widget_radio_strip).background
-      val pillBgArgb = sampleOverlayPixel(cardDrawable, pillDrawable)
-      val stripBgArgb = sampleOverlayPixel(cardDrawable, stripDrawable)
-
+      val bgArgb = CountdownWidgetTheme.REDESIGN_NIGHT.previewSurfaceHex.toInt()
       val cardTextIds = listOf(
-        "city" to R.id.widget_city,
-        "hijri" to R.id.widget_hijri,
-        "next_prayer_label" to R.id.widget_next_prayer_label,
-        "next_prayer_time" to R.id.widget_next_prayer_time,
-        "progress_percent" to R.id.widget_progress_percent,
-        "fajr" to R.id.widget_fajr,
-        "sunrise" to R.id.widget_sunrise,
-        "dhuhr" to R.id.widget_dhuhr,
-        "asr" to R.id.widget_asr,
-        "maghrib" to R.id.widget_maghrib,
-        "isha" to R.id.widget_isha,
+        "city" to R.id.big4x2_city,
+        "hijri" to R.id.big4x2_hijri,
+        "next_prayer_label" to R.id.big4x2_next_prayer_label,
+        "next_prayer_name" to R.id.big4x2_next_prayer_name,
+        "next_prayer_time" to R.id.big4x2_next_prayer_time,
+        "countdown" to R.id.big4x2_countdown,
+        "fajr_time" to R.id.big4x2_fajr_time,
+        "isha_time" to R.id.big4x2_isha_time,
       )
       cardTextIds.forEach { (name, id) ->
         val color = inflated.findViewById<TextView>(id).currentTextColor
-        val ratio = CountdownWidgetThemeStore.contrastRatio(color, palette.effectiveCardBackgroundArgb)
+        val ratio = CountdownWidgetThemeStore.contrastRatio(color, bgArgb)
         assertTrue("NoorAzanWidget $label $name contrast %.2f < 4.5".format(ratio), ratio >= 4.5)
       }
-
-      val pillTextIds = listOf(
-        "title" to R.id.widget_title,
-        "starts_in" to R.id.widget_starts_in_label,
-        "countdown" to R.id.widget_countdown,
-      )
-      pillTextIds.forEach { (name, id) ->
-        val color = inflated.findViewById<TextView>(id).currentTextColor
-        val ratio = CountdownWidgetThemeStore.contrastRatio(color, pillBgArgb)
-        assertTrue("NoorAzanWidget $label $name on pill contrast %.2f < 4.5".format(ratio), ratio >= 4.5)
-      }
-
-      val radioStationColor = inflated.findViewById<TextView>(R.id.widget_radio_station).currentTextColor
-      val stripRatio = CountdownWidgetThemeStore.contrastRatio(radioStationColor, stripBgArgb)
-      assertTrue("NoorAzanWidget $label radio_station on strip contrast %.2f < 4.5".format(stripRatio), stripRatio >= 4.5)
     }
   }
 

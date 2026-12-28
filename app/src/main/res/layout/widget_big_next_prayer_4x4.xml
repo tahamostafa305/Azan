@@ -60,6 +60,15 @@
             android:text="@string/widget_placeholder_hijri"
             android:textColor="#8B94A6"
             android:textSize="10.5sp" />
+
+        <ImageView
+            android:id="@+id/big4x4_refresh"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginStart="6dp"
+            android:contentDescription="@string/widget_refresh"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_widget_refresh" />
     </LinearLayout>
 
     <!-- Large Golden Progress Ring -->

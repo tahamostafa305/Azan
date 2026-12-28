@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.5.1] — 2026-12-28
+- **الودجت الرئيسي متكيّف بالتصميم الجديد (`NoorAzanWidgetProvider`):** بناء `RemoteViews` لكل `widgetId` حسب `OPTION_APPWIDGET_MIN_HEIGHT` (أقل من `300dp` → ليوت `4×2`، ومن `300dp` فأكثر → ليوت `4×4`) وإزالة مسار `widget_noor_azan` القديم من الكود مع الإبقاء على ملف XML مؤقتاً لتسهيل الرجوع
+- **زرار التحديث في هيدر التصميمين:** إضافة `big4x2_refresh` (`13dp`) و`big4x4_refresh` (`18dp`) في `widget_big_next_prayer_4x2.xml` و`widget_big_next_prayer_4x4.xml` وربطهما بـ`ACTION_MANUAL_REFRESH` وتحديث كل الودجتات في `WidgetActionReceiver` عبر `NoorAzanWidgetProvider.requestUpdate(appContext)`
+- **ألوان حلقة التقدّم من الـ palette:** تلوين `big4x2_ring_progress` و`big4x4_ring_progress` في API 31+ باستخدام `setColorStateList` (`setProgressTintList` / `setProgressBackgroundTintList`) وتعديل لون المسار الافتراضي في `widget_ring_progress.xml` إلى `#338B94A6` لوضوحه على الثيمات الفاتحة والداكنة
+- **ترتيب لغات الـ Geocoder حسب لغة التطبيق:** إضافة الدالة النقية `geocodeLocales(appLanguage, systemLocale)` في `LocationService.kt` واستخدامها في `reverseGeocode` لإظهار اسم المدينة بالعربية عند لغة التطبيق العربية
+- **نصوص الودجت من `strings.xml`:** إزالة النصوص الثابتة (`الصلاة القادمة` / `باقي` / `إذاعة القرآن الكريم`) من الـ providers والاعتماد على `@string/widget_next_prayer_title` و`@string/widget_remaining` و`@string/widget_quran_radio_row`
+- **حدود المقاسات:** ضبط `minHeight` / `minResizeHeight` إلى `141dp` في ودجت `4×2` والودجت الرئيسي وإلى `300dp` في ودجت `4×4` لمنع قص الحلقة مع الحفاظ على `updatePeriodMillis="1800000"`
+- **اختبارات جديدة:** `NoorAzanWidgetProviderSizeTest` و`WidgetRefreshButtonTest` و`GeocodeLocaleOrderTest` و`WidgetStringsResourceTest`
+
 ## [4.5.0] — 2026-12-28
 - **إصلاح خطوط الواجهة الجديدة:** إضافة `tajawal_extrabold.ttf` الرسمي (v1.700، SHA-256 محقق)، حذف ملفات `cairo_medium/semibold/bold.ttf` اللاتينية الخاطئة، وتحويل جميع ستايلات `RedesignTokens.kt` و`SettingsScreen.kt` إلى `RedesignFonts.Tajawal` (صفر مراجع متبقية لـ`RedesignFonts.Cairo` أو `R.font.cairo_`)
 - **إعادة تصميم ودجت الصلاة الكبير (`4×2` و`4×4`):** إضافة ثيم `REDESIGN_NIGHT` كافتراضي أول في `CountdownWidgetTheme` مع خلفيات `widget_bg_redesign_night.xml` (`19dp`) و`widget_bg_redesign_night_4x4.xml` (`22dp`)، قوس التقدّم الذهبي `widget_ring_progress.xml` (`ProgressBar`، `0..1000`)، شيب `widget_chip_bg.xml`، ومؤشر `widget_gold_indicator.xml`

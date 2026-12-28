@@ -117,16 +117,21 @@ class NoorAzanWidgetProviderTest {
   fun updateWidgets_bindsChronometerCountdown_andSchedulesPeriodicAlarm() = runBlocking {
     val widgetManager = AppWidgetManager.getInstance(app)
     val shadowWidgetManager = Shadows.shadowOf(widgetManager)
-    val widgetId = shadowWidgetManager.createWidget(NoorAzanWidgetProvider::class.java, R.layout.widget_noor_azan)
+    val widgetId = shadowWidgetManager.createWidget(
+      NoorAzanWidgetProvider::class.java,
+      R.layout.widget_big_next_prayer_4x2,
+    )
 
     NoorAzanWidgetProvider.updateWidgets(app, widgetManager, intArrayOf(widgetId))
+    Shadows.shadowOf(Looper.getMainLooper()).idle()
 
     val widgetView = shadowWidgetManager.getViewFor(widgetId)
-    val widgetTitle = widgetView.findViewById<TextView>(R.id.widget_title)
-    val chronometer = widgetView.findViewById<Chronometer>(R.id.widget_countdown)
-    val nextLabel = widgetView.findViewById<TextView>(R.id.widget_next_prayer_label)
-    val nextTime = widgetView.findViewById<TextView>(R.id.widget_next_prayer_time)
-    val sunriseView = widgetView.findViewById<TextView>(R.id.widget_sunrise)
+    val widgetTitle = widgetView.findViewById<TextView>(R.id.big4x2_brand)
+    val chronometer = widgetView.findViewById<Chronometer>(R.id.big4x2_countdown)
+    val nextLabel = widgetView.findViewById<TextView>(R.id.big4x2_next_prayer_label)
+    val nextTime = widgetView.findViewById<TextView>(R.id.big4x2_next_prayer_time)
+    val sunriseName = widgetView.findViewById<TextView>(R.id.big4x2_sunrise_name)
+    val sunriseTime = widgetView.findViewById<TextView>(R.id.big4x2_sunrise_time)
 
     assertNotNull(widgetTitle)
     assertEquals("Taha Azan", widgetTitle.text.toString())
@@ -134,19 +139,16 @@ class NoorAzanWidgetProviderTest {
     assertTrue(chronometer.isCountDown)
     assertTrue(nextLabel.text.toString().isNotBlank())
     assertTrue(nextTime.text.toString().isNotBlank())
-    assertNotNull(sunriseView)
-    assertTrue(sunriseView.text.toString().contains("Sunrise"))
-    assertTrue(sunriseView.text.toString().contains(":"))
+    assertNotNull(sunriseName)
+    assertEquals("Sunrise", sunriseName.text.toString())
+    assertTrue("Expected sunrise time to contain ':' but was '${sunriseTime.text}'", sunriseTime.text.toString().contains(":"))
 
-    val radioStripStation = widgetView.findViewById<TextView>(R.id.widget_radio_station)
+    val radioStripStation = widgetView.findViewById<TextView>(R.id.big4x2_radio_title)
     assertNotNull(radioStripStation)
     assertTrue(radioStripStation.text.toString().isNotBlank())
 
-    val progressBar = widgetView.findViewById<ProgressBar>(R.id.widget_prayer_progress)
-    val progressPercent = widgetView.findViewById<TextView>(R.id.widget_progress_percent)
+    val progressBar = widgetView.findViewById<ProgressBar>(R.id.big4x2_ring_progress)
     assertNotNull(progressBar)
-    assertNotNull(progressPercent)
-    assertTrue(progressPercent.text.toString().endsWith("%"))
 
     val alarmManager = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     val shadowAlarm = Shadows.shadowOf(alarmManager)

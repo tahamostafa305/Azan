@@ -64,16 +64,11 @@ class WidgetActionReceiver : BroadcastReceiver() {
 
       NoorAzanWidgetProvider.ACTION_PERIODIC_REFRESH,
       NoorAzanWidgetProvider.ACTION_MANUAL_REFRESH -> {
-        val manager = AppWidgetManager.getInstance(appContext)
-        val ids = manager.getAppWidgetIds(
-          ComponentName(appContext, NoorAzanWidgetProvider::class.java)
-        )
-        if (ids.isEmpty()) return
         val pendingResult = goAsync()
         receiverScope.launch {
           try {
             withTimeoutOrNull(8_000L) {
-              NoorAzanWidgetProvider.updateWidgets(appContext, manager, ids)
+              NoorAzanWidgetProvider.requestUpdate(appContext)
             }
           } finally {
             pendingResult?.finish()

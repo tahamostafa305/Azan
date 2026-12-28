@@ -8,6 +8,8 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
@@ -187,11 +189,24 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
       )
 
+      val refreshIntent = PendingIntent.getBroadcast(
+        context,
+        REFRESH_REQUEST_CODE,
+        Intent(context, WidgetActionReceiver::class.java).apply {
+          action = NoorAzanWidgetProvider.ACTION_MANUAL_REFRESH
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+
       val resolvedDynamic = CountdownWidgetThemeStore.resolveDynamicPaletteOrNull(context, theme)
       val primaryTextColor = resolvedDynamic?.primaryTextColor ?: theme.primaryTextColor
       val accentTextColor = resolvedDynamic?.accentTextColor ?: theme.accentTextColor
       val secondaryTextColor = resolvedDynamic?.secondaryTextColor ?: theme.secondaryTextColor
       val pillBackgroundResId = resolvedDynamic?.pillBackgroundResId ?: theme.pillBackgroundResId
+      val isLightBg = CountdownWidgetThemeStore.isLightColor(
+        resolvedDynamic?.effectiveCardBackgroundArgb ?: theme.previewSurfaceHex.toInt(),
+      )
+      val trackColor = resolvedDynamic?.trackColor ?: if (isLightBg) 0x29162B24 else 0x338B94A6
 
       val displayCity = if (isAr) localizeCityNameArabic(schedule.cityName) else schedule.cityName
       val cityWithBearing = "${displayCity} • ${schedule.qiblaBearingDegrees.toInt()}°"
@@ -212,20 +227,19 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
         setInt(R.id.big4x2_brand, "setBackgroundResource", pillBackgroundResId)
         setInt(R.id.big4x2_radio_row, "setBackgroundResource", pillBackgroundResId)
         setOnClickPendingIntent(R.id.widget_container, launchPending)
+        setOnClickPendingIntent(R.id.big4x2_refresh, refreshIntent)
         setOnClickPendingIntent(R.id.big4x2_radio_row, QuranRadioWidgetProvider.togglePlayPendingIntent(context))
 
         setTextViewText(R.id.big4x2_brand, strings.appName)
         setTextViewText(R.id.big4x2_city, cityWithBearing)
         setTextViewText(R.id.big4x2_hijri, schedule.hijriDate)
-        setTextViewText(R.id.big4x2_next_prayer_label, if (isAr) "الصلاة القادمة" else "Next prayer")
         setTextViewText(R.id.big4x2_next_prayer_name, strings.prayerLabel(nextEntry.prayer))
         setTextViewText(
           R.id.big4x2_next_prayer_time,
           PrayerTimeDisplayFormatter.format(nextEntry.formattedTime, settings.language),
         )
-        setTextViewText(R.id.big4x2_starts_in, strings.startsIn)
-        setTextViewText(R.id.big4x2_radio_title, if (isAr) "إذاعة القرآن الكريم" else "Quran Radio")
         setInt(R.id.big4x2_radio_play, "setColorFilter", accentTextColor)
+        setInt(R.id.big4x2_refresh, "setColorFilter", secondaryTextColor)
 
         setTextColor(R.id.big4x2_brand, accentTextColor)
         setTextColor(R.id.big4x2_city, primaryTextColor)
@@ -238,6 +252,18 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
         setTextColor(R.id.big4x2_radio_title, primaryTextColor)
 
         setProgressBar(R.id.big4x2_ring_progress, 1000, progressValue, false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+          setColorStateList(
+            R.id.big4x2_ring_progress,
+            "setProgressTintList",
+            ColorStateList.valueOf(accentTextColor),
+          )
+          setColorStateList(
+            R.id.big4x2_ring_progress,
+            "setProgressBackgroundTintList",
+            ColorStateList.valueOf(trackColor),
+          )
+        }
 
         setChronometer(R.id.big4x2_countdown, snapshot.chronometerBaseElapsedRealtime, null, true)
         setChronometerCountDown(R.id.big4x2_countdown, true)
