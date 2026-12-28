@@ -47,7 +47,6 @@
             android:maxLines="1"
             android:text="@string/widget_placeholder_city"
             android:textColor="#FCF7ED"
-            android:textDirection="ltr"
             android:textSize="9.5sp" />
 
         <TextView
@@ -60,7 +59,6 @@
             android:maxLines="1"
             android:text="@string/widget_placeholder_hijri"
             android:textColor="#8B94A6"
-            android:textDirection="rtl"
             android:textSize="9sp" />
 
         <ImageView
@@ -81,8 +79,8 @@
         android:layout_weight="1">
 
         <FrameLayout
-            android:layout_width="76dp"
-            android:layout_height="76dp"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
             android:layout_gravity="center">
 
             <ProgressBar
@@ -162,7 +160,7 @@
     <!-- 6-Slot RTL Prayer Rail (Fajr on right -> Isha on left) -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="24dp"
+        android:layout_height="22dp"
         android:layout_marginTop="1dp"
         android:baselineAligned="false"
         android:gravity="center_vertical"
@@ -413,7 +411,7 @@
     <LinearLayout
         android:id="@+id/big4x2_radio_row"
         android:layout_width="match_parent"
-        android:layout_height="16dp"
+        android:layout_height="20dp"
         android:layout_marginTop="1dp"
         android:background="@drawable/widget_chip_bg"
         android:gravity="center_vertical"
@@ -423,8 +421,8 @@
 
         <ImageView
             android:id="@+id/big4x2_radio_icon"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
             android:layout_marginEnd="3dp"
             android:contentDescription="@string/widget_quran_radio_row"
             android:importantForAccessibility="no"
@@ -441,20 +439,20 @@
             android:maxLines="1"
             android:text="@string/widget_quran_radio_row"
             android:textColor="#FCF7ED"
-            android:textSize="8sp" />
+            android:textSize="8.5sp" />
 
         <ImageView
             android:id="@+id/big4x2_radio_play"
-            android:layout_width="13dp"
-            android:layout_height="13dp"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
             android:layout_marginStart="3dp"
             android:contentDescription="@string/widget_radio_play_pause"
             android:src="@drawable/ic_widget_play" />
 
         <ImageView
             android:id="@+id/big4x2_radio_next"
-            android:layout_width="11dp"
-            android:layout_height="11dp"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
             android:layout_marginStart="3dp"
             android:contentDescription="@string/widget_radio_next"
             android:src="@drawable/ic_widget_next" />

@@ -500,6 +500,11 @@ test("Group Khatmah rooms: block non-owner member eviction, Juz stealing, tamper
     })
   );
 
+  // Attack 5b: Non-owner Bob attempts to inflate completedCount without touching any Juz
+  await assertFails(
+    bobRoomRef.update({ completedCount: 30, updatedAt: pastTimestamp() })
+  );
+
   // Attack 6: Non-owner Bob attempts to delete/release Alice's Juz 1
   await assertFails(
     bobRoomRef.update({

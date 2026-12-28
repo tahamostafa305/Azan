@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.5.3] — 2026-12-28
+- **إصلاح ترتيب اسم المدينة والدرجة في هيدر الودجتين:** إزالة `android:textDirection="ltr"` من `big4x2_city` / `big4x4_city_hijri` و`android:textDirection="rtl"` من `big4x2_hijri` / `big4x4_hijri` ليعمل الاتجاه التلقائي (`TEXT_DIRECTION_FIRST_STRONG`) مع الحفاظ على `layout_marginEnd` و`setGravity`
+- **تحديث الودجت فوراً بعد تعريب المدينة:** استدعاء `NoorAzanWidgetProvider.requestUpdate(appCtx)` مباشرة بعد نجاح `selectCity` في `MainActivity.kt`
+- **تكبير زرارين الراديو في ودجت `4×2`:** تكبير صف الراديو إلى `20dp` والأيقونة إلى `12dp` والنص إلى `8.5sp` وزري `play` و`next` إلى `16dp` مع تعديل صف الأوقات إلى `22dp` وحاوية الحلقة إلى `72dp` للحفاظ على توازن ارتفاع `141dp`
+- **تحصين قواعد Firestore (`completedCount`):** إضافة `completedJuzCount(m)` وربط `data.completedCount == completedJuzCount(data.juzStatuses)` داخل `isValidKhatmahRoom` مع اختبار سلبي جديد (`Attack 5b`) في `firestore.test.js`
+
 ## [4.5.2] — 2026-12-28
 - **نصوص الودجت بلغة التطبيق (`widgetString`):** إضافة الهيلبر المشترك `widgetString(context, resId, language)` في `WidgetRadioRowBinder.kt` وتطبيقه على `big4x2_next_prayer_label` و`big4x4_next_prayer_label` و`big4x4_starts_in` وبريفكسات الراديو (`widget_radio_live_prefix`, `widget_radio_connecting_prefix`) حتى لا تعتمد على لغة النظام في اللانشر
 - **إصلاح هيدر الودجتين (`4×2` و`4×4`):** إضافة `layout_marginEnd` (`8dp` / `10dp`) وتحديد `textDirection` (`ltr` للمدينة، `rtl` للهجري) مع استدعاء `setGravity` الصريح حسب لغة التطبيق لمنع التصاق التاريخ الهجري باسم المدينة

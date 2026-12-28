@@ -351,6 +351,7 @@ class MainActivity : ComponentActivity() {
                 ),
                 fromGps = settings.useGpsLocation,
               )
+              com.taha.azanquran.widget.NoorAzanWidgetProvider.requestUpdate(appCtx)
             }
           }
         }

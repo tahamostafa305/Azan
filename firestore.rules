@@ -291,6 +291,39 @@ service cloud.firestore {
               newMembers.toSet().size() == oldMembers.toSet().size() - 1);
     }
 
+    function completedJuzCount(m) {
+      return (('1' in m && m['1'].status == 'COMPLETED') ? 1 : 0)
+           + (('2' in m && m['2'].status == 'COMPLETED') ? 1 : 0)
+           + (('3' in m && m['3'].status == 'COMPLETED') ? 1 : 0)
+           + (('4' in m && m['4'].status == 'COMPLETED') ? 1 : 0)
+           + (('5' in m && m['5'].status == 'COMPLETED') ? 1 : 0)
+           + (('6' in m && m['6'].status == 'COMPLETED') ? 1 : 0)
+           + (('7' in m && m['7'].status == 'COMPLETED') ? 1 : 0)
+           + (('8' in m && m['8'].status == 'COMPLETED') ? 1 : 0)
+           + (('9' in m && m['9'].status == 'COMPLETED') ? 1 : 0)
+           + (('10' in m && m['10'].status == 'COMPLETED') ? 1 : 0)
+           + (('11' in m && m['11'].status == 'COMPLETED') ? 1 : 0)
+           + (('12' in m && m['12'].status == 'COMPLETED') ? 1 : 0)
+           + (('13' in m && m['13'].status == 'COMPLETED') ? 1 : 0)
+           + (('14' in m && m['14'].status == 'COMPLETED') ? 1 : 0)
+           + (('15' in m && m['15'].status == 'COMPLETED') ? 1 : 0)
+           + (('16' in m && m['16'].status == 'COMPLETED') ? 1 : 0)
+           + (('17' in m && m['17'].status == 'COMPLETED') ? 1 : 0)
+           + (('18' in m && m['18'].status == 'COMPLETED') ? 1 : 0)
+           + (('19' in m && m['19'].status == 'COMPLETED') ? 1 : 0)
+           + (('20' in m && m['20'].status == 'COMPLETED') ? 1 : 0)
+           + (('21' in m && m['21'].status == 'COMPLETED') ? 1 : 0)
+           + (('22' in m && m['22'].status == 'COMPLETED') ? 1 : 0)
+           + (('23' in m && m['23'].status == 'COMPLETED') ? 1 : 0)
+           + (('24' in m && m['24'].status == 'COMPLETED') ? 1 : 0)
+           + (('25' in m && m['25'].status == 'COMPLETED') ? 1 : 0)
+           + (('26' in m && m['26'].status == 'COMPLETED') ? 1 : 0)
+           + (('27' in m && m['27'].status == 'COMPLETED') ? 1 : 0)
+           + (('28' in m && m['28'].status == 'COMPLETED') ? 1 : 0)
+           + (('29' in m && m['29'].status == 'COMPLETED') ? 1 : 0)
+           + (('30' in m && m['30'].status == 'COMPLETED') ? 1 : 0);
+    }
+
     function isValidKhatmahRoom(data, roomCode) {
       return data.roomCode is string && data.roomCode == roomCode && isValidRoomCode(roomCode) &&
              data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
@@ -304,6 +337,7 @@ service cloud.firestore {
              data.juzStatuses is map && data.juzStatuses.size() <= 30 &&
              isValidJuzKeySet(data.juzStatuses) &&
              data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 30 &&
+             data.completedCount == completedJuzCount(data.juzStatuses) &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
     }

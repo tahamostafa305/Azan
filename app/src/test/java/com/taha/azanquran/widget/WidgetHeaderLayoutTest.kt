@@ -1,6 +1,7 @@
 package com.taha.azanquran.widget
 
 import android.app.Application
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.RemoteViews
@@ -9,6 +10,7 @@ import com.taha.azanquran.R
 import com.taha.azanquran.data.local.UserAppSettings
 import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.prayer.OfflineCities
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,8 +54,12 @@ class WidgetHeaderLayoutTest {
       app, settings, 1_700_000_000_000L, 100_000L,
     )
     val inflated = rv.apply(app, FrameLayout(app))
-    val lp = inflated.findViewById<android.view.View>(R.id.big4x2_city).layoutParams as ViewGroup.MarginLayoutParams
+    val cityView = inflated.findViewById<View>(R.id.big4x2_city)
+    val hijriView = inflated.findViewById<View>(R.id.big4x2_hijri)
+    val lp = cityView.layoutParams as ViewGroup.MarginLayoutParams
     assertTrue("Expected positive marginEnd on big4x2_city", lp.marginEnd > 0)
+    assertEquals(View.TEXT_DIRECTION_FIRST_STRONG, cityView.textDirection)
+    assertEquals(View.TEXT_DIRECTION_FIRST_STRONG, hijriView.textDirection)
     assertTrue("Expected setGravity action on big4x2_city", hasSetGravityAction(rv, R.id.big4x2_city))
   }
 
@@ -63,8 +69,12 @@ class WidgetHeaderLayoutTest {
       app, settings, 1_700_000_000_000L, 100_000L,
     )
     val inflated = rv.apply(app, FrameLayout(app))
-    val lp = inflated.findViewById<android.view.View>(R.id.big4x4_city_hijri).layoutParams as ViewGroup.MarginLayoutParams
+    val cityView = inflated.findViewById<View>(R.id.big4x4_city_hijri)
+    val hijriView = inflated.findViewById<View>(R.id.big4x4_hijri)
+    val lp = cityView.layoutParams as ViewGroup.MarginLayoutParams
     assertTrue("Expected positive marginEnd on big4x4_city_hijri", lp.marginEnd > 0)
+    assertEquals(View.TEXT_DIRECTION_FIRST_STRONG, cityView.textDirection)
+    assertEquals(View.TEXT_DIRECTION_FIRST_STRONG, hijriView.textDirection)
     assertTrue("Expected setGravity action on big4x4_city_hijri", hasSetGravityAction(rv, R.id.big4x4_city_hijri))
   }
 }
