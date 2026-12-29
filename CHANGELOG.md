@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.6.0] — 2026-12-29
+- **٩ أصوات أذان جديدة (`AdhanSound`):** عبدالله الذهبي، أبو العينين شعيشع، عادل مالك، أحمد علي، أحمد نعينع، محمود حجازي، محمود الطواخ، عمران منصور، نصر الدين طوبار — إضافة `app/src/main/res/raw/azan_*.mp3` وتسجيلها في `PrayerModels.kt` و`AzanNotificationHelper.rawResIdFor` و`AppStrings.soundLabel` و`soundMetaLabel` (عربي/أردو/إنجليزي) مع حقول `sound*` جديدة بقيمة افتراضية إنجليزية وتعريب في نسخة اللغة العربية
+- **تسمية صوت القاهرة باسم صاحبه:** تحديث تسميات حزمة `cairo` في `sounds/manifest.json` إلى «أذان القاهرة التراثي — الشيخ محمد رفعت» / `Cairo Heritage Azan - Sheikh Muhammad Rifaat` بدون أي تغيير في الملف أو الحجم أو الـsha256
+- **`sounds/manifest.json`:** إضافة الحزم التسع بـ`sizeBytes` و`sha256` الحقيقية (٢٤ حزمة إجمالاً) وإضافة الملفات التسعة إلى قائمة `files` في `.github/workflows/publish-sounds.yml` حتى يمر فحص CI
+- **الإصدار:** `versionCode 48` / `versionName 4.6.0` (wear: `100048` / `4.6.0-wear`)
+
 ## [4.5.3] — 2026-12-28
 - **إصلاح ترتيب اسم المدينة والدرجة في هيدر الودجتين:** إزالة `android:textDirection="ltr"` من `big4x2_city` / `big4x4_city_hijri` و`android:textDirection="rtl"` من `big4x2_hijri` / `big4x4_hijri` ليعمل الاتجاه التلقائي (`TEXT_DIRECTION_FIRST_STRONG`) مع الحفاظ على `layout_marginEnd` و`setGravity`
 - **تحديث الودجت فوراً بعد تعريب المدينة:** استدعاء `NoorAzanWidgetProvider.requestUpdate(appCtx)` مباشرة بعد نجاح `selectCity` في `MainActivity.kt`
