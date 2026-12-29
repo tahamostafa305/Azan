@@ -468,6 +468,15 @@ object AzanNotificationHelper {
     AdhanSound.MAHMUD_BANNA -> R.raw.azan_mahmud_banna
     AdhanSound.NAQSHABANDI -> R.raw.azan_naqshabandi
     AdhanSound.CAIRO -> R.raw.azan_cairo
+    AdhanSound.ABDULLAH_DHAHABI -> R.raw.azan_abdullah_dhahabi
+    AdhanSound.ABU_AINAIN_SHUAISHA -> R.raw.azan_abu_ainain_shuaisha
+    AdhanSound.ADEL_MALEK -> R.raw.azan_adel_malek
+    AdhanSound.AHMAD_ALI -> R.raw.azan_ahmad_ali
+    AdhanSound.AHMED_NAINAA -> R.raw.azan_ahmed_nainaa
+    AdhanSound.MAHMOUD_HIJAZI -> R.raw.azan_mahmoud_hijazi
+    AdhanSound.MAHMOUD_TAWWAKH -> R.raw.azan_mahmoud_tawwakh
+    AdhanSound.OMRAN_MANSOUR -> R.raw.azan_omran_mansour
+    AdhanSound.TUBAR -> R.raw.azan_tubar
     AdhanSound.FAJR_SPECIAL -> R.raw.azan_fajr
     AdhanSound.SOFT_TAKBIR -> R.raw.soft_takbir
     AdhanSound.TWO_TAKBEERS -> R.raw.azan_two_takbeers

@@ -55,6 +55,15 @@ data class AppStrings(
   val soundMahmudBanna: String,
   val soundNaqshabandi: String,
   val soundCairo: String,
+  val soundAbdullahDhahabi: String = "Sheikh Abdullah Al-Dhahabi (Egypt)",
+  val soundAbuAinainShuaisha: String = "Sheikh Abu Al-Aynayn Shaisha (Egypt)",
+  val soundAdelMalek: String = "Sheikh Adel Malek (Egypt)",
+  val soundAhmadAli: String = "Sheikh Ahmad Ali (Egypt)",
+  val soundAhmedNainaa: String = "Sheikh Ahmed Nainaa (Egypt)",
+  val soundMahmoudHijazi: String = "Sheikh Mahmoud Hijazi (Egypt)",
+  val soundMahmoudTawwakh: String = "Sheikh Mahmoud Al-Tawwakh (Egypt)",
+  val soundOmranMansour: String = "Sheikh Omran Mansour (Egypt)",
+  val soundTubar: String = "Sheikh Nasr Al-Din Tubar (Egypt)",
   val soundFajrSpecial: String,
   val soundSoftTakbir: String,
   val soundTwoTakbeers: String = "Two Takbeers Only",
@@ -215,6 +224,15 @@ data class AppStrings(
     AdhanSound.MAHMUD_BANNA -> soundMahmudBanna
     AdhanSound.NAQSHABANDI -> soundNaqshabandi
     AdhanSound.CAIRO -> soundCairo
+    AdhanSound.ABDULLAH_DHAHABI -> soundAbdullahDhahabi
+    AdhanSound.ABU_AINAIN_SHUAISHA -> soundAbuAinainShuaisha
+    AdhanSound.ADEL_MALEK -> soundAdelMalek
+    AdhanSound.AHMAD_ALI -> soundAhmadAli
+    AdhanSound.AHMED_NAINAA -> soundAhmedNainaa
+    AdhanSound.MAHMOUD_HIJAZI -> soundMahmoudHijazi
+    AdhanSound.MAHMOUD_TAWWAKH -> soundMahmoudTawwakh
+    AdhanSound.OMRAN_MANSOUR -> soundOmranMansour
+    AdhanSound.TUBAR -> soundTubar
     AdhanSound.FAJR_SPECIAL -> soundFajrSpecial
     AdhanSound.SOFT_TAKBIR -> soundSoftTakbir
     AdhanSound.TWO_TAKBEERS -> soundTwoTakbeers
@@ -238,6 +256,15 @@ data class AppStrings(
         AdhanSound.MAHMUD_BANNA -> "مصر • مقام الرست"
         AdhanSound.NAQSHABANDI -> "مصر • أذان الفجر الكلاسيكي"
         AdhanSound.CAIRO -> "مصر • مقام الصبا الأصيل"
+        AdhanSound.ABDULLAH_DHAHABI -> "مصر • أذان كلاسيكي"
+        AdhanSound.ABU_AINAIN_SHUAISHA -> "مصر • أذان كلاسيكي"
+        AdhanSound.ADEL_MALEK -> "مصر • أذان كلاسيكي"
+        AdhanSound.AHMAD_ALI -> "مصر • أذان كلاسيكي"
+        AdhanSound.AHMED_NAINAA -> "مصر • أذان كلاسيكي"
+        AdhanSound.MAHMOUD_HIJAZI -> "مصر • أذان كلاسيكي"
+        AdhanSound.MAHMOUD_TAWWAKH -> "مصر • أذان كلاسيكي"
+        AdhanSound.OMRAN_MANSOUR -> "مصر • أذان كلاسيكي"
+        AdhanSound.TUBAR -> "مصر • أذان كلاسيكي"
         AdhanSound.FAJR_SPECIAL -> "الحرم المكي • أذان الفجر"
         AdhanSound.SOFT_TAKBIR -> "تنبيه لطيف • تكبير هادئ"
         AdhanSound.TWO_TAKBEERS -> "الشيخ ناصر القطامي • الله أكبر، الله أكبر"
@@ -256,6 +283,15 @@ data class AppStrings(
         AdhanSound.MAHMUD_BANNA -> "مصر • مقام رست"
         AdhanSound.NAQSHABANDI -> "مصر • فجر کلاسک"
         AdhanSound.CAIRO -> "قاہرہ • مقام صبا"
+        AdhanSound.ABDULLAH_DHAHABI -> "مصر • کلاسیکی اذان"
+        AdhanSound.ABU_AINAIN_SHUAISHA -> "مصر • کلاسیکی اذان"
+        AdhanSound.ADEL_MALEK -> "مصر • کلاسیکی اذان"
+        AdhanSound.AHMAD_ALI -> "مصر • کلاسیکی اذان"
+        AdhanSound.AHMED_NAINAA -> "مصر • کلاسیکی اذان"
+        AdhanSound.MAHMOUD_HIJAZI -> "مصر • کلاسیکی اذان"
+        AdhanSound.MAHMOUD_TAWWAKH -> "مصر • کلاسیکی اذان"
+        AdhanSound.OMRAN_MANSOUR -> "مصر • کلاسیکی اذان"
+        AdhanSound.TUBAR -> "مصر • کلاسیکی اذان"
         AdhanSound.FAJR_SPECIAL -> "حرم مکی • اذان فجر"
         AdhanSound.SOFT_TAKBIR -> "ہلکی تکبیر"
         AdhanSound.TWO_TAKBEERS -> "شیخ ناصر القطامی • اللہ اکبر، اللہ اکبر"
@@ -274,6 +310,15 @@ data class AppStrings(
         AdhanSound.MAHMUD_BANNA -> "Egypt • Maqam Rast"
         AdhanSound.NAQSHABANDI -> "Egypt • Classic Fajr Call"
         AdhanSound.CAIRO -> "Cairo • Classic Maqam Saba"
+        AdhanSound.ABDULLAH_DHAHABI -> "Egypt • Classic Adhan"
+        AdhanSound.ABU_AINAIN_SHUAISHA -> "Egypt • Classic Adhan"
+        AdhanSound.ADEL_MALEK -> "Egypt • Classic Adhan"
+        AdhanSound.AHMAD_ALI -> "Egypt • Classic Adhan"
+        AdhanSound.AHMED_NAINAA -> "Egypt • Classic Adhan"
+        AdhanSound.MAHMOUD_HIJAZI -> "Egypt • Classic Adhan"
+        AdhanSound.MAHMOUD_TAWWAKH -> "Egypt • Classic Adhan"
+        AdhanSound.OMRAN_MANSOUR -> "Egypt • Classic Adhan"
+        AdhanSound.TUBAR -> "Egypt • Classic Adhan"
         AdhanSound.FAJR_SPECIAL -> "Masjid al-Haram • Fajr Adhan"
         AdhanSound.SOFT_TAKBIR -> "Gentle Takbir Chime"
         AdhanSound.TWO_TAKBEERS -> "Sheikh Nasser Al-Qatami • Two Takbeers Only"
@@ -504,6 +549,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundMahmudBanna = "Sheikh Mahmoud Ali Al-Banna",
     soundNaqshabandi = "Sheikh Sayyid Al-Naqshabandi",
     soundCairo = "Sheikh Muhammad Rifaat (Cairo)",
+    soundTubar = "Sheikh Nasr al-Din Tubar (Egypt)",
     soundFajrSpecial = "Fajr Adhan (Al-Haram Al-Maki)",
     soundSoftTakbir = "Soft Takbir Chime",
     soundTwoTakbeers = "Two Takbeers Only",
@@ -683,6 +729,15 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundMahmudBanna = "الشيخ محمود علي البنا",
     soundNaqshabandi = "الشيخ سيد النقشبندي",
     soundCairo = "الشيخ محمد رفعت (القاهرة)",
+    soundAbdullahDhahabi = "الشيخ عبدالله الذهبي (مصر)",
+    soundAbuAinainShuaisha = "الشيخ أبو العينين شعيشع (مصر)",
+    soundAdelMalek = "الشيخ عادل مالك المصري (مصر)",
+    soundAhmadAli = "الشيخ أحمد علي (مصر)",
+    soundAhmedNainaa = "الشيخ أحمد نعينع (مصر)",
+    soundMahmoudHijazi = "الشيخ محمود حجازي (مصر)",
+    soundMahmoudTawwakh = "الشيخ محمود الطواخ (مصر)",
+    soundOmranMansour = "الشيخ عمران منصور (مصر)",
+    soundTubar = "الشيخ نصر الدين طوبار (مصر)",
     soundFajrSpecial = "أذان الفجر (الحرم المكي)",
     soundSoftTakbir = "تكبيرة هادئة",
     soundTwoTakbeers = "تكبيرتان فقط",
@@ -862,6 +917,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundMahmudBanna = "Şeyh Mahmud Ali El-Benna",
     soundNaqshabandi = "Şeyh Seyyid En-Nakşibendi",
     soundCairo = "Şeyh Muhammed Rıfat (Kahire)",
+    soundTubar = "Şeyh Nasruddin Tubar (Mısır)",
     soundFajrSpecial = "Sabah Ezanı (Mescid-i Haram)",
     soundSoftTakbir = "Hafif Tekbir Sesi",
     soundTwoTakbeers = "Sadece İki Tekbir",
@@ -1041,6 +1097,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundMahmudBanna = "Syekh Mahmoud Ali Al-Banna",
     soundNaqshabandi = "Syekh Sayyid Al-Naqshabandi",
     soundCairo = "Syekh Muhammad Rifaat (Kairo)",
+    soundTubar = "Syekh Nasruddin Thubar (Mesir)",
     soundFajrSpecial = "Adzan Subuh (Masjidil Haram)",
     soundSoftTakbir = "Takbir Lembut",
     soundTwoTakbeers = "Dua Takbir Saja",
@@ -1220,6 +1277,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundMahmudBanna = "Cheikh Mahmoud Ali Al-Banna",
     soundNaqshabandi = "Cheikh Sayyid Al-Naqshabandi",
     soundCairo = "Cheikh Muhammad Rifaat (Le Caire)",
+    soundTubar = "Cheikh Nasr Eddine Toubar (Égypte)",
     soundFajrSpecial = "Adhan du Fajr (La Mecque)",
     soundSoftTakbir = "Takbir doux",
     soundTwoTakbeers = "Deux Takbirs seulement",
@@ -1399,6 +1457,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundMahmudBanna = "شیخ محمود علی البنا",
     soundNaqshabandi = "شیخ سید النقشبندی",
     soundCairo = "شیخ محمد رفعت (قاہرہ)",
+    soundTubar = "شیخ نصر الدین طوبار (مصر)",
     soundFajrSpecial = "اذان فجر (حرم مکی)",
     soundSoftTakbir = "ہلکی تکبیر",
     soundTwoTakbeers = "صرف دو تکبیریں",
@@ -1578,6 +1637,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundMahmudBanna = "Syeikh Mahmoud Ali Al-Banna",
     soundNaqshabandi = "Syeikh Sayyid Al-Naqshabandi",
     soundCairo = "Syeikh Muhammad Rifaat (Kaherah)",
+    soundTubar = "Syeikh Nasruddin Tubar (Mesir)",
     soundFajrSpecial = "Azan Subuh (Masjidil Haram)",
     soundSoftTakbir = "Takbir Lembut",
     soundTwoTakbeers = "Dua Takbir Sahaja",
@@ -1757,6 +1817,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundMahmudBanna = "শাইখ মাহমুদ আলি আল-বান্না",
     soundNaqshabandi = "শাইখ সাইয়্যিদ আন-নাকশাবন্দী",
     soundCairo = "শাইখ মুহাম্মাদ রিফআত (কায়রো)",
+    soundTubar = "শাইখ নাসরুদ্দিন তুবার (মিসর)",
     soundFajrSpecial = "ফজর আজান (মসজিদুল হারাম)",
     soundSoftTakbir = "হালকা তাকবীর",
     soundTwoTakbeers = "শুধুমাত্র দুই তাকবীর",
@@ -1936,6 +1997,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundMahmudBanna = "Scheich Mahmoud Ali Al-Banna",
     soundNaqshabandi = "Scheich Sayyid Al-Naqshabandi",
     soundCairo = "Scheich Muhammad Rifaat (Kairo)",
+    soundTubar = "Scheich Nasruddin Tubar (Ägypten)",
     soundFajrSpecial = "Fajr-Azan (Mekka)",
     soundSoftTakbir = "Sanftes Takbir",
     soundTwoTakbeers = "Nur zwei Takbire",
@@ -2115,6 +2177,7 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     soundMahmudBanna = "Sheij Mahmoud Ali Al-Banna",
     soundNaqshabandi = "Sheij Sayyid Al-Naqshabandi",
     soundCairo = "Sheij Muhammad Rifaat (El Cairo)",
+    soundTubar = "Sheij Nasruddin Tubar (Egipto)",
     soundFajrSpecial = "Azan del Fajr (La Meca)",
     soundSoftTakbir = "Takbir Suave",
     soundTwoTakbeers = "Solo dos Takbires",

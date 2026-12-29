@@ -59,17 +59,26 @@ jobs:
           files: |
             sounds/manifest.json
             app/src/main/res/raw/azan_abdul_basit.mp3
+            app/src/main/res/raw/azan_abdullah_dhahabi.mp3
+            app/src/main/res/raw/azan_abu_ainain_shuaisha.mp3
+            app/src/main/res/raw/azan_adel_malek.mp3
+            app/src/main/res/raw/azan_ahmad_ali.mp3
+            app/src/main/res/raw/azan_ahmed_nainaa.mp3
             app/src/main/res/raw/azan_alafasy.mp3
             app/src/main/res/raw/azan_al_aqsa.mp3
             app/src/main/res/raw/azan_cairo.mp3
             app/src/main/res/raw/azan_fajr.mp3
             app/src/main/res/raw/azan_husary.mp3
             app/src/main/res/raw/azan_madinah.mp3
+            app/src/main/res/raw/azan_mahmoud_hijazi.mp3
+            app/src/main/res/raw/azan_mahmoud_tawwakh.mp3
             app/src/main/res/raw/azan_mahmud_banna.mp3
             app/src/main/res/raw/azan_makkah.mp3
             app/src/main/res/raw/azan_minshawi.mp3
             app/src/main/res/raw/azan_mustafa_ismail.mp3
             app/src/main/res/raw/azan_naqshabandi.mp3
             app/src/main/res/raw/azan_nasser_qatami.mp3
+            app/src/main/res/raw/azan_omran_mansour.mp3
             app/src/main/res/raw/azan_two_takbeers.mp3
+            app/src/main/res/raw/azan_tubar.mp3
             app/src/main/res/raw/azan_yasser_dosari.mp3
