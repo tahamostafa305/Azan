@@ -6,7 +6,7 @@ An offline-first, ad-free Islamic companion for **Android (API 24–36)**, **Wea
 
 التطبيق مش منزّل على Google Play، وبيتوزّع من صفحة الإصدارات على GitHub، عشان كده أول تثبيت بيطلب منك تسمح بالتثبيت من مصدر غير معروف.
 
-**تطبيق الموبايل:** نزّل [`app-release.apk`](https://github.com/tahamostafa305/Azan/releases/latest/download/app-release.apk) — حوالي 19 ميجابايت. ده ملف تطبيق الأندرويد العادي، وبيتثبّت على الموبايل والتابلت.
+**تطبيق الموبايل:** نزّل [`app-release.apk`](https://github.com/tahamostafa305/Azan/releases/latest/download/app-release.apk) — الحجم ظاهر بجوار الملف على صفحة الإصدار. ده ملف تطبيق الأندرويد العادي، وبيتثبّت على الموبايل والتابلت.
 
 > **مش ده ملف الساعة:** الملف التاني في نفس صفحة الإصدار، `wear-release.apk`، هو تطبيق **Wear OS** للساعة بس، ومش بيتثبّت على الموبايل.
 
