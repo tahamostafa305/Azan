@@ -25,13 +25,13 @@ class V405AudioFocusAndHardwareStopTest {
   }
 
   @Test
-  fun actionForAudioFocusChange_stopsOnAnyLoss_andIgnoresGain() {
+  fun actionForAudioFocusChange_pausesOnTransient_resumesOnGain_stopsOnPermanentLoss() {
     assertEquals(
       AzanPlaybackForegroundService.AudioFocusAction.STOP,
       AzanPlaybackForegroundService.actionForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS),
     )
     assertEquals(
-      AzanPlaybackForegroundService.AudioFocusAction.STOP,
+      AzanPlaybackForegroundService.AudioFocusAction.PAUSE,
       AzanPlaybackForegroundService.actionForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT),
     )
     assertEquals(
@@ -39,15 +39,74 @@ class V405AudioFocusAndHardwareStopTest {
       AzanPlaybackForegroundService.actionForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK),
     )
     assertEquals(
-      AzanPlaybackForegroundService.AudioFocusAction.NONE,
+      AzanPlaybackForegroundService.AudioFocusAction.RESUME,
       AzanPlaybackForegroundService.actionForAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN),
     )
     assertTrue(AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS))
-    assertTrue(AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT))
+    assertFalse(AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT))
     assertTrue(
       AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK),
     )
     assertFalse(AzanPlaybackForegroundService.shouldStopForAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN))
+  }
+
+  @Test
+  fun shouldResumeAfterTransientPause_respectsUserStopAndElapsedDuration() {
+    // Normal short call: paused at 30s of 180s, call lasted 40s -> RESUME
+    assertTrue(
+      AzanPlaybackForegroundService.shouldResumeAfterTransientPause(
+        pausedByTransientFocus = true,
+        stoppedByUser = false,
+        pausedPositionMs = 30_000,
+        durationMs = 180_000,
+        pausedAtElapsedMs = 100_000L,
+        nowElapsedMs = 140_000L,
+      ),
+    )
+    // User explicitly stopped Azan -> DO NOT resume
+    assertFalse(
+      AzanPlaybackForegroundService.shouldResumeAfterTransientPause(
+        pausedByTransientFocus = true,
+        stoppedByUser = true,
+        pausedPositionMs = 30_000,
+        durationMs = 180_000,
+        pausedAtElapsedMs = 100_000L,
+        nowElapsedMs = 110_000L,
+      ),
+    )
+    // Long call: Azan would have ended during the call -> DO NOT resume
+    assertFalse(
+      AzanPlaybackForegroundService.shouldResumeAfterTransientPause(
+        pausedByTransientFocus = true,
+        stoppedByUser = false,
+        pausedPositionMs = 100_000,
+        durationMs = 180_000,
+        pausedAtElapsedMs = 100_000L,
+        nowElapsedMs = 185_000L,
+      ),
+    )
+    // Azan already reached end before pause -> DO NOT restart
+    assertFalse(
+      AzanPlaybackForegroundService.shouldResumeAfterTransientPause(
+        pausedByTransientFocus = true,
+        stoppedByUser = false,
+        pausedPositionMs = 179_800,
+        durationMs = 180_000,
+        pausedAtElapsedMs = 100_000L,
+        nowElapsedMs = 105_000L,
+      ),
+    )
+    // Not paused by transient focus -> DO NOT resume
+    assertFalse(
+      AzanPlaybackForegroundService.shouldResumeAfterTransientPause(
+        pausedByTransientFocus = false,
+        stoppedByUser = false,
+        pausedPositionMs = 30_000,
+        durationMs = 180_000,
+        pausedAtElapsedMs = 100_000L,
+        nowElapsedMs = 110_000L,
+      ),
+    )
   }
 
   @Test
@@ -90,44 +149,50 @@ class V405AudioFocusAndHardwareStopTest {
   }
 
   @Test
-  fun fajrChallengeLocked_stillStopsAzanOnIncomingCall() {
-    assertTrue(
-      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+  fun fajrChallengeLocked_pausesOnIncomingCall_andStopsOnlyOnPermanentLoss() {
+    assertEquals(
+      AzanPlaybackForegroundService.AudioFocusAction.STOP,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(
         focusChange = AudioManager.AUDIOFOCUS_LOSS,
         smartFajrChallengeLocked = true,
         callInProgress = false,
       ),
     )
-    assertTrue(
-      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+    assertEquals(
+      AzanPlaybackForegroundService.AudioFocusAction.PAUSE,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(
         focusChange = AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
         smartFajrChallengeLocked = true,
         callInProgress = false,
       ),
     )
-    assertFalse(
-      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+    assertEquals(
+      AzanPlaybackForegroundService.AudioFocusAction.NONE,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(
         focusChange = AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
         smartFajrChallengeLocked = true,
         callInProgress = false,
       ),
     )
-    assertTrue(
-      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+    assertEquals(
+      AzanPlaybackForegroundService.AudioFocusAction.STOP,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(
         focusChange = AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
         smartFajrChallengeLocked = false,
         callInProgress = false,
       ),
     )
-    assertTrue(
-      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+    assertEquals(
+      AzanPlaybackForegroundService.AudioFocusAction.PAUSE,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(
         focusChange = AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
         smartFajrChallengeLocked = true,
         callInProgress = true,
       ),
     )
-    assertFalse(
-      AzanPlaybackForegroundService.shouldStopForAudioFocusChange(
+    assertEquals(
+      AzanPlaybackForegroundService.AudioFocusAction.RESUME,
+      AzanPlaybackForegroundService.actionForAudioFocusChange(
         focusChange = AudioManager.AUDIOFOCUS_GAIN,
         smartFajrChallengeLocked = true,
         callInProgress = true,

@@ -87,6 +87,14 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private var ringerModeAtBaseline: Int = -1
   private var screenOnAtElapsed: Long = 0L
   private var wasScreenOffAtStart: Boolean = false
+  private var pausedByTransientFocus: Boolean = false
+  private var stoppedByUser: Boolean = false
+  private var pausedPositionMs: Int = 0
+  private var pausedDurationMs: Int = 0
+  private var pausedAtElapsedMs: Long = 0L
+  private var savedAzanVolume: Float = 1f
+  private var savedAlarmStreamVolume: Int = -1
+  private var activeMaxVolume: Float = 1f
 
   private val safetyTimeoutRunnable = Runnable {
     stopPlaybackAndSelf()
@@ -97,7 +105,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     when (intent?.action) {
       ACTION_STOP_AZAN -> {
-        stopPlaybackAndSelf()
+        stopPlaybackAndSelf(userInitiated = true)
         return START_NOT_STICKY
       }
       ACTION_SNOOZE_AZAN -> {
@@ -120,7 +128,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
           volumePercent = volumePercent,
           language = language,
         )
-        stopPlaybackAndSelf()
+        stopPlaybackAndSelf(userInitiated = true)
         return START_NOT_STICKY
       }
       ACTION_START_AZAN -> {
@@ -304,6 +312,14 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
       return
     }
     this.smartFajrChallengeLocked = smartFajrChallengeLocked
+    this.stoppedByUser = false
+    this.pausedByTransientFocus = false
+    this.pausedPositionMs = 0
+    this.pausedDurationMs = 0
+    this.pausedAtElapsedMs = 0L
+    this.activeMaxVolume = maxVol
+    this.savedAzanVolume = maxVol
+    this.savedAlarmStreamVolume = -1
     stopInternalAppAudio()
     handler.removeCallbacks(safetyTimeoutRunnable)
     handler.postDelayed(safetyTimeoutRunnable, MAX_AZAN_DURATION_MILLIS)
@@ -408,6 +424,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
       override fun run() {
         if (mediaPlayer !== player) return
         val vol = ((step / 10f) * maxVol).coerceIn(0f, 1f)
+        savedAzanVolume = vol
         runCatching { player.setVolume(vol, vol) }
         if (step < 10) {
           step += 1
@@ -468,9 +485,96 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   }
 
   internal fun handleAudioFocusChange(focusChange: Int) {
-    if (shouldStopForAudioFocusChange(focusChange, smartFajrChallengeLocked, isCallInProgress())) {
+    val action = actionForAudioFocusChange(
+      focusChange = focusChange,
+      smartFajrChallengeLocked = smartFajrChallengeLocked,
+      callInProgress = isCallInProgress(),
+    )
+    when (action) {
+      AudioFocusAction.STOP -> stopPlaybackAndSelf()
+      AudioFocusAction.PAUSE -> pauseForTransientAudioFocus()
+      AudioFocusAction.RESUME -> resumeFromTransientAudioFocus()
+      AudioFocusAction.NONE -> Unit
+    }
+  }
+
+  private fun pauseForTransientAudioFocus() {
+    if (stoppedByUser || pausedByTransientFocus) return
+    val player = mediaPlayer ?: return
+    val posMs = runCatching { player.currentPosition }.getOrDefault(0).coerceAtLeast(0)
+    val durationMs = runCatching { player.duration }.getOrDefault(0).coerceAtLeast(0)
+    if (durationMs > 0 && posMs >= durationMs - AZAN_END_TOLERANCE_MILLIS) {
+      stopPlaybackAndSelf()
+      return
+    }
+    pausedPositionMs = posMs
+    pausedDurationMs = durationMs
+    pausedAtElapsedMs = SystemClock.elapsedRealtime()
+    savedAlarmStreamVolume = currentStreamVolume(AudioManager.STREAM_ALARM)
+    cancelFade()
+    handler.removeCallbacks(safetyTimeoutRunnable)
+    val paused = runCatching {
+      if (player.isPlaying) {
+        player.pause()
+      }
+      true
+    }.getOrDefault(false)
+    if (paused) {
+      pausedByTransientFocus = true
+    } else {
       stopPlaybackAndSelf()
     }
+  }
+
+  private fun resumeFromTransientAudioFocus() {
+    if (!pausedByTransientFocus) return
+    val shouldResume = shouldResumeAfterTransientPause(
+      pausedByTransientFocus = pausedByTransientFocus,
+      stoppedByUser = stoppedByUser,
+      pausedPositionMs = pausedPositionMs,
+      durationMs = pausedDurationMs,
+      pausedAtElapsedMs = pausedAtElapsedMs,
+      nowElapsedMs = SystemClock.elapsedRealtime(),
+    )
+    if (!shouldResume) {
+      pausedByTransientFocus = false
+      stopPlaybackAndSelf()
+      return
+    }
+    val player = mediaPlayer ?: run {
+      pausedByTransientFocus = false
+      stopPlaybackAndSelf()
+      return
+    }
+    pausedByTransientFocus = false
+    val resumeAlarmVol = savedAlarmStreamVolume
+    if (resumeAlarmVol >= 0) {
+      runCatching {
+        val am = audioManager()
+        if (am != null && am.getStreamVolume(AudioManager.STREAM_ALARM) != resumeAlarmVol) {
+          am.setStreamVolume(AudioManager.STREAM_ALARM, resumeAlarmVol, 0)
+        }
+      }
+    }
+    val resumeVol = savedAzanVolume.coerceIn(0f, activeMaxVolume.coerceIn(0f, 1f))
+    val remainingSafetyMs = if (pausedDurationMs > 0) {
+      (pausedDurationMs - pausedPositionMs + 5_000L).coerceIn(5_000L, MAX_AZAN_DURATION_MILLIS)
+    } else {
+      MAX_AZAN_DURATION_MILLIS
+    }
+    val resumed = runCatching {
+      player.setVolume(resumeVol, resumeVol)
+      player.seekTo(pausedPositionMs.coerceAtLeast(0))
+      player.start()
+      true
+    }.getOrDefault(false)
+    if (!resumed) {
+      stopPlaybackAndSelf()
+      return
+    }
+    captureVolumeBaseline()
+    handler.removeCallbacks(safetyTimeoutRunnable)
+    handler.postDelayed(safetyTimeoutRunnable, remainingSafetyMs)
   }
 
   internal fun alarmAudioAttributes(): AudioAttributes =
@@ -721,9 +825,9 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   private fun registerVolumeContentObserver() {
     val observer = object : ContentObserver(handler) {
       override fun onChange(selfChange: Boolean) {
-        if (!isActivePlayback || smartFajrChallengeLocked) return
+        if (!isActivePlayback || smartFajrChallengeLocked || pausedByTransientFocus) return
         if (volumeChangedFromBaseline()) {
-          stopPlaybackAndSelf()
+          stopPlaybackAndSelf(userInitiated = true)
         }
       }
     }
@@ -750,10 +854,11 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
           // stream volume without any key press, so that only refreshes the baseline.
           AudioManager.RINGER_MODE_CHANGED_ACTION -> captureVolumeBaseline()
           VOLUME_CHANGED_ACTION -> {
+            if (pausedByTransientFocus) return
             val streamType = intent.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, -1)
             if (streamType >= 0 && streamType !in watchedVolumeStreams()) return
             if (volumeChangedFromBaseline()) {
-              stopPlaybackAndSelf()
+              stopPlaybackAndSelf(userInitiated = true)
             }
           }
         }
@@ -787,8 +892,8 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
       override fun run() {
         volumePollRunnable = null
         if (!isActivePlayback) return
-        if (volumeChangedFromBaseline()) {
-          stopPlaybackAndSelf()
+        if (!pausedByTransientFocus && volumeChangedFromBaseline()) {
+          stopPlaybackAndSelf(userInitiated = true)
           return
         }
         volumePollRunnable = this
@@ -856,12 +961,12 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   }
 
   private fun handleScreenOn() {
-    if (shouldStopForScreenOn(
+    if (!pausedByTransientFocus && shouldStopForScreenOn(
         smartFajrChallengeLocked = smartFajrChallengeLocked,
         wasScreenOffAtStart = wasScreenOffAtStart,
       )
     ) {
-      stopPlaybackAndSelf()
+      stopPlaybackAndSelf(userInitiated = true)
       return
     }
     screenOnAtElapsed = SystemClock.elapsedRealtime()
@@ -884,10 +989,10 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
    * flip-to-silence, snooze and the 5-minute safety timeout still stop playback.
    */
   private fun handleScreenOff() {
-    if (smartFajrChallengeLocked) return
+    if (smartFajrChallengeLocked || pausedByTransientFocus) return
     // FullScreenAzanActivity keeps FLAG_KEEP_SCREEN_ON while visible, so any SCREEN_OFF is a power press.
     if (FullScreenAzanActivity.isVisible()) {
-      stopPlaybackAndSelf()
+      stopPlaybackAndSelf(userInitiated = true)
       return
     }
     val timeoutMillis = screenOffTimeoutMillis()
@@ -895,7 +1000,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     if (timeoutMillis <= 0L || referenceElapsed <= 0L) return
     val screenOnFor = SystemClock.elapsedRealtime() - referenceElapsed
     if (screenOnFor >= timeoutMillis - SCREEN_OFF_TIMEOUT_MARGIN_MILLIS) return
-    stopPlaybackAndSelf()
+    stopPlaybackAndSelf(userInitiated = true)
   }
 
   private fun screenOffTimeoutMillis(): Long =
@@ -1032,18 +1137,18 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
             if (event?.action == KeyEvent.ACTION_DOWN &&
               shouldStopForMediaButton(event.keyCode, smartFajrChallengeLocked)
             ) {
-              stopPlaybackAndSelf()
+              stopPlaybackAndSelf(userInitiated = true)
               return true
             }
             return super.onMediaButtonEvent(mediaButtonIntent)
           }
 
           override fun onStop() {
-            if (!smartFajrChallengeLocked) stopPlaybackAndSelf()
+            if (!smartFajrChallengeLocked) stopPlaybackAndSelf(userInitiated = true)
           }
 
           override fun onPause() {
-            if (!smartFajrChallengeLocked) stopPlaybackAndSelf()
+            if (!smartFajrChallengeLocked) stopPlaybackAndSelf(userInitiated = true)
           }
 
           override fun onPlayFromSearch(query: String?, extras: android.os.Bundle?) {
@@ -1055,7 +1160,7 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
       val volumeProvider = object : VolumeProvider(VOLUME_CONTROL_RELATIVE, 10, 5) {
         override fun onAdjustVolume(direction: Int) {
           if (shouldStopForVolumeAdjust(direction, smartFajrChallengeLocked)) {
-            handler.post { stopPlaybackAndSelf() }
+            handler.post { stopPlaybackAndSelf(userInitiated = true) }
           }
         }
       }
@@ -1076,7 +1181,15 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     }
   }
 
-  private fun stopPlaybackAndSelf() {
+  private fun stopPlaybackAndSelf(userInitiated: Boolean = false) {
+    if (userInitiated) {
+      stoppedByUser = true
+    }
+    pausedByTransientFocus = false
+    pausedPositionMs = 0
+    pausedDurationMs = 0
+    pausedAtElapsedMs = 0L
+    savedAlarmStreamVolume = -1
     isActivePlayback = false
     smartFajrChallengeLocked = false
     handler.removeCallbacks(safetyTimeoutRunnable)
@@ -1105,9 +1218,10 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     super.onDestroy()
   }
 
-  internal enum class AudioFocusAction { STOP, NONE }
+  internal enum class AudioFocusAction { STOP, PAUSE, RESUME, NONE }
 
   companion object {
+    internal const val AZAN_END_TOLERANCE_MILLIS = 500L
     internal fun shouldStopForVolumeAdjust(direction: Int, smartFajrLocked: Boolean): Boolean =
       !smartFajrLocked && direction != 0
 
@@ -1130,11 +1244,26 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
       before >= 0 && now >= 0 && now != before
 
     internal fun actionForAudioFocusChange(focusChange: Int): AudioFocusAction = when (focusChange) {
-      AudioManager.AUDIOFOCUS_LOSS,
-      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
-      -> AudioFocusAction.STOP
-      AudioManager.AUDIOFOCUS_GAIN -> AudioFocusAction.NONE
+      AudioManager.AUDIOFOCUS_LOSS -> AudioFocusAction.STOP
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> AudioFocusAction.PAUSE
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> AudioFocusAction.STOP
+      AudioManager.AUDIOFOCUS_GAIN -> AudioFocusAction.RESUME
+      else -> AudioFocusAction.NONE
+    }
+
+    internal fun actionForAudioFocusChange(
+      focusChange: Int,
+      smartFajrChallengeLocked: Boolean,
+      callInProgress: Boolean,
+    ): AudioFocusAction = when (focusChange) {
+      AudioManager.AUDIOFOCUS_GAIN -> AudioFocusAction.RESUME
+      AudioManager.AUDIOFOCUS_LOSS -> AudioFocusAction.STOP
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> AudioFocusAction.PAUSE
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> when {
+        callInProgress -> AudioFocusAction.PAUSE
+        smartFajrChallengeLocked -> AudioFocusAction.NONE
+        else -> AudioFocusAction.STOP
+      }
       else -> AudioFocusAction.NONE
     }
 
@@ -1145,12 +1274,28 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
       focusChange: Int,
       smartFajrChallengeLocked: Boolean,
       callInProgress: Boolean,
+    ): Boolean =
+      actionForAudioFocusChange(focusChange, smartFajrChallengeLocked, callInProgress) ==
+        AudioFocusAction.STOP
+
+    internal fun shouldResumeAfterTransientPause(
+      pausedByTransientFocus: Boolean,
+      stoppedByUser: Boolean,
+      pausedPositionMs: Int,
+      durationMs: Int,
+      pausedAtElapsedMs: Long,
+      nowElapsedMs: Long,
     ): Boolean {
-      if (focusChange == AudioManager.AUDIOFOCUS_GAIN) return false
-      return callInProgress ||
-        focusChange == AudioManager.AUDIOFOCUS_LOSS ||
-        focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
-        (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK && !smartFajrChallengeLocked)
+      if (!pausedByTransientFocus || stoppedByUser) return false
+      if (durationMs > 0) {
+        if (pausedPositionMs >= durationMs - AZAN_END_TOLERANCE_MILLIS) return false
+        if (pausedAtElapsedMs > 0L && nowElapsedMs > pausedAtElapsedMs) {
+          val elapsedWhilePausedMs = nowElapsedMs - pausedAtElapsedMs
+          val remainingMs = (durationMs - pausedPositionMs).toLong()
+          if (elapsedWhilePausedMs >= remainingMs) return false
+        }
+      }
+      return true
     }
 
     internal fun shouldStopForScreenOn(
