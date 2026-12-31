@@ -112,6 +112,8 @@ data class RedesignHomeActions(
  * Supports dynamic Light/Dark + Palettes + Language + RTL/LTR + optional scrollable
  * reliability banners & dashboard cards below the prayer rail.
  */
+// Public Compose screen entry point with optional slot/countdown parameters used across routes and tests.
+@Suppress("LongParameterList")
 @Composable
 fun RedesignHomeScreen(
   state: RedesignHomeUiState,
@@ -195,10 +197,8 @@ fun RedesignHomeScreen(
           Spacer(Modifier.height(RedesignDimens.sp15))
 
           HomeScheduleHeader(
-            sectionTitle = state.todayScheduleTitle,
-            hijriDateText = state.hijriDateText,
-            toolsContentDescription = strings.navTools,
-            settingsContentDescription = strings.settingsTitle,
+            state = state,
+            strings = strings,
             onOpenTools = actions.onOpenTools,
             onOpenSettings = actions.onOpenSettings,
           )
@@ -476,10 +476,8 @@ private fun HomeTimelineBar(
 
 @Composable
 private fun HomeScheduleHeader(
-  sectionTitle: String,
-  hijriDateText: String,
-  toolsContentDescription: String,
-  settingsContentDescription: String,
+  state: RedesignHomeUiState,
+  strings: com.taha.azanquran.localization.AppStrings,
   onOpenTools: () -> Unit,
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
@@ -491,13 +489,13 @@ private fun HomeScheduleHeader(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
-        text = sectionTitle,
+        text = state.todayScheduleTitle,
         style = RedesignType.railSectionTitle.copy(color = palette.textMuted),
         maxLines = 1,
       )
       Spacer(Modifier.weight(1f))
       Text(
-        text = hijriDateText,
+        text = state.hijriDateText,
         style = RedesignType.chip.copy(color = palette.textFaint),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -505,14 +503,14 @@ private fun HomeScheduleHeader(
       Spacer(Modifier.width(RedesignDimens.sp9))
       HomeCompactIconButton(
         icon = Icons.Outlined.Apps,
-        contentDescription = toolsContentDescription,
+        contentDescription = strings.navTools,
         onClick = onOpenTools,
         modifier = Modifier.testTag("redesign_home_tools"),
       )
       Spacer(Modifier.width(RedesignDimens.sp6))
       HomeCompactIconButton(
         icon = Icons.Outlined.Settings,
-        contentDescription = settingsContentDescription,
+        contentDescription = strings.settingsTitle,
         onClick = onOpenSettings,
         modifier = Modifier.testTag("redesign_home_settings"),
       )

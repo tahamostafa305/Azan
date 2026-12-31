@@ -151,30 +151,34 @@ fun resolveRedesignPalette(
   palette: ThemePalette,
   isDark: Boolean,
   isDynamicColor: Boolean,
+): RedesignPalette = when {
+  isDark && !isDynamicColor && palette == ThemePalette.TAHA_NAVY -> DefaultDarkRedesignPalette
+  isDark -> resolveDarkRedesignPalette(colorScheme, accents, isDynamicColor)
+  else -> resolveLightRedesignPalette(colorScheme, accents, isDynamicColor)
+}
+
+private fun resolveDarkRedesignPalette(
+  colorScheme: ColorScheme,
+  accents: TahaPaletteAccents,
+  isDynamicColor: Boolean,
 ): RedesignPalette {
-  if (isDark && !isDynamicColor && palette == ThemePalette.TAHA_NAVY) {
-    return DefaultDarkRedesignPalette
-  }
-
   val accentBase = if (isDynamicColor) colorScheme.primary else accents.goldAccent
-  val accentBright = if (isDark) lerp(accentBase, Color.White, 0.25f) else lerp(accentBase, Color.Black, 0.18f)
-  val accentSoft = if (isDark) lerp(accentBase, Color.White, 0.16f) else lerp(accentBase, Color.Black, 0.08f)
-  val accentDim = if (isDark) lerp(accentBase, colorScheme.background, 0.22f) else lerp(accentBase, Color(0xFF4B5563), 0.20f)
-  val accentDeco = if (isDark) lerp(accentBase, Color.White, 0.12f) else accentBright
-  val accentReadout = if (isDark) lerp(accentBase, Color.White, 0.40f) else lerp(accentBase, Color.Black, 0.28f)
-  val accentText = if (isDark) lerp(accentBase, Color.White, 0.28f) else lerp(accentBase, Color.Black, 0.24f)
-
-  if (isDark) {
-    val bgBase = colorScheme.background
-    val bgMid = lerp(bgBase, Color.Black, 0.22f)
-    val bgDeep = lerp(bgBase, Color.Black, 0.42f)
-    val primaryText = colorScheme.onBackground
-    val secondaryText = lerp(primaryText, bgBase, 0.12f)
-    val mutedText = colorScheme.onSurfaceVariant
-    val mutedText2 = lerp(mutedText, bgBase, 0.14f)
-    val faintText = lerp(mutedText, bgBase, 0.26f)
-    val faintestText = lerp(mutedText, bgBase, 0.36f)
-    return RedesignPalette(
+  val accentBright = lerp(accentBase, Color.White, 0.25f)
+  val accentSoft = lerp(accentBase, Color.White, 0.16f)
+  val accentDim = lerp(accentBase, colorScheme.background, 0.22f)
+  val accentDeco = lerp(accentBase, Color.White, 0.12f)
+  val accentReadout = lerp(accentBase, Color.White, 0.40f)
+  val accentText = lerp(accentBase, Color.White, 0.28f)
+  val bgBase = colorScheme.background
+  val bgMid = lerp(bgBase, Color.Black, 0.22f)
+  val bgDeep = lerp(bgBase, Color.Black, 0.42f)
+  val primaryText = colorScheme.onBackground
+  val secondaryText = lerp(primaryText, bgBase, 0.12f)
+  val mutedText = colorScheme.onSurfaceVariant
+  val mutedText2 = lerp(mutedText, bgBase, 0.14f)
+  val faintText = lerp(mutedText, bgBase, 0.26f)
+  val faintestText = lerp(mutedText, bgBase, 0.36f)
+  return RedesignPalette(
       isDark = true,
       bgBase = bgBase,
       bgMid = bgMid,
@@ -227,11 +231,23 @@ fun resolveRedesignPalette(
       sheetSurfaceHigh = lerp(bgBase, Color.White, 0.08f),
       dangerContainer = Color(0x33B91C1C),
       dangerContent = Color(0xFFFCA5A5),
-      dangerBorder = Color(0x66EF4444),
-    )
-  }
+    dangerBorder = Color(0x66EF4444),
+  )
+}
 
+private fun resolveLightRedesignPalette(
+  colorScheme: ColorScheme,
+  accents: TahaPaletteAccents,
+  isDynamicColor: Boolean,
+): RedesignPalette {
   // Light Mode: crisp warm parchment/ivory surfaces with high-contrast dark ink (>= 4.5:1).
+  val accentBase = if (isDynamicColor) colorScheme.primary else accents.goldAccent
+  val accentBright = lerp(accentBase, Color.Black, 0.18f)
+  val accentSoft = lerp(accentBase, Color.Black, 0.08f)
+  val accentDim = lerp(accentBase, Color(0xFF4B5563), 0.20f)
+  val accentDeco = accentBright
+  val accentReadout = lerp(accentBase, Color.Black, 0.28f)
+  val accentText = lerp(accentBase, Color.Black, 0.24f)
   val bgBase = colorScheme.background
   val bgMid = lerp(bgBase, colorScheme.surfaceVariant, 0.28f)
   val bgDeep = lerp(bgBase, colorScheme.surfaceVariant, 0.45f)

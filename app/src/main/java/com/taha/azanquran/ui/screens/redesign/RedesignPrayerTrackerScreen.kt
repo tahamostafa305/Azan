@@ -109,7 +109,6 @@ fun RedesignPrayerTrackerScreen(
   displayName: String,
   logs: List<WorshipLog>,
   streakSummary: PrayerStreakSummary,
-  eveningReminderEnabled: Boolean,
   eveningReminderMinutes: Int,
   exemptionPauseEnabled: Boolean,
   qadaRemainingCount: Int,

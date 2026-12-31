@@ -130,10 +130,12 @@ fun RedesignDhikrCounterScreen(
           ),
       ) {
         DhikrCounterTopBar(
-          categoryTitle = state.categoryTitle,
-          progressText = if (state.isRtl) "$displayIndex من ${state.totalCount}" else "$displayIndex / ${state.totalCount}",
+          data = DhikrTopBarData(
+            categoryTitle = state.categoryTitle,
+            progressText = if (state.isRtl) "$displayIndex من ${state.totalCount}" else "$displayIndex / ${state.totalCount}",
+            isBookmarked = state.isBookmarked,
+          ),
           palette = palette,
-          isBookmarked = state.isBookmarked,
           onToggleBookmark = onToggleBookmark,
           onBack = onBack,
         )
@@ -142,7 +144,13 @@ fun RedesignDhikrCounterScreen(
 
         DirectionalLinearProgressBar(progress = listProgress, isRtl = state.isRtl, palette = palette)
 
-        if (onToggleAudio != null || onToggleHaptic != null || onReset != null || onAddCustomDhikr != null) {
+        val hasToolbarActions = listOfNotNull(
+          onToggleAudio,
+          onToggleHaptic,
+          onReset,
+          onAddCustomDhikr,
+        ).isNotEmpty()
+        if (hasToolbarActions) {
           Spacer(Modifier.height(RedesignDimens.sp10))
           Row(
             modifier = Modifier.fillMaxWidth(),
@@ -224,10 +232,12 @@ fun RedesignDhikrCounterScreen(
           contentAlignment = Alignment.Center,
         ) {
           DhikrCountingRing(
-            doneRepeats = state.doneRepeats,
-            targetRepeats = state.targetRepeats,
-            progress = repeatProgress,
-            tapLabel = if (state.isRtl) "اضغط للعدّ" else "Tap to count",
+            ring = DhikrRingState(
+              doneRepeats = state.doneRepeats,
+              targetRepeats = state.targetRepeats,
+              progress = repeatProgress,
+              tapLabel = if (state.isRtl) "اضغط للعدّ" else "Tap to count",
+            ),
             palette = palette,
             onIncrement = onIncrement,
           )
@@ -262,10 +272,12 @@ fun RedesignDhikrCounterScreen(
         Spacer(Modifier.height(RedesignDimens.sp15))
 
         DhikrNavigationRow(
-          canGoPrev = canGoPrev,
-          canGoNext = canGoNext,
-          prevLabel = if (state.isRtl) "السابق" else "Previous",
-          nextLabel = if (state.isRtl) "التالي" else "Next",
+          nav = DhikrNavRowState(
+            canGoPrev = canGoPrev,
+            canGoNext = canGoNext,
+            prevLabel = if (state.isRtl) "السابق" else "Previous",
+            nextLabel = if (state.isRtl) "التالي" else "Next",
+          ),
           palette = palette,
           onPrevious = onPrevious,
           onNext = onNext,
@@ -310,12 +322,16 @@ private fun MiniToolIconButton(
   }
 }
 
+private data class DhikrTopBarData(
+  val categoryTitle: String,
+  val progressText: String,
+  val isBookmarked: Boolean,
+)
+
 @Composable
 private fun DhikrCounterTopBar(
-  categoryTitle: String,
-  progressText: String,
+  data: DhikrTopBarData,
   palette: RedesignPalette,
-  isBookmarked: Boolean,
   onToggleBookmark: (() -> Unit)?,
   onBack: () -> Unit,
 ) {
@@ -326,7 +342,7 @@ private fun DhikrCounterTopBar(
     RedesignCircleBackButton(onClick = onBack)
     Spacer(Modifier.width(RedesignDimens.sp10))
     Text(
-      text = categoryTitle,
+      text = data.categoryTitle,
       style = RedesignType.readerTitle.copy(color = palette.textPrimary),
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
@@ -335,15 +351,15 @@ private fun DhikrCounterTopBar(
     if (onToggleBookmark != null) {
       Spacer(Modifier.width(RedesignDimens.sp6))
       MiniToolIconButton(
-        icon = if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
-        active = isBookmarked,
+        icon = if (data.isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+        active = data.isBookmarked,
         contentDescription = "حفظ",
         onClick = onToggleBookmark,
       )
     }
     Spacer(Modifier.width(RedesignDimens.sp9))
     Text(
-      text = progressText,
+      text = data.progressText,
       style = RedesignType.rowTrailing.copy(color = palette.textFaint),
       maxLines = 1,
     )
@@ -410,16 +426,20 @@ private fun DhikrSourceLine(
   )
 }
 
+private data class DhikrRingState(
+  val doneRepeats: Int,
+  val targetRepeats: Int,
+  val progress: Float,
+  val tapLabel: String,
+)
+
 @Composable
 private fun DhikrCountingRing(
-  doneRepeats: Int,
-  targetRepeats: Int,
-  progress: Float,
-  tapLabel: String,
+  ring: DhikrRingState,
   palette: RedesignPalette,
   onIncrement: () -> Unit,
 ) {
-  val clamped = progress.coerceIn(0f, 1f)
+  val clamped = ring.progress.coerceIn(0f, 1f)
   Box(
     modifier = Modifier
       .size(216.dp)
@@ -459,14 +479,14 @@ private fun DhikrCountingRing(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Text(
-          text = "$doneRepeats / $targetRepeats",
+          text = "${ring.doneRepeats} / ${ring.targetRepeats}",
           style = RedesignType.dhikrCounter.copy(color = palette.textPrimary),
           maxLines = 1,
         )
       }
       Spacer(Modifier.height(RedesignDimens.sp4))
       Text(
-        text = tapLabel,
+        text = ring.tapLabel,
         style = RedesignType.rowSubtitle.copy(color = palette.goldDim),
         maxLines = 1,
       )
@@ -474,12 +494,23 @@ private fun DhikrCountingRing(
   }
 }
 
+private data class DhikrNavRowState(
+  val canGoPrev: Boolean,
+  val canGoNext: Boolean,
+  val prevLabel: String,
+  val nextLabel: String,
+)
+
+private data class DhikrCapsuleSpec(
+  val label: String,
+  val icon: ImageVector,
+  val iconLeading: Boolean,
+  val enabled: Boolean,
+)
+
 @Composable
 private fun DhikrNavigationRow(
-  canGoPrev: Boolean,
-  canGoNext: Boolean,
-  prevLabel: String,
-  nextLabel: String,
+  nav: DhikrNavRowState,
   palette: RedesignPalette,
   onPrevious: () -> Unit,
   onNext: () -> Unit,
@@ -490,18 +521,22 @@ private fun DhikrNavigationRow(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     DhikrCapsuleButton(
-      label = prevLabel,
-      icon = Icons.AutoMirrored.Outlined.ArrowBack,
-      iconLeading = true,
-      enabled = canGoPrev,
+      spec = DhikrCapsuleSpec(
+        label = nav.prevLabel,
+        icon = Icons.AutoMirrored.Outlined.ArrowBack,
+        iconLeading = true,
+        enabled = nav.canGoPrev,
+      ),
       palette = palette,
       onClick = onPrevious,
     )
     DhikrCapsuleButton(
-      label = nextLabel,
-      icon = Icons.AutoMirrored.Outlined.ArrowForward,
-      iconLeading = false,
-      enabled = canGoNext,
+      spec = DhikrCapsuleSpec(
+        label = nav.nextLabel,
+        icon = Icons.AutoMirrored.Outlined.ArrowForward,
+        iconLeading = false,
+        enabled = nav.canGoNext,
+      ),
       palette = palette,
       onClick = onNext,
     )
@@ -510,27 +545,24 @@ private fun DhikrNavigationRow(
 
 @Composable
 private fun DhikrCapsuleButton(
-  label: String,
-  icon: ImageVector,
-  iconLeading: Boolean,
-  enabled: Boolean,
+  spec: DhikrCapsuleSpec,
   palette: RedesignPalette,
   onClick: () -> Unit,
 ) {
-  val contentColor = if (enabled) palette.textBody else palette.textFaintest
-  val borderColor = if (enabled) palette.borderChip else palette.borderHairline
+  val contentColor = if (spec.enabled) palette.textBody else palette.textFaintest
+  val borderColor = if (spec.enabled) palette.borderChip else palette.borderHairline
 
   Row(
     modifier = Modifier
       .clip(RedesignShapes.pill)
       .border(RedesignDimens.hairline, borderColor, RedesignShapes.pill)
-      .clickable(enabled = enabled, onClick = onClick)
+      .clickable(enabled = spec.enabled, onClick = onClick)
       .padding(horizontal = RedesignDimens.sp13, vertical = RedesignDimens.sp7),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    if (iconLeading) {
+    if (spec.iconLeading) {
       Icon(
-        imageVector = icon,
+        imageVector = spec.icon,
         contentDescription = null,
         tint = contentColor,
         modifier = Modifier.size(13.dp),
@@ -538,14 +570,14 @@ private fun DhikrCapsuleButton(
       Spacer(Modifier.width(RedesignDimens.sp6))
     }
     Text(
-      text = label,
+      text = spec.label,
       style = RedesignType.chip.copy(color = contentColor),
       maxLines = 1,
     )
-    if (!iconLeading) {
+    if (!spec.iconLeading) {
       Spacer(Modifier.width(RedesignDimens.sp6))
       Icon(
-        imageVector = icon,
+        imageVector = spec.icon,
         contentDescription = null,
         tint = contentColor,
         modifier = Modifier.size(13.dp),
