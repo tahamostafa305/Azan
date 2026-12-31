@@ -1465,7 +1465,7 @@ private fun AyahCard(
 }
 
 @Composable
-private fun QuranAudioMiniBar(
+internal fun QuranAudioMiniBar(
   playback: QuranPlaybackState,
   onTogglePlayPause: () -> Unit,
   onPrevious: () -> Unit,

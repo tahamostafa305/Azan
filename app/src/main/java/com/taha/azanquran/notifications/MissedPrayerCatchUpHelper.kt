@@ -187,6 +187,10 @@ object MissedPrayerCatchUpHelper {
 
       val openIntent = Intent(appCtx, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        putExtra(
+          AzanNotificationHelper.EXTRA_NAV_DESTINATION,
+          AzanNotificationHelper.NAV_DESTINATION_OPTIMIZATION_GUIDE,
+        )
       }
       val openPendingIntent = PendingIntent.getActivity(
         appCtx,

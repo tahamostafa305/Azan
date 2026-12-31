@@ -17,11 +17,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.taha.azanquran.domain.model.PrayerName
+import com.taha.azanquran.ui.theme.LocalRedesignPalette
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -219,6 +220,7 @@ private fun SkyPeriodCanvas(
   modifier: Modifier = Modifier,
 ) {
   val spec = remember(period) { skySpecFor(period) }
+  val palette = LocalRedesignPalette.current
   val stars = remember(period) {
     if (spec.starCount == 0) {
       emptyList()
@@ -236,6 +238,25 @@ private fun SkyPeriodCanvas(
   }
 
   Canvas(modifier = modifier) {
+    if (!palette.isDark) {
+      // Soft atmospheric light sky tinted by active palette/accent
+      drawRect(
+        brush = Brush.verticalGradient(
+          0.0f to palette.goldBase.copy(alpha = 0.16f),
+          0.55f to palette.bgMid.copy(alpha = 0.45f),
+          1.0f to palette.bgBase,
+        ),
+      )
+      drawRect(
+        brush = Brush.radialGradient(
+          0.0f to palette.goldBase.copy(alpha = 0.18f),
+          0.7f to Color.Transparent,
+          center = Offset(size.width * spec.radialCenterX, size.height * spec.radialCenterY),
+          radius = size.width * 0.85f,
+        ),
+      )
+      return@Canvas
+    }
     // 1. Base linear gradient
     drawRect(
       brush = Brush.verticalGradient(
@@ -274,13 +295,14 @@ private fun SkyPeriodCanvas(
     if (!isCompact) {
       drawCelestialBody(spec = spec, canvasSize = size)
     }
-    // 5. Bottom darkening scrim into #06090F (0%@0% -> 0.80@46% -> 1.0@82%)
+    // 5. Bottom darkening scrim into the active theme background
+    val scrimTarget = palette.bgScrimTarget
     drawRect(
       brush = Brush.verticalGradient(
-        0.00f to Color(0x0006090F),
-        0.46f to Color(0xCC06090F),
-        0.82f to Color(0xFF06090F),
-        1.00f to Color(0xFF06090F),
+        0.00f to scrimTarget.copy(alpha = 0f),
+        0.46f to scrimTarget.copy(alpha = 0.80f),
+        0.82f to scrimTarget,
+        1.00f to scrimTarget,
         startY = if (isCompact) 0f else size.height * 0.42f,
         endY = size.height,
       ),
@@ -342,8 +364,7 @@ private fun DrawScope.drawCelestialBody(spec: SkySpec, canvasSize: Size) {
     CelestialKind.MOON -> {
       val cutOffset = Offset(rawCenter.x - bodyDiameter * 0.30f, rawCenter.y - bodyDiameter * 0.62f)
       val cutRadius = bodyDiameter * 0.46f
-      val path = Path().apply {
-        fillType = PathFillType.EvenOdd
+      val bodyPath = Path().apply {
         addOval(
           androidx.compose.ui.geometry.Rect(
             rawCenter.x - bodyRadius,
@@ -352,6 +373,8 @@ private fun DrawScope.drawCelestialBody(spec: SkySpec, canvasSize: Size) {
             rawCenter.y + bodyRadius,
           ),
         )
+      }
+      val cutPath = Path().apply {
         addOval(
           androidx.compose.ui.geometry.Rect(
             cutOffset.x - cutRadius,
@@ -361,6 +384,7 @@ private fun DrawScope.drawCelestialBody(spec: SkySpec, canvasSize: Size) {
           ),
         )
       }
+      val path = Path.combine(PathOperation.Difference, bodyPath, cutPath)
       drawPath(path = path, color = spec.bodyColor)
       drawCircle(
         color = spec.glowColor.copy(alpha = 0.14f),
@@ -376,8 +400,7 @@ private fun DrawScope.drawCelestialBody(spec: SkySpec, canvasSize: Size) {
     CelestialKind.CRESCENT -> {
       val cutOffset = Offset(rawCenter.x + bodyDiameter * 0.30f, rawCenter.y - bodyDiameter * 0.14f)
       val cutRadius = bodyDiameter * 0.44f
-      val path = Path().apply {
-        fillType = PathFillType.EvenOdd
+      val bodyPath = Path().apply {
         addOval(
           androidx.compose.ui.geometry.Rect(
             rawCenter.x - bodyRadius,
@@ -386,6 +409,8 @@ private fun DrawScope.drawCelestialBody(spec: SkySpec, canvasSize: Size) {
             rawCenter.y + bodyRadius,
           ),
         )
+      }
+      val cutPath = Path().apply {
         addOval(
           androidx.compose.ui.geometry.Rect(
             cutOffset.x - cutRadius,
@@ -395,6 +420,7 @@ private fun DrawScope.drawCelestialBody(spec: SkySpec, canvasSize: Size) {
           ),
         )
       }
+      val path = Path.combine(PathOperation.Difference, bodyPath, cutPath)
       drawPath(path = path, color = spec.bodyColor)
     }
   }

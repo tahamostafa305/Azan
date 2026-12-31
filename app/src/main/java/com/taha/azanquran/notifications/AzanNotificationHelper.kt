@@ -76,8 +76,13 @@ object AzanNotificationHelper {
 
   const val EXTRA_NAV_DESTINATION = "extra_nav_destination"
   const val EXTRA_ATHKAR_PERIOD = "extra_athkar_period"
+  const val EXTRA_HOME_SECTION = "extra_home_section"
+  const val EXTRA_QURAN_SURAH = "extra_quran_surah"
+  const val NAV_DESTINATION_PRAYERS = "prayers"
   const val NAV_DESTINATION_DHIKR = "dhikr"
   const val NAV_DESTINATION_PROFILE = "profile"
+  const val NAV_DESTINATION_QURAN = "quran"
+  const val NAV_DESTINATION_OPTIMIZATION_GUIDE = "optimization_guide"
   const val IQAMAH_PHRASE_AR = "حَيَّ عَلَى الصَّلَاةِ، حَيَّ عَلَى الْفَلَاحِ"
 
   private const val PREFS_NOTIFICATION_DEDUP = "taha_notification_dedup_prefs"
@@ -902,7 +907,14 @@ object AzanNotificationHelper {
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_DEFAULT)
       .setAutoCancel(true)
-      .setContentIntent(createOpenAppPendingIntent(context, requestCode = 405))
+      .setContentIntent(
+        createNavPendingIntent(
+          context = context,
+          requestCode = 405,
+          destination = NAV_DESTINATION_PRAYERS,
+          homeSection = "inspiration",
+        ),
+      )
       .build()
     runCatching { nm.notify(notificationId, notification) }
   }
@@ -1101,7 +1113,14 @@ object AzanNotificationHelper {
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setAutoCancel(true)
-      .setContentIntent(createOpenAppPendingIntent(context, requestCode = 404))
+      .setContentIntent(
+        createNavPendingIntent(
+          context = context,
+          requestCode = 404,
+          destination = NAV_DESTINATION_QURAN,
+          surahNumber = 18,
+        ),
+      )
       .build()
     runCatching { nm.notify(notificationId, notification) }
   }
@@ -1166,7 +1185,14 @@ object AzanNotificationHelper {
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setAutoCancel(true)
-      .setContentIntent(createOpenAppPendingIntent(context, requestCode = 410))
+      .setContentIntent(
+        createNavPendingIntent(
+          context = context,
+          requestCode = 410,
+          destination = NAV_DESTINATION_PRAYERS,
+          homeSection = "fasting",
+        ),
+      )
       .build()
     runCatching { nm.notify(notificationId, notification) }
   }
@@ -1208,7 +1234,14 @@ object AzanNotificationHelper {
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setAutoCancel(true)
-      .setContentIntent(createOpenAppPendingIntent(context, requestCode = 415))
+      .setContentIntent(
+        createNavPendingIntent(
+          context = context,
+          requestCode = 415,
+          destination = NAV_DESTINATION_PRAYERS,
+          homeSection = "events",
+        ),
+      )
       .build()
     val posted = runCatching { nm.notify(notificationId, notification) }.isSuccess
     if (posted && !isTest) {
@@ -1978,11 +2011,31 @@ object AzanNotificationHelper {
   }
 
   private fun createOpenAppPendingIntent(context: Context, requestCode: Int): PendingIntent =
+    createNavPendingIntent(
+      context = context,
+      requestCode = requestCode,
+      destination = NAV_DESTINATION_PRAYERS,
+    )
+
+  private fun createNavPendingIntent(
+    context: Context,
+    requestCode: Int,
+    destination: String,
+    homeSection: String? = null,
+    surahNumber: Int = 0,
+  ): PendingIntent =
     PendingIntent.getActivity(
       context,
       requestCode,
       Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        putExtra(EXTRA_NAV_DESTINATION, destination)
+        if (!homeSection.isNullOrBlank()) {
+          putExtra(EXTRA_HOME_SECTION, homeSection)
+        }
+        if (surahNumber in 1..114) {
+          putExtra(EXTRA_QURAN_SURAH, surahNumber)
+        }
       },
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )

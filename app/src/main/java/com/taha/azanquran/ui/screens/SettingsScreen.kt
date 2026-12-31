@@ -333,10 +333,11 @@ fun SettingsScreen(
   }
 
   SettingsThemeContainer(redesignTheme = redesignTheme) {
+  val palette = com.taha.azanquran.ui.theme.LocalRedesignPalette.current
   Scaffold(
     modifier = Modifier
       .fillMaxSize()
-      .then(if (redesignTheme) Modifier.background(RedesignColors.backgroundBrush) else Modifier)
+      .then(if (redesignTheme) Modifier.background(palette.backgroundBrush) else Modifier)
       .testTag("settings_full_screen"),
     containerColor = if (redesignTheme) Color.Transparent else MaterialTheme.colorScheme.background,
     topBar = {
@@ -1544,7 +1545,6 @@ fun SettingsScreen(
       )
     }
   }
-  }
 
   if (showHomeCustomizationSheet) {
     HomeCustomizationBottomSheet(
@@ -1577,6 +1577,7 @@ fun SettingsScreen(
         }
       },
     )
+  }
   }
 }
 
@@ -1792,85 +1793,9 @@ private fun SettingsThemeContainer(
   redesignTheme: Boolean,
   content: @Composable () -> Unit,
 ) {
-  if (!redesignTheme) {
-    CompositionLocalProvider(LocalIsRedesignSettings provides false, content = content)
-    return
-  }
-  val redesignColorScheme = remember {
-    darkColorScheme(
-      primary = RedesignColors.goldBase,
-      onPrimary = RedesignColors.bgDeep,
-      primaryContainer = Color(0x2EC9A265),
-      onPrimaryContainer = RedesignColors.goldBright,
-      secondary = RedesignColors.goldSoft,
-      onSecondary = RedesignColors.bgDeep,
-      secondaryContainer = Color(0x1EC9A265),
-      onSecondaryContainer = RedesignColors.goldText,
-      tertiary = RedesignColors.goldDim,
-      onTertiary = RedesignColors.bgDeep,
-      background = RedesignColors.bgBase,
-      onBackground = RedesignColors.textPrimary,
-      surface = RedesignColors.bgMid,
-      onSurface = RedesignColors.textSecondary,
-      surfaceVariant = Color(0xFF121722),
-      onSurfaceVariant = RedesignColors.textMuted,
-      surfaceContainerLowest = RedesignColors.bgDeep,
-      surfaceContainerLow = Color(0xFF090C14),
-      surfaceContainer = Color(0xFF0D111A),
-      surfaceContainerHigh = Color(0xFF121722),
-      surfaceContainerHighest = Color(0xFF171D2B),
-      outline = Color(0x29FFFFFF),
-      outlineVariant = RedesignColors.borderHairline,
-    )
-  }
-  val baseTypography = MaterialTheme.typography
-  val redesignTypography = remember(baseTypography) {
-    baseTypography.copy(
-      titleLarge = baseTypography.titleLarge.copy(
-        fontFamily = RedesignFonts.Tajawal,
-        fontWeight = FontWeight.Bold,
-        color = RedesignColors.textPrimary,
-      ),
-      titleMedium = baseTypography.titleMedium.copy(
-        fontFamily = RedesignFonts.Tajawal,
-        fontWeight = FontWeight.Bold,
-        color = RedesignColors.goldSoft,
-      ),
-      titleSmall = baseTypography.titleSmall.copy(
-        fontFamily = RedesignFonts.Tajawal,
-        fontWeight = FontWeight.Medium,
-        color = RedesignColors.textSecondary,
-      ),
-      bodyLarge = baseTypography.bodyLarge.copy(
-        fontFamily = RedesignFonts.Tajawal,
-        fontWeight = FontWeight.Normal,
-        color = RedesignColors.textPrimary,
-      ),
-      bodyMedium = baseTypography.bodyMedium.copy(
-        fontFamily = RedesignFonts.Tajawal,
-        fontWeight = FontWeight.Normal,
-        color = RedesignColors.textSecondary,
-      ),
-      bodySmall = baseTypography.bodySmall.copy(fontFamily = RedesignFonts.Tajawal, color = RedesignColors.textMuted),
-      labelLarge = baseTypography.labelLarge.copy(fontFamily = RedesignFonts.Tajawal),
-      labelMedium = baseTypography.labelMedium.copy(fontFamily = RedesignFonts.Tajawal),
-      labelSmall = baseTypography.labelSmall.copy(fontFamily = RedesignFonts.Tajawal),
-    )
-  }
-  val redesignShapes = remember {
-    Shapes(
-      extraSmall = RoundedCornerShape(6.dp),
-      small = RoundedCornerShape(RedesignDimens.cardRadius),
-      medium = RoundedCornerShape(RedesignDimens.cardRadius),
-      large = RoundedCornerShape(RedesignDimens.cardRadius),
-      extraLarge = RoundedCornerShape(12.dp),
-    )
-  }
-  CompositionLocalProvider(LocalIsRedesignSettings provides true) {
-    MaterialTheme(
-      colorScheme = redesignColorScheme,
-      typography = redesignTypography,
-      shapes = redesignShapes,
+  CompositionLocalProvider(LocalIsRedesignSettings provides redesignTheme) {
+    com.taha.azanquran.ui.theme.RedesignModalTheme(
+      enabled = redesignTheme,
       content = content,
     )
   }
@@ -1883,6 +1808,7 @@ private fun RedesignSettingsHeaderBar(
   showDivider: Boolean,
   onBack: () -> Unit,
 ) {
+  val palette = com.taha.azanquran.ui.theme.LocalRedesignPalette.current
   Column(
     modifier = Modifier
       .fillMaxWidth()
@@ -1895,13 +1821,13 @@ private fun RedesignSettingsHeaderBar(
     ) {
       RedesignCircleBackButton(onClick = onBack, modifier = Modifier.testTag("settings_back_button"))
       Spacer(Modifier.width(RedesignDimens.sp10))
-      Text(text = title, style = RedesignType.h1, maxLines = 1)
+      Text(text = title, style = RedesignType.h1.copy(color = palette.textPrimary), maxLines = 1)
     }
     Spacer(Modifier.height(RedesignDimens.sp2))
-    Text(text = subtitle, style = RedesignType.h1Subtitle, maxLines = 1)
+    Text(text = subtitle, style = RedesignType.h1Subtitle.copy(color = palette.textMuted), maxLines = 1)
     if (showDivider) {
       Spacer(Modifier.height(RedesignDimens.sp6))
-      HorizontalDivider(thickness = RedesignDimens.hairline, color = RedesignColors.borderHairline)
+      HorizontalDivider(thickness = RedesignDimens.hairline, color = palette.borderHairline)
     }
   }
 }
@@ -1911,6 +1837,7 @@ private fun ClassicSettingsFallbackFooter(
   isAr: Boolean,
   onOpenClassicSettings: () -> Unit,
 ) {
+  val palette = com.taha.azanquran.ui.theme.LocalRedesignPalette.current
   Column(
     modifier = Modifier.fillMaxWidth(),
     verticalArrangement = Arrangement.spacedBy(RedesignDimens.sp9),
@@ -1919,7 +1846,7 @@ private fun ClassicSettingsFallbackFooter(
     OutlinedButton(
       onClick = onOpenClassicSettings,
       shape = RoundedCornerShape(RedesignDimens.cardRadius),
-      border = BorderStroke(RedesignDimens.hairline, RedesignColors.goldBase.copy(alpha = 0.5f)),
+      border = BorderStroke(RedesignDimens.hairline, palette.goldBase.copy(alpha = 0.5f)),
       modifier = Modifier
         .fillMaxWidth()
         .minimumInteractiveComponentSize()
@@ -1927,7 +1854,7 @@ private fun ClassicSettingsFallbackFooter(
     ) {
       Text(
         text = if (isAr) "الإعدادات الكاملة (الواجهة القديمة)" else "Full Settings (Classic UI)",
-        style = RedesignType.settingsRowTitle.copy(color = RedesignColors.goldSoft),
+        style = RedesignType.settingsRowTitle.copy(color = palette.goldSoft),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
@@ -1938,7 +1865,7 @@ private fun ClassicSettingsFallbackFooter(
       } else {
         "Taha Azan • v${BuildConfig.VERSION_NAME}"
       },
-      style = RedesignType.versionFooter,
+      style = RedesignType.versionFooter.copy(color = palette.textFaint),
       textAlign = TextAlign.Center,
       modifier = Modifier.fillMaxWidth(),
     )
@@ -1952,14 +1879,15 @@ private fun SettingsSectionCard(
   content: @Composable () -> Unit,
 ) {
   val isRedesign = LocalIsRedesignSettings.current
+  val palette = com.taha.azanquran.ui.theme.LocalRedesignPalette.current
   val cardShape = if (isRedesign) RoundedCornerShape(RedesignDimens.cardRadius) else RoundedCornerShape(20.dp)
-  val cardColor = if (isRedesign) RedesignColors.surfaceCard else MaterialTheme.colorScheme.surfaceContainer
+  val cardColor = if (isRedesign) palette.surfaceCard else MaterialTheme.colorScheme.surfaceContainer
   val cardBorder = if (isRedesign) {
-    BorderStroke(RedesignDimens.hairline, RedesignColors.borderHairline)
+    BorderStroke(RedesignDimens.hairline, palette.borderHairline)
   } else {
     BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
   }
-  val titleColor = if (isRedesign) RedesignColors.goldSoft else MaterialTheme.colorScheme.primary
+  val titleColor = if (isRedesign) palette.goldSoft else MaterialTheme.colorScheme.primary
   Card(
     modifier = Modifier.fillMaxWidth(),
     shape = cardShape,

@@ -23,8 +23,10 @@ import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -34,7 +36,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -56,7 +61,7 @@ import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.QuranReciter
 import com.taha.azanquran.notifications.AzanNotificationHelper
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun PeriodicReminderSettingsCard(
   language: AppLanguage,
@@ -82,6 +87,35 @@ fun PeriodicReminderSettingsCard(
   val context = LocalContext.current
   val isAr = language == AppLanguage.AR || language == AppLanguage.UR
   var isPreviewPlaying by remember { mutableStateOf(false) }
+  var activeTimePickerTarget by remember { mutableStateOf<Triple<String, Int, (Int) -> Unit>?>(null) }
+
+  activeTimePickerTarget?.let { (pickerTitle, initialMinutes, onConfirm) ->
+    val pickerState = rememberTimePickerState(
+      initialHour = (initialMinutes / 60).coerceIn(0, 23),
+      initialMinute = (initialMinutes % 60).coerceIn(0, 59),
+      is24Hour = true,
+    )
+    AlertDialog(
+      onDismissRequest = { activeTimePickerTarget = null },
+      title = { Text(pickerTitle, style = MaterialTheme.typography.titleMedium) },
+      text = { TimePicker(state = pickerState) },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            onConfirm(pickerState.hour * 60 + pickerState.minute)
+            activeTimePickerTarget = null
+          },
+        ) {
+          Text(if (isAr) "تأكيد" else "Confirm")
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { activeTimePickerTarget = null }) {
+          Text(if (isAr) "إلغاء" else "Cancel")
+        }
+      },
+    )
+  }
 
   DisposableEffect(Unit) {
     onDispose {
@@ -306,15 +340,12 @@ fun PeriodicReminderSettingsCard(
             FilterChip(
               selected = true,
               onClick = {
-                TimePickerDialog(
-                  context,
-                  { _, hourOfDay, minute ->
-                    onSelectActiveWindow?.invoke(hourOfDay * 60 + minute, activeEndMinutes)
-                  },
-                  (activeStartMinutes / 60).coerceIn(0, 23),
-                  (activeStartMinutes % 60).coerceIn(0, 59),
-                  true,
-                ).show()
+                activeTimePickerTarget = Triple(
+                  if (isAr) "بداية وقت التذكير" else "Reminder Window Start",
+                  activeStartMinutes,
+                ) { nextStart ->
+                  onSelectActiveWindow?.invoke(nextStart, activeEndMinutes)
+                }
               },
               label = {
                 Text(if (isAr) "من $fromTimeText" else "From $fromTimeText")
@@ -324,15 +355,12 @@ fun PeriodicReminderSettingsCard(
             FilterChip(
               selected = true,
               onClick = {
-                TimePickerDialog(
-                  context,
-                  { _, hourOfDay, minute ->
-                    onSelectActiveWindow?.invoke(activeStartMinutes, hourOfDay * 60 + minute)
-                  },
-                  (activeEndMinutes / 60).coerceIn(0, 23),
-                  (activeEndMinutes % 60).coerceIn(0, 59),
-                  true,
-                ).show()
+                activeTimePickerTarget = Triple(
+                  if (isAr) "نهاية وقت التذكير" else "Reminder Window End",
+                  activeEndMinutes,
+                ) { nextEnd ->
+                  onSelectActiveWindow?.invoke(activeStartMinutes, nextEnd)
+                }
               },
               label = {
                 Text(if (isAr) "إلى $toTimeText" else "To $toTimeText")
@@ -384,15 +412,12 @@ fun PeriodicReminderSettingsCard(
               FilterChip(
                 selected = true,
                 onClick = {
-                  TimePickerDialog(
-                    context,
-                    { _, hourOfDay, minute ->
-                      onUpdateSleepDnd?.invoke(true, hourOfDay * 60 + minute, sleepEndMinutes)
-                    },
-                    (sleepStartMinutes / 60).coerceIn(0, 23),
-                    (sleepStartMinutes % 60).coerceIn(0, 59),
-                    true,
-                  ).show()
+                  activeTimePickerTarget = Triple(
+                    if (isAr) "بداية وقت النوم" else "Sleep Start",
+                    sleepStartMinutes,
+                  ) { nextSleepStart ->
+                    onUpdateSleepDnd?.invoke(true, nextSleepStart, sleepEndMinutes)
+                  }
                 },
                 label = {
                   Text(if (isAr) "بداية النوم $sleepStartText" else "Sleep start $sleepStartText")
@@ -402,15 +427,12 @@ fun PeriodicReminderSettingsCard(
               FilterChip(
                 selected = true,
                 onClick = {
-                  TimePickerDialog(
-                    context,
-                    { _, hourOfDay, minute ->
-                      onUpdateSleepDnd?.invoke(true, sleepStartMinutes, hourOfDay * 60 + minute)
-                    },
-                    (sleepEndMinutes / 60).coerceIn(0, 23),
-                    (sleepEndMinutes % 60).coerceIn(0, 59),
-                    true,
-                  ).show()
+                  activeTimePickerTarget = Triple(
+                    if (isAr) "نهاية وقت النوم" else "Sleep End",
+                    sleepEndMinutes,
+                  ) { nextSleepEnd ->
+                    onUpdateSleepDnd?.invoke(true, sleepStartMinutes, nextSleepEnd)
+                  }
                 },
                 label = {
                   Text(if (isAr) "نهاية النوم $sleepEndText" else "Sleep end $sleepEndText")

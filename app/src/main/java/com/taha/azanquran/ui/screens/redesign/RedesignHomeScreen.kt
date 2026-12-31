@@ -4,6 +4,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Settings
@@ -40,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
@@ -51,13 +55,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.PrayerName
+import com.taha.azanquran.localization.LocalAppStrings
+import com.taha.azanquran.localization.stringsFor
 import com.taha.azanquran.ui.components.RedesignBottomBar
 import com.taha.azanquran.ui.components.RedesignDockTab
 import com.taha.azanquran.ui.components.RedesignSkyBackdrop
 import com.taha.azanquran.ui.components.RedesignStatusBar
 import com.taha.azanquran.ui.components.SkyPeriod
-import com.taha.azanquran.ui.theme.RedesignColors
+import com.taha.azanquran.ui.theme.LocalRedesignPalette
 import com.taha.azanquran.ui.theme.RedesignDimens
 import com.taha.azanquran.ui.theme.RedesignShapes
 import com.taha.azanquran.ui.theme.RedesignType
@@ -86,6 +93,9 @@ data class RedesignHomeUiState(
   val prayers: List<RedesignPrayerSlot>,
   val prevEntryEpochMillis: Long = 0L,
   val nextEntryEpochMillis: Long = 0L,
+  val isRtl: Boolean = true,
+  val nextAzanEyebrow: String = "الأذان القادم",
+  val todayScheduleTitle: String = "مواقيت اليوم",
 )
 
 @Immutable
@@ -99,6 +109,8 @@ data class RedesignHomeActions(
 
 /**
  * Primary prayer countdown screen for Taha Azan (`ui-redesign-v1`, Section 5).
+ * Supports dynamic Light/Dark + Palettes + Language + RTL/LTR + optional scrollable
+ * reliability banners & dashboard cards below the prayer rail.
  */
 @Composable
 fun RedesignHomeScreen(
@@ -107,25 +119,51 @@ fun RedesignHomeScreen(
   modifier: Modifier = Modifier,
   countdownFlow: StateFlow<String>? = null,
   countdownFormatter: (String) -> String = { it },
+  scrollState: ScrollState? = null,
+  belowRailContent: (@Composable () -> Unit)? = null,
 ) {
-  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+  val palette = LocalRedesignPalette.current
+  val ambientStrings = LocalAppStrings.current
+  val strings = if (state.isRtl && ambientStrings.navPrayers == "Prayers") {
+    stringsFor(AppLanguage.AR)
+  } else {
+    ambientStrings
+  }
+  val layoutDir = if (state.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+  val effectiveScroll = scrollState ?: rememberScrollState()
+
+  CompositionLocalProvider(
+    LocalLayoutDirection provides layoutDir,
+    LocalAppStrings provides strings,
+  ) {
     Box(
       modifier = modifier
         .fillMaxSize()
-        .background(RedesignColors.backgroundBrush),
+        .background(palette.backgroundBrush),
     ) {
       RedesignSkyBackdrop(
         period = SkyPeriod.fromCurrentPrayer(state.currentPrayer),
         isCompact = false,
-        modifier = Modifier.align(Alignment.TopCenter),
+        modifier = Modifier
+          .align(Alignment.TopCenter)
+          .graphicsLayer {
+            alpha = (1f - (effectiveScroll.value / 360f)).coerceIn(0f, 1f)
+            translationY = -effectiveScroll.value * 0.45f
+          },
       )
 
-      Column(modifier = Modifier.fillMaxSize()) {
+      Column(
+        modifier = Modifier
+          .fillMaxSize()
+          .statusBarsPadding(),
+      ) {
         Column(
           modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
-            .statusBarsPadding()
+            .then(
+              if (belowRailContent != null) Modifier.verticalScroll(effectiveScroll) else Modifier,
+            )
             .padding(
               horizontal = RedesignDimens.screenPadHorizontal,
               vertical = RedesignDimens.screenPadTop,
@@ -141,9 +179,15 @@ fun RedesignHomeScreen(
             state = state,
             countdownFlow = countdownFlow,
             countdownFormatter = countdownFormatter,
-            modifier = Modifier
-              .weight(1f)
-              .fillMaxWidth(),
+            modifier = if (belowRailContent != null) {
+              Modifier
+                .fillMaxWidth()
+                .height(350.dp)
+            } else {
+              Modifier
+                .weight(1f)
+                .fillMaxWidth()
+            },
           )
 
           HomeTimelineBar(state = state)
@@ -151,7 +195,10 @@ fun RedesignHomeScreen(
           Spacer(Modifier.height(RedesignDimens.sp15))
 
           HomeScheduleHeader(
+            sectionTitle = state.todayScheduleTitle,
             hijriDateText = state.hijriDateText,
+            toolsContentDescription = strings.navTools,
+            settingsContentDescription = strings.settingsTitle,
             onOpenTools = actions.onOpenTools,
             onOpenSettings = actions.onOpenSettings,
           )
@@ -162,6 +209,12 @@ fun RedesignHomeScreen(
             prayers = state.prayers,
             onOpenPrayerRow = actions.onOpenPrayerRow,
           )
+
+          if (belowRailContent != null) {
+            Spacer(Modifier.height(RedesignDimens.sp17))
+            belowRailContent()
+            Spacer(Modifier.height(RedesignDimens.sp22))
+          }
         }
 
         RedesignBottomBar(
@@ -219,23 +272,26 @@ private fun HeroProgressRingCanvas(
     label = "hero_progress_ring",
   )
 
+  val palette = LocalRedesignPalette.current
   Canvas(modifier = modifier) {
     val dimRadius = 150.dp.toPx()
-    drawCircle(
-      brush = Brush.radialGradient(
-        0.0f to Color(0x9905080E),
-        0.52f to Color(0x8A05080E),
-        0.86f to Color.Transparent,
-        center = center,
+    if (palette.isDark) {
+      drawCircle(
+        brush = Brush.radialGradient(
+          0.0f to Color(0x9905080E),
+          0.52f to Color(0x8A05080E),
+          0.86f to Color.Transparent,
+          center = center,
+          radius = dimRadius,
+        ),
         radius = dimRadius,
-      ),
-      radius = dimRadius,
-      center = center,
-    )
+        center = center,
+      )
+    }
 
     val ringRadius = 152.dp.toPx()
     drawCircle(
-      color = RedesignColors.ringTrack,
+      color = palette.ringTrack,
       radius = ringRadius,
       center = center,
       style = Stroke(width = 0.7.dp.toPx()),
@@ -246,7 +302,7 @@ private fun HeroProgressRingCanvas(
       val arcTopLeft = Offset(center.x - ringRadius, center.y - ringRadius)
       drawArc(
         brush = Brush.linearGradient(
-          colors = listOf(RedesignColors.goldText, RedesignColors.goldBase),
+          colors = listOf(palette.goldText, palette.goldBase),
           start = Offset(center.x, center.y - ringRadius),
           end = Offset(center.x, center.y + ringRadius),
         ),
@@ -268,6 +324,7 @@ private fun HomeHeroRing(
   countdownFormatter: (String) -> String = { it },
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
   Box(
     modifier = modifier,
     contentAlignment = Alignment.Center,
@@ -288,16 +345,17 @@ private fun HomeHeroRing(
         modifier = Modifier.padding(horizontal = RedesignDimens.sp28),
       ) {
         Text(
-          text = "الأذان القادم",
-          style = RedesignType.nextAzanEyebrow,
+          text = state.nextAzanEyebrow,
+          style = RedesignType.nextAzanEyebrow.copy(color = palette.goldDim),
           maxLines = 1,
         )
         Spacer(Modifier.height(RedesignDimens.sp2))
         Text(
           text = state.nextPrayerLabel,
           style = RedesignType.heroPrayerName.copy(
+            color = palette.textPrimary,
             shadow = Shadow(
-              color = RedesignColors.heroTextShadow,
+              color = palette.heroTextShadow,
               offset = Offset.Zero,
               blurRadius = 30f,
             ),
@@ -314,7 +372,7 @@ private fun HomeHeroRing(
         Spacer(Modifier.height(RedesignDimens.sp5))
         Text(
           text = "${state.nextPrayerTime} • ${state.nextPrayerDateLine}",
-          style = RedesignType.heroTimeAndDate,
+          style = RedesignType.heroTimeAndDate.copy(color = palette.textMuted),
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -329,6 +387,7 @@ private fun HeroCountdownText(
   countdownFlow: StateFlow<String>?,
   countdownFormatter: (String) -> String,
 ) {
+  val palette = LocalRedesignPalette.current
   val text = if (countdownFlow != null) {
     val raw by countdownFlow.collectAsStateWithLifecycle()
     countdownFormatter(raw)
@@ -337,7 +396,7 @@ private fun HeroCountdownText(
   }
   Text(
     text = text,
-    style = RedesignType.heroRemaining,
+    style = RedesignType.heroRemaining.copy(color = palette.goldBright),
     maxLines = 1,
   )
 }
@@ -347,8 +406,10 @@ private fun HomeTimelineBar(
   state: RedesignHomeUiState,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
+  val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
   val clampedProgress = state.progressFraction.coerceIn(0f, 1f)
-  val endpointStyle = RedesignType.chip.copy(color = RedesignColors.textMuted2)
+  val endpointStyle = RedesignType.chip.copy(color = palette.textMuted2)
 
   Column(modifier = modifier.fillMaxWidth()) {
     Row(
@@ -379,10 +440,10 @@ private fun HomeTimelineBar(
       val trackStroke = RedesignDimens.hairline.toPx()
       val dotRadius = 2.dp.toPx()
       val haloRadius = 4.dp.toPx()
-      val dotX = size.width * (1f - clampedProgress)
+      val dotX = if (isRtl) size.width * (1f - clampedProgress) else size.width * clampedProgress
 
       drawLine(
-        color = RedesignColors.ringTrack,
+        color = palette.ringTrack,
         start = Offset(0f, cy),
         end = Offset(size.width, cy),
         strokeWidth = trackStroke,
@@ -390,8 +451,8 @@ private fun HomeTimelineBar(
 
       if (clampedProgress > 0f) {
         drawLine(
-          color = RedesignColors.goldBase,
-          start = Offset(size.width, cy),
+          color = palette.goldBase,
+          start = Offset(if (isRtl) size.width else 0f, cy),
           end = Offset(dotX, cy),
           strokeWidth = trackStroke,
         )
@@ -400,12 +461,12 @@ private fun HomeTimelineBar(
       val clampedDotX = dotX.coerceIn(haloRadius, (size.width - haloRadius).coerceAtLeast(haloRadius))
       val dotCenter = Offset(clampedDotX, cy)
       drawCircle(
-        color = RedesignColors.progressDotHalo,
+        color = palette.progressDotHalo,
         radius = haloRadius,
         center = dotCenter,
       )
       drawCircle(
-        color = RedesignColors.goldBase,
+        color = palette.goldBase,
         radius = dotRadius,
         center = dotCenter,
       )
@@ -415,39 +476,43 @@ private fun HomeTimelineBar(
 
 @Composable
 private fun HomeScheduleHeader(
+  sectionTitle: String,
   hijriDateText: String,
+  toolsContentDescription: String,
+  settingsContentDescription: String,
   onOpenTools: () -> Unit,
   onOpenSettings: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
   Column(modifier = modifier.fillMaxWidth()) {
     Row(
       modifier = Modifier.fillMaxWidth(),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
-        text = "مواقيت اليوم",
-        style = RedesignType.railSectionTitle,
+        text = sectionTitle,
+        style = RedesignType.railSectionTitle.copy(color = palette.textMuted),
         maxLines = 1,
       )
       Spacer(Modifier.weight(1f))
       Text(
         text = hijriDateText,
-        style = RedesignType.chip.copy(color = RedesignColors.textFaint),
+        style = RedesignType.chip.copy(color = palette.textFaint),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
       Spacer(Modifier.width(RedesignDimens.sp9))
       HomeCompactIconButton(
         icon = Icons.Outlined.Apps,
-        contentDescription = "الأدوات الإسلامية",
+        contentDescription = toolsContentDescription,
         onClick = onOpenTools,
         modifier = Modifier.testTag("redesign_home_tools"),
       )
       Spacer(Modifier.width(RedesignDimens.sp6))
       HomeCompactIconButton(
         icon = Icons.Outlined.Settings,
-        contentDescription = "الإعدادات",
+        contentDescription = settingsContentDescription,
         onClick = onOpenSettings,
         modifier = Modifier.testTag("redesign_home_settings"),
       )
@@ -455,7 +520,7 @@ private fun HomeScheduleHeader(
     Spacer(Modifier.height(RedesignDimens.sp7))
     HorizontalDivider(
       thickness = RedesignDimens.hairline,
-      color = RedesignColors.borderStrong,
+      color = palette.borderStrong,
     )
   }
 }
@@ -467,20 +532,21 @@ private fun HomeCompactIconButton(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
   Box(
     modifier = modifier
-      .size(24.dp)
+      .size(28.dp)
       .clip(RedesignShapes.iconBox)
-      .background(RedesignColors.surfaceIcon)
-      .border(RedesignDimens.hairline, RedesignColors.borderHairline, RedesignShapes.iconBox)
+      .background(palette.surfaceIcon)
+      .border(RedesignDimens.hairline, palette.borderHairline, RedesignShapes.iconBox)
       .clickable(onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {
     Icon(
       imageVector = icon,
       contentDescription = contentDescription,
-      tint = RedesignColors.textMuted,
-      modifier = Modifier.size(13.dp),
+      tint = palette.textMuted,
+      modifier = Modifier.size(14.dp),
     )
   }
 }
@@ -491,15 +557,16 @@ private fun HomePrayerRail(
   onOpenPrayerRow: (PrayerName) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
   Row(
     modifier = modifier.fillMaxWidth(),
     verticalAlignment = Alignment.Top,
   ) {
     prayers.forEach { slot ->
-      val itemAlpha = if (slot.isPast && !slot.isNext) 0.4f else 1f
-      val timeColor = if (slot.isNext) RedesignColors.goldBright else RedesignColors.textBody
+      val itemAlpha = if (slot.isPast && !slot.isNext) 0.45f else 1f
+      val timeColor = if (slot.isNext) palette.goldBright else palette.textBody
       val timeWeight = if (slot.isNext) FontWeight.Bold else RedesignType.railTime.fontWeight
-      val nameColor = if (slot.isNext) RedesignColors.goldBright else RedesignColors.textMuted
+      val nameColor = if (slot.isNext) palette.goldBright else palette.textMuted
       val nameWeight = if (slot.isNext) FontWeight.Bold else RedesignType.railName.fontWeight
 
       Column(
@@ -533,7 +600,7 @@ private fun HomePrayerRail(
             modifier = Modifier
               .width(RedesignDimens.sp11)
               .height(RedesignDimens.hairline)
-              .background(RedesignColors.goldBright),
+              .background(palette.goldBright),
           )
         }
       }
