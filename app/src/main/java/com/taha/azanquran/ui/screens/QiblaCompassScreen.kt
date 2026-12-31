@@ -695,7 +695,7 @@ private fun QiblaArCameraHost(
 }
 
 @Composable
-private fun QiblaKaabaMapCard(
+internal fun QiblaKaabaMapCard(
   latitude: Double,
   longitude: Double,
   qiblaBearing: Double,

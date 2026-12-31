@@ -38,18 +38,22 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.taha.azanquran.ui.theme.RedesignColors
+import com.taha.azanquran.localization.AppStrings
+import com.taha.azanquran.localization.LocalAppStrings
+import com.taha.azanquran.ui.theme.LocalRedesignPalette
 import com.taha.azanquran.ui.theme.RedesignDimens
 import com.taha.azanquran.ui.theme.RedesignShapes
 import com.taha.azanquran.ui.theme.RedesignType
 
 /**
  * Shared UI components for Taha Azan `ui-redesign-v1`.
- * Zero emojis, zero drop shadows, strict RTL + Latin digits (0-9).
+ * Zero emojis, zero drop shadows, dynamic Light/Dark + Palette + Language + RTL/LTR.
  */
 
 @Composable
@@ -59,6 +63,8 @@ fun RedesignStatusBar(
   onLocationClick: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
+  val strings = LocalAppStrings.current
   Row(
     modifier = modifier
       .fillMaxWidth()
@@ -77,27 +83,27 @@ fun RedesignStatusBar(
       Icon(
         imageVector = Icons.Outlined.LocationOn,
         contentDescription = null,
-        tint = RedesignColors.textMuted,
+        tint = palette.textMuted,
         modifier = Modifier.size(12.dp),
       )
       Spacer(Modifier.width(RedesignDimens.iconTextGap))
       Text(
         text = cityName,
-        style = RedesignType.statusBar,
+        style = RedesignType.statusBar.copy(color = palette.textMuted),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
     }
 
     Text(
-      text = "طه أذان",
-      style = RedesignType.wordmark,
+      text = strings.appName,
+      style = RedesignType.wordmark.copy(color = palette.goldBase),
       maxLines = 1,
     )
 
     Text(
       text = hijriDateText,
-      style = RedesignType.statusBar,
+      style = RedesignType.statusBar.copy(color = palette.textMuted),
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
     )
@@ -112,7 +118,15 @@ enum class RedesignDockTab(
   QURAN("القرآن", Icons.Outlined.MenuBook),
   QIBLA("القبلة", Icons.Outlined.Explore),
   ATHKAR("الأذكار", Icons.Outlined.AutoAwesome),
-  TOOLS("الأدوات", Icons.Outlined.GridView),
+  TOOLS("الأدوات", Icons.Outlined.GridView);
+
+  fun localizedLabel(strings: AppStrings): String = when (this) {
+    HOME -> strings.navPrayers
+    QURAN -> strings.navQuran
+    QIBLA -> strings.navQibla
+    ATHKAR -> strings.navDhikr
+    TOOLS -> strings.navTools
+  }
 }
 
 @Composable
@@ -121,20 +135,22 @@ fun RedesignBottomBar(
   onSelectTab: (RedesignDockTab) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
+  val strings = LocalAppStrings.current
   Column(
     modifier = modifier
       .fillMaxWidth()
       .background(
         Brush.verticalGradient(
-          0f to RedesignColors.bottomBarBgTop,
-          1f to Color.Transparent,
+          0f to palette.bottomBarBgTop,
+          1f to if (palette.isDark) Color.Transparent else palette.bgDeep,
         ),
       )
       .navigationBarsPadding(),
   ) {
     HorizontalDivider(
       thickness = RedesignDimens.hairline,
-      color = RedesignColors.borderStrong,
+      color = palette.borderStrong,
     )
     Row(
       modifier = Modifier
@@ -145,7 +161,8 @@ fun RedesignBottomBar(
     ) {
       RedesignDockTab.entries.forEach { tab ->
         val isActive = tab == activeTab
-        val tint = if (isActive) RedesignColors.goldDeco else RedesignColors.textDock
+        val tint = if (isActive) palette.goldDeco else palette.textDock
+        val label = tab.localizedLabel(strings)
         Column(
           modifier = Modifier
             .weight(1f)
@@ -157,13 +174,13 @@ fun RedesignBottomBar(
         ) {
           Icon(
             imageVector = tab.icon,
-            contentDescription = tab.labelAr,
+            contentDescription = label,
             tint = tint,
             modifier = Modifier.size(17.dp),
           )
           Spacer(Modifier.height(RedesignDimens.sp4))
           Text(
-            text = tab.labelAr,
+            text = label,
             style = RedesignType.bottomNavLabel.copy(color = tint),
             maxLines = 1,
           )
@@ -182,6 +199,7 @@ fun RedesignScreenHeader(
   trailingText: String? = null,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
   Column(modifier = modifier.fillMaxWidth()) {
     Row(
       modifier = Modifier.fillMaxWidth(),
@@ -190,14 +208,14 @@ fun RedesignScreenHeader(
     ) {
       Text(
         text = title,
-        style = RedesignType.h1,
+        style = RedesignType.h1.copy(color = palette.textPrimary),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
       if (!trailingText.isNullOrBlank()) {
         Text(
           text = trailingText,
-          style = RedesignType.h1Subtitle,
+          style = RedesignType.h1Subtitle.copy(color = palette.textMuted2),
           maxLines = 1,
         )
       }
@@ -205,7 +223,7 @@ fun RedesignScreenHeader(
     Spacer(Modifier.height(RedesignDimens.sp4))
     Text(
       text = subtitle,
-      style = RedesignType.h1Subtitle,
+      style = RedesignType.h1Subtitle.copy(color = palette.textMuted2),
       maxLines = 2,
       overflow = TextOverflow.Ellipsis,
     )
@@ -222,6 +240,8 @@ fun RedesignResumeCard(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
+  val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
   val clamped = progress.coerceIn(0f, 1f)
   Column(
     modifier = modifier
@@ -229,11 +249,11 @@ fun RedesignResumeCard(
       .clip(RedesignShapes.card)
       .background(
         Brush.verticalGradient(
-          0f to RedesignColors.resumeCardTop,
-          1f to RedesignColors.resumeCardBottom,
+          0f to palette.resumeCardTop,
+          1f to palette.resumeCardBottom,
         ),
       )
-      .border(RedesignDimens.hairline, RedesignColors.resumeCardBorder, RedesignShapes.card)
+      .border(RedesignDimens.hairline, palette.resumeCardBorder, RedesignShapes.card)
       .clickable(onClick = onClick)
       .padding(horizontal = RedesignDimens.sp11, vertical = RedesignDimens.sp10),
   ) {
@@ -246,7 +266,7 @@ fun RedesignResumeCard(
         Text(
           text = eyebrow,
           style = RedesignType.rowSubtitle.copy(
-            color = RedesignColors.goldDim,
+            color = palette.goldDim,
             letterSpacing = 1.sp,
           ),
           maxLines = 1,
@@ -254,14 +274,14 @@ fun RedesignResumeCard(
         Spacer(Modifier.height(RedesignDimens.sp3))
         Text(
           text = title,
-          style = RedesignType.rowTitle.copy(color = RedesignColors.textPrimary),
+          style = RedesignType.rowTitle.copy(color = palette.textPrimary),
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(RedesignDimens.sp2))
         Text(
           text = subtitle,
-          style = RedesignType.rowSubtitle,
+          style = RedesignType.rowSubtitle.copy(color = palette.textMuted2),
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -271,13 +291,13 @@ fun RedesignResumeCard(
         modifier = Modifier
           .size(28.dp)
           .clip(CircleShape)
-          .border(RedesignDimens.hairline, RedesignColors.goldBase.copy(alpha = 0.45f), CircleShape),
+          .border(RedesignDimens.hairline, palette.goldBase.copy(alpha = 0.45f), CircleShape),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
           imageVector = Icons.Outlined.PlayArrow,
           contentDescription = null,
-          tint = RedesignColors.goldBright,
+          tint = palette.goldBright,
           modifier = Modifier.size(14.dp),
         )
       }
@@ -289,17 +309,26 @@ fun RedesignResumeCard(
         .height(1.5.dp),
     ) {
       drawLine(
-        color = RedesignColors.ringTrack,
+        color = palette.ringTrack,
         start = Offset(0f, size.height / 2f),
         end = Offset(size.width, size.height / 2f),
         strokeWidth = size.height,
       )
-      drawLine(
-        color = RedesignColors.goldBase,
-        start = Offset(size.width, size.height / 2f),
-        end = Offset(size.width * (1f - clamped), size.height / 2f),
-        strokeWidth = size.height,
-      )
+      if (isRtl) {
+        drawLine(
+          color = palette.goldBase,
+          start = Offset(size.width, size.height / 2f),
+          end = Offset(size.width * (1f - clamped), size.height / 2f),
+          strokeWidth = size.height,
+        )
+      } else {
+        drawLine(
+          color = palette.goldBase,
+          start = Offset(0f, size.height / 2f),
+          end = Offset(size.width * clamped, size.height / 2f),
+          strokeWidth = size.height,
+        )
+      }
     }
   }
 }
@@ -309,16 +338,20 @@ fun RedesignSurahOctagonBadge(
   number: Int,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
   Box(
     modifier = modifier
       .size(22.dp)
       .clip(RedesignShapes.surahOctagon)
-      .background(RedesignColors.surahBadgeBg),
+      .background(palette.surahBadgeBg),
     contentAlignment = Alignment.Center,
   ) {
     Text(
       text = number.toString(),
-      style = RedesignType.ayahBadgeNumber.copy(fontSize = androidx.compose.ui.unit.TextUnit(9f, androidx.compose.ui.unit.TextUnitType.Sp)),
+      style = RedesignType.ayahBadgeNumber.copy(
+        fontSize = androidx.compose.ui.unit.TextUnit(9f, androidx.compose.ui.unit.TextUnitType.Sp),
+        color = palette.goldSoft,
+      ),
       maxLines = 1,
     )
   }
@@ -329,19 +362,21 @@ fun RedesignCircleBackButton(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
+  val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
   Box(
     modifier = modifier
-      .size(25.dp)
+      .size(32.dp)
       .clip(CircleShape)
-      .border(RedesignDimens.hairline, RedesignColors.borderChip, CircleShape)
+      .border(RedesignDimens.hairline, palette.borderChip, CircleShape)
       .clickable(onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {
     Icon(
       imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-      contentDescription = "رجوع",
-      tint = RedesignColors.textBody,
-      modifier = Modifier.size(13.dp),
+      contentDescription = if (isRtl) "رجوع" else "Back",
+      tint = palette.textBody,
+      modifier = Modifier.size(14.dp),
     )
   }
 }
@@ -353,9 +388,10 @@ fun RedesignPillChip(
   selected: Boolean = false,
   onClick: (() -> Unit)? = null,
 ) {
-  val borderColor = if (selected) RedesignColors.goldBright else RedesignColors.borderChip
-  val bgColor = if (selected) RedesignColors.surahBadgeBg else RedesignColors.surfaceCard
-  val textColor = if (selected) RedesignColors.goldBright else RedesignColors.textDock
+  val palette = LocalRedesignPalette.current
+  val borderColor = if (selected) palette.goldBright else palette.borderChip
+  val bgColor = if (selected) palette.surahBadgeBg else palette.surfaceCard
+  val textColor = if (selected) palette.goldBright else palette.textDock
   Box(
     modifier = modifier
       .clip(RedesignShapes.pill)
@@ -379,9 +415,9 @@ fun RedesignToggleSwitch(
   onCheckedChange: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val trackColor = if (checked) RedesignColors.switchOnBg else RedesignColors.switchOffBg
-  val thumbColor = if (checked) RedesignColors.goldBright else RedesignColors.textMuted
-  // RTL: ON puts thumb on the left (Alignment.CenterStart in RTL? Actually Row/Box start=right, end=left!)
+  val palette = LocalRedesignPalette.current
+  val trackColor = if (checked) palette.switchOnBg else palette.switchOffBg
+  val thumbColor = if (checked) palette.goldBright else palette.textMuted
   val thumbAlign = if (checked) Alignment.CenterEnd else Alignment.CenterStart
 
   Box(
@@ -414,6 +450,7 @@ fun RedesignListRow(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
   Column(
     modifier = modifier
       .fillMaxWidth()
@@ -432,14 +469,14 @@ fun RedesignListRow(
       Column(modifier = Modifier.weight(1f)) {
         Text(
           text = title,
-          style = RedesignType.rowTitle,
+          style = RedesignType.rowTitle.copy(color = palette.textBody),
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(RedesignDimens.sp2))
         Text(
           text = subtitle,
-          style = RedesignType.rowSubtitle,
+          style = RedesignType.rowSubtitle.copy(color = palette.textMuted2),
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -448,7 +485,7 @@ fun RedesignListRow(
         Spacer(Modifier.width(RedesignDimens.sp9))
         Text(
           text = trailingTop,
-          style = RedesignType.rowTrailing,
+          style = RedesignType.rowTrailing.copy(color = palette.textFaint),
           maxLines = 1,
         )
       }
@@ -457,14 +494,14 @@ fun RedesignListRow(
         Icon(
           imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
           contentDescription = null,
-          tint = RedesignColors.textFaintest,
+          tint = palette.textFaintest,
           modifier = Modifier.size(14.dp),
         )
       }
     }
     HorizontalDivider(
       thickness = RedesignDimens.hairline,
-      color = RedesignColors.borderHairline,
+      color = palette.borderHairline,
     )
   }
 }

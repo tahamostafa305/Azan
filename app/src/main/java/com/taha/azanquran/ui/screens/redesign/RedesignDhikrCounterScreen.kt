@@ -24,6 +24,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,8 +55,10 @@ import androidx.compose.ui.unit.dp
 import com.taha.azanquran.ui.components.RedesignBottomBar
 import com.taha.azanquran.ui.components.RedesignCircleBackButton
 import com.taha.azanquran.ui.components.RedesignDockTab
-import com.taha.azanquran.ui.theme.RedesignColors
+import com.taha.azanquran.ui.components.RedesignPillChip
+import com.taha.azanquran.ui.theme.LocalRedesignPalette
 import com.taha.azanquran.ui.theme.RedesignDimens
+import com.taha.azanquran.ui.theme.RedesignPalette
 import com.taha.azanquran.ui.theme.RedesignShapes
 import com.taha.azanquran.ui.theme.RedesignType
 
@@ -63,6 +72,12 @@ data class RedesignDhikrCounterUiState(
   val repeatLabel: String,
   val doneRepeats: Int,
   val targetRepeats: Int,
+  val isRtl: Boolean = true,
+  val isBookmarked: Boolean = false,
+  val audioEnabled: Boolean = false,
+  val hapticEnabled: Boolean = false,
+  val isTasbeehMode: Boolean = false,
+  val subtitleTranslation: String? = null,
 )
 
 @Suppress("LongParameterList")
@@ -74,8 +89,16 @@ fun RedesignDhikrCounterScreen(
   onPrevious: () -> Unit,
   onNext: () -> Unit,
   onSelectDockTab: (RedesignDockTab) -> Unit,
+  onIncrementBy: ((Int) -> Unit)? = null,
+  onReset: (() -> Unit)? = null,
+  onToggleBookmark: (() -> Unit)? = null,
+  onToggleAudio: (() -> Unit)? = null,
+  onToggleHaptic: (() -> Unit)? = null,
+  onAddCustomDhikr: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
+  val layoutDir = if (state.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
   val listProgress = if (state.totalCount > 0) {
     ((state.currentIndex + 1).toFloat() / state.totalCount.toFloat()).coerceIn(0f, 1f)
   } else {
@@ -90,11 +113,11 @@ fun RedesignDhikrCounterScreen(
   val canGoPrev = state.currentIndex > 0
   val canGoNext = state.totalCount > 0 && state.currentIndex < state.totalCount - 1
 
-  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+  CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
     Column(
       modifier = modifier
         .fillMaxSize()
-        .background(RedesignColors.backgroundBrush),
+        .background(palette.backgroundBrush),
     ) {
       Column(
         modifier = Modifier
@@ -108,15 +131,60 @@ fun RedesignDhikrCounterScreen(
       ) {
         DhikrCounterTopBar(
           categoryTitle = state.categoryTitle,
-          progressText = "$displayIndex من ${state.totalCount}",
+          progressText = if (state.isRtl) "$displayIndex من ${state.totalCount}" else "$displayIndex / ${state.totalCount}",
+          palette = palette,
+          isBookmarked = state.isBookmarked,
+          onToggleBookmark = onToggleBookmark,
           onBack = onBack,
         )
 
         Spacer(Modifier.height(RedesignDimens.sp10))
 
-        RtlLinearProgressBar(progress = listProgress)
+        DirectionalLinearProgressBar(progress = listProgress, isRtl = state.isRtl, palette = palette)
 
-        Spacer(Modifier.height(RedesignDimens.sp23))
+        if (onToggleAudio != null || onToggleHaptic != null || onReset != null || onAddCustomDhikr != null) {
+          Spacer(Modifier.height(RedesignDimens.sp10))
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(RedesignDimens.sp6, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            if (onToggleAudio != null) {
+              MiniToolIconButton(
+                icon = if (state.audioEnabled) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
+                active = state.audioEnabled,
+                contentDescription = if (state.isRtl) "صوت التسبيح" else "Click Sound",
+                onClick = onToggleAudio,
+              )
+            }
+            if (onToggleHaptic != null) {
+              MiniToolIconButton(
+                icon = Icons.Outlined.Vibration,
+                active = state.hapticEnabled,
+                contentDescription = if (state.isRtl) "الاهتزاز" else "Vibration",
+                onClick = onToggleHaptic,
+              )
+            }
+            if (onReset != null) {
+              MiniToolIconButton(
+                icon = Icons.Outlined.Refresh,
+                active = false,
+                contentDescription = if (state.isRtl) "تصفير" else "Reset",
+                onClick = onReset,
+              )
+            }
+            if (state.isTasbeehMode && onAddCustomDhikr != null) {
+              MiniToolIconButton(
+                icon = Icons.Outlined.Add,
+                active = true,
+                contentDescription = if (state.isRtl) "إضافة ذكر" else "Add Dhikr",
+                onClick = onAddCustomDhikr,
+              )
+            }
+          }
+        }
+
+        Spacer(Modifier.height(RedesignDimens.sp15))
 
         Column(
           modifier = Modifier
@@ -126,16 +194,26 @@ fun RedesignDhikrCounterScreen(
         ) {
           Text(
             text = state.dhikrText,
-            style = RedesignType.dhikrText,
-            textAlign = TextAlign.Right,
+            style = RedesignType.dhikrText.copy(color = palette.textDhikr),
+            textAlign = if (state.isRtl) TextAlign.Right else TextAlign.Left,
             modifier = Modifier.fillMaxWidth(),
           )
+
+          if (!state.subtitleTranslation.isNullOrBlank() && !state.isRtl) {
+            Spacer(Modifier.height(RedesignDimens.sp7))
+            Text(
+              text = state.subtitleTranslation,
+              style = RedesignType.rowSubtitle.copy(color = palette.textMuted),
+              modifier = Modifier.fillMaxWidth(),
+            )
+          }
 
           Spacer(Modifier.height(RedesignDimens.sp11))
 
           DhikrSourceLine(
             repeatLabel = state.repeatLabel,
             sourceLabel = state.sourceLabel,
+            palette = palette,
           )
         }
 
@@ -149,15 +227,33 @@ fun RedesignDhikrCounterScreen(
             doneRepeats = state.doneRepeats,
             targetRepeats = state.targetRepeats,
             progress = repeatProgress,
+            tapLabel = if (state.isRtl) "اضغط للعدّ" else "Tap to count",
+            palette = palette,
             onIncrement = onIncrement,
           )
+        }
+
+        if (state.isTasbeehMode && onIncrementBy != null) {
+          Spacer(Modifier.height(RedesignDimens.sp9))
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(RedesignDimens.sp6, Alignment.CenterHorizontally),
+          ) {
+            RedesignPillChip(text = "+1", onClick = { onIncrementBy(1) })
+            RedesignPillChip(text = "+5", onClick = { onIncrementBy(5) })
+            RedesignPillChip(text = "+33", onClick = { onIncrementBy(33) })
+          }
         }
 
         Spacer(Modifier.height(RedesignDimens.sp9))
 
         Text(
-          text = "أكملت ${state.doneRepeats} من ${state.targetRepeats} — اضغط الدائرة عند كل مرة",
-          style = RedesignType.rowTrailing,
+          text = if (state.isRtl) {
+            "أكملت ${state.doneRepeats} من ${state.targetRepeats} — اضغط الدائرة عند كل مرة"
+          } else {
+            "Completed ${state.doneRepeats} of ${state.targetRepeats}"
+          },
+          style = RedesignType.rowTrailing.copy(color = palette.textFaint),
           textAlign = TextAlign.Center,
           modifier = Modifier.fillMaxWidth(),
         )
@@ -168,6 +264,9 @@ fun RedesignDhikrCounterScreen(
         DhikrNavigationRow(
           canGoPrev = canGoPrev,
           canGoNext = canGoNext,
+          prevLabel = if (state.isRtl) "السابق" else "Previous",
+          nextLabel = if (state.isRtl) "التالي" else "Next",
+          palette = palette,
           onPrevious = onPrevious,
           onNext = onNext,
         )
@@ -182,9 +281,42 @@ fun RedesignDhikrCounterScreen(
 }
 
 @Composable
+private fun MiniToolIconButton(
+  icon: ImageVector,
+  active: Boolean,
+  contentDescription: String,
+  onClick: () -> Unit,
+) {
+  val palette = LocalRedesignPalette.current
+  Box(
+    modifier = Modifier
+      .size(32.dp)
+      .clip(RedesignShapes.iconBox)
+      .background(if (active) palette.surahBadgeBg else palette.surfaceIcon)
+      .border(
+        width = RedesignDimens.hairline,
+        color = if (active) palette.resumeCardBorder else palette.borderHairline,
+        shape = RedesignShapes.iconBox,
+      )
+      .clickable(onClick = onClick),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      imageVector = icon,
+      contentDescription = contentDescription,
+      tint = if (active) palette.goldBright else palette.textMuted,
+      modifier = Modifier.size(16.dp),
+    )
+  }
+}
+
+@Composable
 private fun DhikrCounterTopBar(
   categoryTitle: String,
   progressText: String,
+  palette: RedesignPalette,
+  isBookmarked: Boolean,
+  onToggleBookmark: (() -> Unit)?,
   onBack: () -> Unit,
 ) {
   Row(
@@ -195,22 +327,35 @@ private fun DhikrCounterTopBar(
     Spacer(Modifier.width(RedesignDimens.sp10))
     Text(
       text = categoryTitle,
-      style = RedesignType.readerTitle,
+      style = RedesignType.readerTitle.copy(color = palette.textPrimary),
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
       modifier = Modifier.weight(1f),
     )
-    Spacer(Modifier.width(RedesignDimens.sp10))
+    if (onToggleBookmark != null) {
+      Spacer(Modifier.width(RedesignDimens.sp6))
+      MiniToolIconButton(
+        icon = if (isBookmarked) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+        active = isBookmarked,
+        contentDescription = "حفظ",
+        onClick = onToggleBookmark,
+      )
+    }
+    Spacer(Modifier.width(RedesignDimens.sp9))
     Text(
       text = progressText,
-      style = RedesignType.rowTrailing,
+      style = RedesignType.rowTrailing.copy(color = palette.textFaint),
       maxLines = 1,
     )
   }
 }
 
 @Composable
-private fun RtlLinearProgressBar(progress: Float) {
+private fun DirectionalLinearProgressBar(
+  progress: Float,
+  isRtl: Boolean,
+  palette: RedesignPalette,
+) {
   val clamped = progress.coerceIn(0f, 1f)
   Canvas(
     modifier = Modifier
@@ -219,17 +364,26 @@ private fun RtlLinearProgressBar(progress: Float) {
   ) {
     val yCenter = size.height / 2f
     drawLine(
-      color = RedesignColors.ringTrack,
+      color = palette.ringTrack,
       start = Offset(0f, yCenter),
       end = Offset(size.width, yCenter),
       strokeWidth = size.height,
     )
-    drawLine(
-      color = RedesignColors.goldBase,
-      start = Offset(size.width, yCenter),
-      end = Offset(size.width * (1f - clamped), yCenter),
-      strokeWidth = size.height,
-    )
+    if (isRtl) {
+      drawLine(
+        color = palette.goldBase,
+        start = Offset(size.width, yCenter),
+        end = Offset(size.width * (1f - clamped), yCenter),
+        strokeWidth = size.height,
+      )
+    } else {
+      drawLine(
+        color = palette.goldBase,
+        start = Offset(0f, yCenter),
+        end = Offset(size.width * clamped, yCenter),
+        strokeWidth = size.height,
+      )
+    }
   }
 }
 
@@ -237,20 +391,21 @@ private fun RtlLinearProgressBar(progress: Float) {
 private fun DhikrSourceLine(
   repeatLabel: String,
   sourceLabel: String,
+  palette: RedesignPalette,
 ) {
   val annotated = buildAnnotatedString {
-    withStyle(SpanStyle(color = RedesignColors.goldDim)) {
+    withStyle(SpanStyle(color = palette.goldDim)) {
       append(repeatLabel)
     }
     if (sourceLabel.isNotBlank()) {
-      withStyle(SpanStyle(color = RedesignColors.textMuted2)) {
+      withStyle(SpanStyle(color = palette.textMuted2)) {
         append(" • $sourceLabel")
       }
     }
   }
   Text(
     text = annotated,
-    style = RedesignType.rowSubtitle,
+    style = RedesignType.rowSubtitle.copy(color = palette.textMuted2),
     modifier = Modifier.fillMaxWidth(),
   )
 }
@@ -260,23 +415,25 @@ private fun DhikrCountingRing(
   doneRepeats: Int,
   targetRepeats: Int,
   progress: Float,
+  tapLabel: String,
+  palette: RedesignPalette,
   onIncrement: () -> Unit,
 ) {
   val clamped = progress.coerceIn(0f, 1f)
   Box(
     modifier = Modifier
-      .size(233.dp)
+      .size(216.dp)
       .clip(CircleShape)
       .clickable(onClick = onIncrement),
     contentAlignment = Alignment.Center,
   ) {
     Canvas(modifier = Modifier.fillMaxSize()) {
-      val ringRadius = 97.dp.toPx()
+      val ringRadius = 92.dp.toPx()
       val topLeft = Offset(center.x - ringRadius, center.y - ringRadius)
       val arcSize = Size(ringRadius * 2f, ringRadius * 2f)
 
       drawCircle(
-        color = RedesignColors.dhikrTrack,
+        color = palette.dhikrTrack,
         radius = ringRadius,
         center = center,
         style = Stroke(width = 1.5.dp.toPx()),
@@ -285,7 +442,7 @@ private fun DhikrCountingRing(
       val sweepAngle = 360f * clamped
       if (sweepAngle > 0f) {
         drawArc(
-          color = RedesignColors.goldBase,
+          color = palette.goldBase,
           startAngle = -90f,
           sweepAngle = sweepAngle,
           useCenter = false,
@@ -303,14 +460,14 @@ private fun DhikrCountingRing(
       CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Text(
           text = "$doneRepeats / $targetRepeats",
-          style = RedesignType.dhikrCounter,
+          style = RedesignType.dhikrCounter.copy(color = palette.textPrimary),
           maxLines = 1,
         )
       }
       Spacer(Modifier.height(RedesignDimens.sp4))
       Text(
-        text = "اضغط للعدّ",
-        style = RedesignType.rowSubtitle.copy(color = RedesignColors.goldDim),
+        text = tapLabel,
+        style = RedesignType.rowSubtitle.copy(color = palette.goldDim),
         maxLines = 1,
       )
     }
@@ -321,6 +478,9 @@ private fun DhikrCountingRing(
 private fun DhikrNavigationRow(
   canGoPrev: Boolean,
   canGoNext: Boolean,
+  prevLabel: String,
+  nextLabel: String,
+  palette: RedesignPalette,
   onPrevious: () -> Unit,
   onNext: () -> Unit,
 ) {
@@ -330,17 +490,19 @@ private fun DhikrNavigationRow(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     DhikrCapsuleButton(
-      label = "السابق",
+      label = prevLabel,
       icon = Icons.AutoMirrored.Outlined.ArrowBack,
       iconLeading = true,
       enabled = canGoPrev,
+      palette = palette,
       onClick = onPrevious,
     )
     DhikrCapsuleButton(
-      label = "التالي",
+      label = nextLabel,
       icon = Icons.AutoMirrored.Outlined.ArrowForward,
       iconLeading = false,
       enabled = canGoNext,
+      palette = palette,
       onClick = onNext,
     )
   }
@@ -352,18 +514,11 @@ private fun DhikrCapsuleButton(
   icon: ImageVector,
   iconLeading: Boolean,
   enabled: Boolean,
+  palette: RedesignPalette,
   onClick: () -> Unit,
 ) {
-  val contentColor = if (enabled) {
-    RedesignColors.textBody
-  } else {
-    RedesignColors.textFaintest
-  }
-  val borderColor = if (enabled) {
-    RedesignColors.borderChip
-  } else {
-    RedesignColors.borderHairline
-  }
+  val contentColor = if (enabled) palette.textBody else palette.textFaintest
+  val borderColor = if (enabled) palette.borderChip else palette.borderHairline
 
   Row(
     modifier = Modifier

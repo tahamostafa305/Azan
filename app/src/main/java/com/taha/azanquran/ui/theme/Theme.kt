@@ -20,6 +20,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -946,9 +947,20 @@ fun NoorAzanTheme(
     }
   }
 
+  val redesignPalette = remember(colorScheme, accents, themePalette, useDark, useDynamicColor) {
+    resolveRedesignPalette(
+      colorScheme = colorScheme,
+      accents = accents,
+      palette = themePalette,
+      isDark = useDark,
+      isDynamicColor = useDynamicColor,
+    )
+  }
+
   CompositionLocalProvider(
     LocalTahaPaletteColors provides accents,
     LocalActiveThemePalette provides themePalette,
+    LocalRedesignPalette provides redesignPalette,
   ) {
     MaterialTheme(
       colorScheme = colorScheme,

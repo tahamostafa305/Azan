@@ -50,7 +50,7 @@ import com.taha.azanquran.ui.components.RedesignScreenHeader
 import com.taha.azanquran.ui.components.RedesignSkyBackdrop
 import com.taha.azanquran.ui.components.RedesignStatusBar
 import com.taha.azanquran.ui.components.SkyPeriod
-import com.taha.azanquran.ui.theme.RedesignColors
+import com.taha.azanquran.ui.theme.LocalRedesignPalette
 import com.taha.azanquran.ui.theme.RedesignDimens
 import com.taha.azanquran.ui.theme.RedesignShapes
 import com.taha.azanquran.ui.theme.RedesignType
@@ -103,11 +103,13 @@ fun RedesignToolsScreen(
     }
   }
 
-  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+  val palette = LocalRedesignPalette.current
+  val layoutDir = if (state.isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
+  CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
     Box(
       modifier = modifier
         .fillMaxSize()
-        .background(RedesignColors.backgroundBrush),
+        .background(palette.backgroundBrush),
     ) {
       RedesignSkyBackdrop(
         period = period,
@@ -179,7 +181,7 @@ fun RedesignToolsScreen(
                     text = if (state.isArabic) "لا توجد أدوات مطابقة للبحث" else "No matching tools found",
                     style = RedesignType.rowSubtitle.copy(
                       fontSize = 12.sp,
-                      color = RedesignColors.textMuted,
+                      color = palette.textMuted,
                     ),
                     maxLines = 1,
                   )
@@ -191,7 +193,7 @@ fun RedesignToolsScreen(
                   item(key = "section_${category.key}") {
                     Text(
                       text = category.localizedLabel(state.isArabic),
-                      style = RedesignType.settingsGroup,
+                      style = RedesignType.settingsGroup.copy(color = palette.goldDim),
                       maxLines = 1,
                       modifier = Modifier
                         .fillMaxWidth()
@@ -242,20 +244,21 @@ private fun ToolsSearchBar(
   onQueryChange: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
   Row(
     modifier = modifier
       .fillMaxWidth()
       .height(35.dp)
       .clip(RedesignShapes.pill)
-      .background(RedesignColors.surfaceCard)
-      .border(RedesignDimens.hairline, RedesignColors.borderField, RedesignShapes.pill)
+      .background(palette.surfaceCard)
+      .border(RedesignDimens.hairline, palette.borderField, RedesignShapes.pill)
       .padding(horizontal = RedesignDimens.sp13),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Icon(
       imageVector = Icons.Outlined.Search,
       contentDescription = null,
-      tint = RedesignColors.textFaint,
+      tint = palette.textFaint,
       modifier = Modifier.size(13.dp),
     )
     Spacer(Modifier.width(RedesignDimens.sp7))
@@ -266,7 +269,7 @@ private fun ToolsSearchBar(
       if (query.isEmpty()) {
         Text(
           text = if (isArabic) "ابحث عن أداة (الزكاة، الإذاعة، المساجد...)" else "Search tools...",
-          style = RedesignType.tab.copy(color = RedesignColors.textFaint),
+          style = RedesignType.tab.copy(color = palette.textFaint),
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
@@ -275,8 +278,8 @@ private fun ToolsSearchBar(
         value = query,
         onValueChange = onQueryChange,
         singleLine = true,
-        textStyle = RedesignType.settingsRowTitle.copy(color = RedesignColors.textBody),
-        cursorBrush = SolidColor(RedesignColors.goldBright),
+        textStyle = RedesignType.settingsRowTitle.copy(color = palette.textBody),
+        cursorBrush = SolidColor(palette.goldBright),
         modifier = Modifier
           .fillMaxWidth()
           .testTag("redesign_tools_search"),
@@ -287,7 +290,7 @@ private fun ToolsSearchBar(
       Icon(
         imageVector = Icons.Outlined.Close,
         contentDescription = if (isArabic) "مسح البحث" else "Clear search",
-        tint = RedesignColors.textFaint,
+        tint = palette.textFaint,
         modifier = Modifier
           .size(13.dp)
           .clickable { onQueryChange("") },
@@ -327,11 +330,12 @@ private fun ToolGridCard(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val palette = LocalRedesignPalette.current
   Column(
     modifier = modifier
       .clip(RedesignShapes.card)
-      .background(RedesignColors.surfaceCard)
-      .border(RedesignDimens.hairline, RedesignColors.borderHairline, RedesignShapes.card)
+      .background(palette.surfaceCard)
+      .border(RedesignDimens.hairline, palette.borderHairline, RedesignShapes.card)
       .clickable(onClick = onClick)
       .testTag(item.testTag)
       .padding(horizontal = RedesignDimens.sp11, vertical = RedesignDimens.sp11),
@@ -345,13 +349,13 @@ private fun ToolGridCard(
         modifier = Modifier
           .size(28.dp)
           .clip(RedesignShapes.iconBox)
-          .background(RedesignColors.surfaceIcon),
+          .background(palette.surfaceIcon),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
           imageVector = item.icon,
           contentDescription = null,
-          tint = RedesignColors.goldDeco,
+          tint = palette.goldDeco,
           modifier = Modifier.size(15.dp),
         )
       }
@@ -359,8 +363,8 @@ private fun ToolGridCard(
         Box(
           modifier = Modifier
             .clip(RedesignShapes.pill)
-            .background(RedesignColors.surahBadgeBg)
-            .border(RedesignDimens.hairline, RedesignColors.resumeCardBorder, RedesignShapes.pill)
+            .background(palette.surahBadgeBg)
+            .border(RedesignDimens.hairline, palette.resumeCardBorder, RedesignShapes.pill)
             .padding(horizontal = RedesignDimens.sp6, vertical = RedesignDimens.sp2),
           contentAlignment = Alignment.Center,
         ) {
@@ -368,7 +372,7 @@ private fun ToolGridCard(
             text = item.badge,
             style = RedesignType.chip.copy(
               fontSize = 8.sp,
-              color = RedesignColors.goldBright,
+              color = palette.goldBright,
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -379,14 +383,14 @@ private fun ToolGridCard(
     Spacer(Modifier.height(RedesignDimens.sp9))
     Text(
       text = item.localizedTitle(isArabic),
-      style = RedesignType.rowTitle,
+      style = RedesignType.rowTitle.copy(color = palette.textBody),
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
     )
     Spacer(Modifier.height(RedesignDimens.sp2))
     Text(
       text = item.localizedSubtitle(isArabic),
-      style = RedesignType.rowSubtitle,
+      style = RedesignType.rowSubtitle.copy(color = palette.textMuted2),
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
     )

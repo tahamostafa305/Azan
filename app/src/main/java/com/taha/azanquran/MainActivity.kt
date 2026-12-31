@@ -146,12 +146,14 @@ import com.taha.azanquran.ui.screens.SettingsScreen
 import com.taha.azanquran.ui.screens.WorshipProfileScreen
 import com.taha.azanquran.ui.screens.redesign.RedesignAthkarRoute
 import com.taha.azanquran.ui.screens.redesign.RedesignHomeRoute
+import com.taha.azanquran.ui.screens.redesign.RedesignPrayerTrackerScreen
 import com.taha.azanquran.ui.screens.redesign.RedesignQiblaRoute
 import com.taha.azanquran.ui.screens.redesign.RedesignQuranRoute
 import com.taha.azanquran.ui.screens.redesign.RedesignToolsRoute
 import com.taha.azanquran.ui.screens.redesign.UiModePreferences
 import com.taha.azanquran.ui.theme.LocalTahaPaletteColors
 import com.taha.azanquran.ui.theme.NoorAzanTheme
+import com.taha.azanquran.ui.theme.RedesignModalTheme
 import com.taha.azanquran.ui.theme.dynamicColorFlow
 import com.taha.azanquran.ui.theme.isDynamicColorEnabled
 import com.taha.azanquran.ui.viewmodel.PrayerDashboardViewModel
@@ -193,6 +195,7 @@ private data class NavTab(
 class MainActivity : ComponentActivity() {
   private var pendingNavRoute by mutableStateOf<String?>(null)
   private var pendingAthkarPeriod by mutableStateOf<String?>(null)
+  private var pendingHomeSection by mutableStateOf<String?>(null)
   private var pendingQuranTarget by mutableStateOf<Pair<Int, Int?>?>(null)
   private var pendingOpenKhatmah by mutableStateOf(false)
   private var playUpdateEvent by mutableStateOf<PlayUpdateState?>(null)
@@ -274,10 +277,12 @@ class MainActivity : ComponentActivity() {
       AzanAppRoot(
         pendingNavRoute = pendingNavRoute,
         pendingAthkarPeriod = pendingAthkarPeriod,
+        pendingHomeSection = pendingHomeSection,
         pendingQuranTarget = pendingQuranTarget,
         pendingOpenKhatmah = pendingOpenKhatmah,
         onConsumePendingNav = { pendingNavRoute = null },
         onConsumePendingAthkarPeriod = { pendingAthkarPeriod = null },
+        onConsumePendingHomeSection = { pendingHomeSection = null },
         onConsumePendingQuranTarget = { pendingQuranTarget = null },
         onConsumePendingKhatmah = { pendingOpenKhatmah = false },
         playUpdateEvent = playUpdateEvent,
@@ -491,13 +496,24 @@ class MainActivity : ComponentActivity() {
 
     val dest = intent?.getStringExtra(AzanNotificationHelper.EXTRA_NAV_DESTINATION)
     when (dest) {
+      AzanNotificationHelper.NAV_DESTINATION_PRAYERS -> {
+        pendingNavRoute = Routes.PRAYERS
+        pendingHomeSection = intent.getStringExtra(AzanNotificationHelper.EXTRA_HOME_SECTION)
+      }
       AzanNotificationHelper.NAV_DESTINATION_DHIKR -> {
         pendingNavRoute = Routes.DHIKR
         pendingAthkarPeriod = intent.getStringExtra(AzanNotificationHelper.EXTRA_ATHKAR_PERIOD)
       }
       AzanNotificationHelper.NAV_DESTINATION_PROFILE -> pendingNavRoute = Routes.PROFILE
+      AzanNotificationHelper.NAV_DESTINATION_OPTIMIZATION_GUIDE -> pendingNavRoute = Routes.OPTIMIZATION_GUIDE
       "qibla" -> pendingNavRoute = Routes.QIBLA
-      "quran" -> pendingNavRoute = Routes.QURAN
+      AzanNotificationHelper.NAV_DESTINATION_QURAN -> {
+        pendingNavRoute = Routes.QURAN
+        val targetSurah = intent.getIntExtra(AzanNotificationHelper.EXTRA_QURAN_SURAH, 0)
+        if (targetSurah in 1..114) {
+          pendingQuranTarget = targetSurah to 1
+        }
+      }
     }
   }
 }
@@ -506,10 +522,12 @@ class MainActivity : ComponentActivity() {
 fun AzanAppRoot(
   pendingNavRoute: String? = null,
   pendingAthkarPeriod: String? = null,
+  pendingHomeSection: String? = null,
   pendingQuranTarget: Pair<Int, Int?>? = null,
   pendingOpenKhatmah: Boolean = false,
   onConsumePendingNav: () -> Unit = {},
   onConsumePendingAthkarPeriod: () -> Unit = {},
+  onConsumePendingHomeSection: () -> Unit = {},
   onConsumePendingQuranTarget: () -> Unit = {},
   onConsumePendingKhatmah: () -> Unit = {},
   playUpdateEvent: PlayUpdateState? = null,
@@ -599,10 +617,12 @@ fun AzanAppRoot(
           onOpenLanguageDialog = { showLanguageDialog = true },
           pendingNavRoute = pendingNavRoute,
           pendingAthkarPeriod = pendingAthkarPeriod,
+          pendingHomeSection = pendingHomeSection,
           pendingQuranTarget = pendingQuranTarget,
           pendingOpenKhatmah = pendingOpenKhatmah,
           onConsumePendingNav = onConsumePendingNav,
           onConsumePendingAthkarPeriod = onConsumePendingAthkarPeriod,
+          onConsumePendingHomeSection = onConsumePendingHomeSection,
           onConsumePendingQuranTarget = onConsumePendingQuranTarget,
           onConsumePendingKhatmah = onConsumePendingKhatmah,
           onCheckPlayUpdate = onCheckPlayUpdate,
@@ -612,22 +632,27 @@ fun AzanAppRoot(
         )
       }
 
+      val isNewUiForRootDialogs by UiModePreferences.observe(rootContext).collectAsStateWithLifecycle()
       if (showLanguageDialog) {
-        LanguageSelectorDialog(
-          selectedLanguage = appSettings.language,
-          onSelect = { prayerViewModel.setLanguage(it) },
-          onDismiss = { showLanguageDialog = false },
-        )
+        RedesignModalTheme(enabled = isNewUiForRootDialogs) {
+          LanguageSelectorDialog(
+            selectedLanguage = appSettings.language,
+            onSelect = { prayerViewModel.setLanguage(it) },
+            onDismiss = { showLanguageDialog = false },
+          )
+        }
       }
 
       if (settingsLoaded && appSettings.onboardingCompleted) {
         availableGitHubRelease?.let { release ->
-          com.taha.azanquran.ui.components.WhatsNewUpdateDialog(
-            release = release,
-            isRtl = appSettings.language.isRtl,
-            onUpdateNow = { onInstallGitHubRelease(release) },
-            onDismiss = onDismissGitHubRelease,
-          )
+          RedesignModalTheme(enabled = isNewUiForRootDialogs) {
+            com.taha.azanquran.ui.components.WhatsNewUpdateDialog(
+              release = release,
+              isRtl = appSettings.language.isRtl,
+              onUpdateNow = { onInstallGitHubRelease(release) },
+              onDismiss = onDismissGitHubRelease,
+            )
+          }
         }
       }
     }
@@ -641,10 +666,12 @@ private fun AzanMainScaffold(
   onOpenLanguageDialog: () -> Unit,
   pendingNavRoute: String? = null,
   pendingAthkarPeriod: String? = null,
+  pendingHomeSection: String? = null,
   pendingQuranTarget: Pair<Int, Int?>? = null,
   pendingOpenKhatmah: Boolean = false,
   onConsumePendingNav: () -> Unit = {},
   onConsumePendingAthkarPeriod: () -> Unit = {},
+  onConsumePendingHomeSection: () -> Unit = {},
   onConsumePendingQuranTarget: () -> Unit = {},
   onConsumePendingKhatmah: () -> Unit = {},
   onCheckPlayUpdate: (onResult: (Boolean, Int?, Boolean) -> Unit) -> Unit = { cb -> cb(false, null, false) },
@@ -890,6 +917,8 @@ private fun AzanMainScaffold(
   var showVoicesStudioSheet by remember { mutableStateOf(false) }
   var showZakatSheet by remember { mutableStateOf(false) }
   var showGreetingStudioSheet by remember { mutableStateOf(false) }
+  var editingPrayerAlert by remember { mutableStateOf<PrayerName?>(null) }
+  var showHijriConverterSheet by remember { mutableStateOf(false) }
 
   val navController = rememberNavController()
   val navBackStack by navController.currentBackStackEntryAsState()
@@ -900,7 +929,10 @@ private fun AzanMainScaffold(
   val isRedesignActive = useNewUi && !showClassicSettingsInNewUi &&
     (currentRoute == Routes.PRAYERS || currentRoute == Routes.QURAN ||
       currentRoute == Routes.QIBLA || currentRoute == Routes.DHIKR ||
-      currentRoute == Routes.TOOLS || currentRoute == Routes.SETTINGS)
+      currentRoute == Routes.TOOLS || currentRoute == Routes.SETTINGS ||
+      currentRoute == Routes.PROFILE || currentRoute == Routes.MONTHLY_CALENDAR ||
+      currentRoute == Routes.TRAVEL || currentRoute == Routes.OPTIMIZATION_GUIDE ||
+      currentRoute == Routes.MUEZZIN_PACKS)
   val onSelectRedesignDockTab: (RedesignDockTab) -> Unit = { tab ->
     showClassicSettingsInNewUi = false
     when (tab) {
@@ -921,7 +953,11 @@ private fun AzanMainScaffold(
       }
       RedesignDockTab.ATHKAR -> {
         redesignStartInTasbeeh = false
-        navController.navigate(Routes.DHIKR) { launchSingleTop = true }
+        navController.navigate(Routes.DHIKR) {
+          popUpTo(Routes.PRAYERS) { saveState = true }
+          launchSingleTop = true
+          restoreState = true
+        }
       }
       RedesignDockTab.TOOLS -> navController.navigate(Routes.TOOLS) {
         popUpTo(Routes.PRAYERS) { saveState = true }
@@ -963,13 +999,27 @@ private fun AzanMainScaffold(
     } else if (pendingQuranTarget != null) {
       val (surahNum, ayahNum) = pendingQuranTarget
       if (surahNum in 1..114) {
-        quranViewModel.openSurah(surahNum, ayahNum)
+        if (useNewUi) {
+          quranViewModel.openFullScreenMushafForSurah(surahNum, ayahNum ?: 1)
+        } else {
+          quranViewModel.openSurah(surahNum, ayahNum)
+        }
       }
       onConsumePendingQuranTarget()
     }
     val targetRoute = pendingNavRoute ?: return@LaunchedEffect
-    navController.navigate(targetRoute) {
-      launchSingleTop = true
+    if (targetRoute == Routes.PRAYERS || targetRoute == Routes.QURAN || targetRoute == Routes.QIBLA ||
+      targetRoute == Routes.DHIKR || targetRoute == Routes.TOOLS || targetRoute == Routes.PROFILE
+    ) {
+      navController.navigate(targetRoute) {
+        popUpTo(Routes.PRAYERS) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+      }
+    } else {
+      navController.navigate(targetRoute) {
+        launchSingleTop = true
+      }
     }
     onConsumePendingNav()
   }
@@ -1105,7 +1155,7 @@ private fun AzanMainScaffold(
 
         val isDeviceOffline by rememberIsDeviceOffline()
         Column(modifier = Modifier.weight(1f).fillMaxSize()) {
-          if (!isFullScreenMushaf && !isRedesignActive) {
+          if (!isFullScreenMushaf && (!isRedesignActive || isDeviceOffline)) {
             OfflineStatusIndicator(
               isOffline = isDeviceOffline,
               label = if (appSettings.language.isRtl) "تعمل في وضع الأوفلاين" else "Working in offline mode",
@@ -1146,8 +1196,32 @@ private fun AzanMainScaffold(
                     navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                   },
                   onOpenTools = { navigateTab(Routes.TOOLS) },
-                  onOpenLocation = { prayerViewModel.refreshGpsLocation() },
-                  onOpenPrayerRow = { navigateTab(Routes.TOOLS) },
+                  onOpenLocation = {
+                    if (hasLocationPermission) prayerViewModel.refreshGpsLocation() else requestLocationWithRationale()
+                  },
+                  onOpenPrayerRow = { prayer -> editingPrayerAlert = prayer },
+                  hasLocationPermission = hasLocationPermission,
+                  hasNotificationPermission = hasNotificationPermission,
+                  onRequestLocation = requestLocationWithRationale,
+                  onRequestNotification = requestNotificationWithRationale,
+                  onOpenOptimizationGuide = {
+                    navController.navigate(Routes.OPTIMIZATION_GUIDE) { launchSingleTop = true }
+                  },
+                  onToggleMosqueQuietMode = { prayerViewModel.toggleMosqueQuietMode() },
+                  onOpenHijriConverter = { showHijriConverterSheet = true },
+                  onOpenImsakiyah = { showImsakiyahSheet = true },
+                  onOpenMosqueDirectory = { showMosqueDirectorySheet = true },
+                  onToggleTodayFasting = { prayerViewModel.toggleTodayFasting() },
+                  onToggleFastingDay = { dateKey, hijriLabel, fastType ->
+                    prayerViewModel.toggleFastingDay(dateKey, hijriLabel, fastType)
+                  },
+                  onOpenAddCustomEvent = { navigateTab(Routes.MONTHLY_CALENDAR) },
+                  onDeleteCustomEvent = { prayerViewModel.deleteCustomHijriEvent(it) },
+                  onToggleRamadanCheckin = { dateKey, key ->
+                    prayerViewModel.toggleRamadanDailyCheckin(dateKey, key)
+                  },
+                  pendingHomeSection = pendingHomeSection,
+                  onConsumePendingHomeSection = onConsumePendingHomeSection,
                 )
               } else {
               val dashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
@@ -1251,15 +1325,37 @@ private fun AzanMainScaffold(
               }
             }
             composable(Routes.QURAN) {
-              if (useNewUi) {
+              val quranUi by quranViewModel.uiState.collectAsStateWithLifecycle()
+              if (useNewUi && !quranUi.isFullScreenMushafOpen) {
                 RedesignQuranRoute(
                   prayerViewModel = prayerViewModel,
                   quranViewModel = quranViewModel,
                   onSelectDockTab = onSelectRedesignDockTab,
-                  onOpenLocation = { prayerViewModel.refreshGpsLocation() },
+                  onOpenLocation = {
+                    if (hasLocationPermission) prayerViewModel.refreshGpsLocation() else requestLocationWithRationale()
+                  },
+                  miniPlayerSlot = if (quranUi.playbackState.surahNumber != null) {
+                    {
+                      RedesignModalTheme(enabled = true) {
+                        com.taha.azanquran.ui.screens.QuranAudioMiniBar(
+                          playback = quranUi.playbackState,
+                          onTogglePlayPause = { quranViewModel.togglePlayPause() },
+                          onPrevious = { quranViewModel.playPreviousAyah() },
+                          onNext = { quranViewModel.playNextAyah() },
+                          onStop = { quranViewModel.stopAudio() },
+                          onOpenPlayingSurah = {
+                            quranUi.playbackState.surahNumber?.let { sNum ->
+                              quranViewModel.openFullScreenMushafForSurah(sNum, quranUi.playbackState.currentAyahNumber)
+                            }
+                          },
+                        )
+                      }
+                    }
+                  } else {
+                    null
+                  },
                 )
               } else {
-              val quranUi by quranViewModel.uiState.collectAsStateWithLifecycle()
               QuranScreen(
                 uiState = quranUi,
                 onSearchChange = { quranViewModel.updateSearchQuery(it) },
@@ -1337,6 +1433,8 @@ private fun AzanMainScaffold(
                 RedesignQiblaRoute(
                   prayerViewModel = prayerViewModel,
                   onSelectDockTab = onSelectRedesignDockTab,
+                  hasLocationPermission = hasLocationPermission,
+                  onRequestLocation = requestLocationWithRationale,
                 )
               } else {
               val dashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
@@ -1360,7 +1458,7 @@ private fun AzanMainScaffold(
                     when (item.destination) {
                       RedesignToolDestination.TASBEEH -> {
                         redesignStartInTasbeeh = true
-                        navController.navigate(Routes.DHIKR) { launchSingleTop = true }
+                        navigateTab(Routes.DHIKR)
                       }
                       RedesignToolDestination.PERSONAL_DUAS -> showPersonalDuaSheet = true
                       RedesignToolDestination.QADA -> showProfileQadaSheet = true
@@ -1475,6 +1573,47 @@ private fun AzanMainScaffold(
               val dailyDhikrTotal by worshipViewModel.dailyDhikrTotal.collectAsStateWithLifecycle()
               val exemptionPauseEnabled by worshipViewModel.exemptionPauseEnabled.collectAsStateWithLifecycle()
               val qadaProgress by prayerViewModel.qadaProgressFlow.collectAsStateWithLifecycle()
+              if (useNewUi) {
+                val dashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
+                val profileName = (profileState as? UiState.Success)?.data?.displayName
+                  ?: UserProfileEntity.DEFAULT_PROFILE_NAME
+                val logs = (logsState as? UiState.Success)?.data.orEmpty()
+                val currentPrayer = dashboardUi.schedule?.entries
+                  ?.lastOrNull { it.epochMillis <= System.currentTimeMillis() }?.prayer
+                val rawCity = dashboardUi.schedule?.cityName ?: appSettings.activeCity.name
+                RedesignPrayerTrackerScreen(
+                  cityName = if (appSettings.language.isRtl) {
+                    com.taha.azanquran.ui.screens.redesign.localizeCityNameArabic(rawCity)
+                  } else {
+                    rawCity
+                  },
+                  hijriDateText = dashboardUi.schedule?.hijriDate.orEmpty(),
+                  currentPrayer = currentPrayer,
+                  todayDateKey = currentDateKey,
+                  displayName = profileName,
+                  logs = logs,
+                  streakSummary = prayerStreakSummary,
+                  eveningReminderEnabled = appSettings.prayerTrackerReminderEnabled,
+                  eveningReminderMinutes = appSettings.prayerTrackerReminderMinutes,
+                  exemptionPauseEnabled = exemptionPauseEnabled,
+                  qadaRemainingCount = qadaProgress.totalPrayersRemaining,
+                  language = appSettings.language,
+                  use24Hour = appSettings.use24Hour,
+                  onTogglePrayer = { worshipViewModel.togglePrayer(it) },
+                  onToggleExemptionPause = { worshipViewModel.setExemptionPauseEnabled(it) },
+                  onOpenQadaTracker = { showProfileQadaSheet = true },
+                  onOpenSettings = {
+                    showClassicSettingsInNewUi = false
+                    navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
+                  },
+                  onOpenAboutAndPrivacy = { showAboutPrivacy = true },
+                  onOpenLocation = {
+                    if (hasLocationPermission) prayerViewModel.refreshGpsLocation() else requestLocationWithRationale()
+                  },
+                  onSelectDockTab = onSelectRedesignDockTab,
+                  onStatusMessage = { prayerViewModel.notifyStatus(it) },
+                )
+              } else {
               WorshipProfileScreen(
                 profileState = profileState,
                 logsState = logsState,
@@ -1516,6 +1655,7 @@ private fun AzanMainScaffold(
                 onRecordQuranAyahsRead = { worshipViewModel.recordQuranReading(it) },
                 onAddQadaFastDay = { prayerViewModel.adjustQadaFasts(1) },
               )
+              }
             }
             composable(Routes.DHIKR) {
               if (useNewUi) {
@@ -1524,7 +1664,11 @@ private fun AzanMainScaffold(
                   worshipViewModel = worshipViewModel,
                   initialStartInCounter = redesignStartInTasbeeh,
                   onSelectDockTab = onSelectRedesignDockTab,
-                  onOpenLocation = { prayerViewModel.refreshGpsLocation() },
+                  onOpenLocation = {
+                    if (hasLocationPermission) prayerViewModel.refreshGpsLocation() else requestLocationWithRationale()
+                  },
+                  initialAthkarPeriod = pendingAthkarPeriod,
+                  onConsumeInitialAthkarPeriod = onConsumePendingAthkarPeriod,
                 )
               } else {
               val dailyDhikrItems by worshipViewModel.dailyDhikrList.collectAsStateWithLifecycle()
@@ -1681,6 +1825,42 @@ private fun AzanMainScaffold(
   }
   }
 
+  val toolsDashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
+  val toolsProfileState by worshipViewModel.profileState.collectAsStateWithLifecycle()
+  val toolsSenderName = (toolsProfileState as? UiState.Success)?.data?.displayName
+    ?: UserProfileEntity.DEFAULT_PROFILE_NAME
+
+  RedesignModalTheme(enabled = useNewUi) {
+  editingPrayerAlert?.let { prayer ->
+    val currentConfig = toolsDashboardUi.settings.reminderConfigs[prayer]
+      ?: com.taha.azanquran.domain.model.PrayerReminderConfig(prayer)
+    com.taha.azanquran.ui.components.PrayerAlertCustomizationSheet(
+      initialConfig = currentConfig,
+      onDismiss = { editingPrayerAlert = null },
+      onSave = { updated ->
+        prayerViewModel.updateReminderConfig(updated)
+        editingPrayerAlert = null
+      },
+      onTestAlert = { prayerViewModel.testPrayerNotification(it) },
+      onTestPreReminder = { prayerViewModel.testPrePrayerNotification(it) },
+      onTestIqamah = { prayerViewModel.testIqamahNotification(it) },
+    )
+  }
+
+  if (showHijriConverterSheet) {
+    com.taha.azanquran.ui.components.HijriConverterSheet(
+      initialGregorianDate = toolsDashboardUi.currentGregorianDate ?: java.util.Calendar.getInstance().let { cal ->
+        com.taha.azanquran.domain.prayer.GregorianDate(
+          year = cal.get(java.util.Calendar.YEAR),
+          month = cal.get(java.util.Calendar.MONTH) + 1,
+          day = cal.get(java.util.Calendar.DAY_OF_MONTH),
+        )
+      },
+      language = appSettings.language,
+      onDismiss = { showHijriConverterSheet = false },
+    )
+  }
+
   if (showQuranRadioSheet) {
     QuranRadioSheet(
       language = appSettings.language,
@@ -1751,11 +1931,6 @@ private fun AzanMainScaffold(
       onDismiss = { showProfileQadaSheet = false },
     )
   }
-
-  val toolsDashboardUi by prayerViewModel.uiState.collectAsStateWithLifecycle()
-  val toolsProfileState by worshipViewModel.profileState.collectAsStateWithLifecycle()
-  val toolsSenderName = (toolsProfileState as? UiState.Success)?.data?.displayName
-    ?: UserProfileEntity.DEFAULT_PROFILE_NAME
 
   if (showVoicesStudioSheet) {
     val activeDefaultSound = toolsDashboardUi.settings.reminderConfigs[PrayerName.FAJR]?.sound
@@ -1834,6 +2009,7 @@ private fun AzanMainScaffold(
     hasLocationPermission = hasLocationPermission,
     onRequestLocationPermission = requestLocationWithRationale,
   )
+  }
 }
 
 @Composable
