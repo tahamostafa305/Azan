@@ -80,6 +80,55 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest :app:lintDebug :wear:lintDebug --stacktrace
 
+      - name: Build debug APK for PR testing
+        if: github.event_name == 'pull_request'
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Upload app-debug.apk artifact
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      - name: Build signed release APK for PR testing
+        id: signed_pr_apk
+        if: github.event_name == 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'upload' }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "signed_built=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets unavailable in this PR context; skipping signed release APK."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+          fi
+          export KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/app-release-signed.apk
+          rm -f my-upload-key.jks
+          echo "signed_built=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload app-release-signed.apk artifact
+        if: github.event_name == 'pull_request' && steps.signed_pr_apk.outputs.signed_built == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-signed-apk
+          path: app/build/outputs/apk/release/app-release-signed.apk
+          retention-days: 14
+
       - name: Run Detekt static analysis
         id: detekt
         run: |

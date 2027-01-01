@@ -321,7 +321,8 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
       )
 
       val displayCity = if (isAr) localizeCityNameArabic(schedule.cityName) else schedule.cityName
-      val cityWithBearing = "${displayCity} • ${schedule.qiblaBearingDegrees.toInt()}°"
+      val qiblaPrefix = if (isAr) "قبلة" else "Qibla"
+      val cityWithBearing = "$displayCity • $qiblaPrefix ${schedule.qiblaBearingDegrees.toInt()}°"
 
       val resolvedDynamic = CountdownWidgetThemeStore.resolveDynamicPaletteOrNull(context, theme)
       val primaryTextColor = resolvedDynamic?.primaryTextColor ?: theme.primaryTextColor
@@ -332,7 +333,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         resolvedDynamic?.effectiveCardBackgroundArgb ?: theme.previewSurfaceHex.toInt(),
       )
       val trackColor = resolvedDynamic?.trackColor ?: if (isLightBg) 0x29162B24 else 0x338B94A6
-      val progressValue = BigNextPrayerWidget4x2Provider.computeRingProgress(
+      val progressValue = computeRingProgress(
         schedule.entries.map { it.epochMillis },
         nextEntry.epochMillis,
         nowMillis,
@@ -449,6 +450,17 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
       }
 
       return views to snapshot.nextRefreshDelayMillis
+    }
+
+    internal fun computeRingProgress(
+      entryEpochs: List<Long>,
+      nextEpochMillis: Long,
+      nowMillis: Long,
+    ): Int {
+      val prevEpoch = entryEpochs.lastOrNull { it <= nowMillis } ?: (nextEpochMillis - 6L * 3600L * 1000L)
+      val span = (nextEpochMillis - prevEpoch).coerceAtLeast(1L)
+      val elapsed = (nowMillis - prevEpoch).coerceIn(0L, span)
+      return ((elapsed.toFloat() / span.toFloat()) * 1000f).toInt().coerceIn(0, 1000)
     }
 
     private fun togglePrayerPendingIntent(

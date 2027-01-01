@@ -116,7 +116,6 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
     fun requestUpdate(context: Context) {
       requestMainWidgetUpdate(context)
       CompactPrayerWidgetProvider.requestUpdate(context)
-      BigNextPrayerWidget4x2Provider.updateAllWidgets(context)
       BigNextPrayerWidget4x4Provider.updateAllWidgets(context)
       DailyAyahWidgetProvider.requestUpdate(context)
       QuranRadioWidgetProvider.requestUpdate(context)
@@ -169,25 +168,13 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
       settings: UserAppSettings,
       nowMillis: Long,
       elapsedRealtimeMillis: Long,
-      minHeightDp: Int = 110,
-    ): Pair<RemoteViews, Long> {
-      val (views, delay) = if (minHeightDp >= 300) {
-        BigNextPrayerWidget4x4Provider.buildRemoteViews(
-          context,
-          settings,
-          nowMillis,
-          elapsedRealtimeMillis,
-        )
-      } else {
-        BigNextPrayerWidget4x2Provider.buildRemoteViews(
-          context,
-          settings,
-          nowMillis,
-          elapsedRealtimeMillis,
-        )
-      }
-      return views to delay
-    }
+      @Suppress("UNUSED_PARAMETER") minHeightDp: Int = 300,
+    ): Pair<RemoteViews, Long> = BigNextPrayerWidget4x4Provider.buildRemoteViews(
+      context,
+      settings,
+      nowMillis,
+      elapsedRealtimeMillis,
+    )
 
     internal fun scheduleNextRefresh(context: Context, delayMillis: Long) {
       val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return

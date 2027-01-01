@@ -69,7 +69,7 @@ class BigNextPrayerWidgetThemeTest {
       CountdownWidgetThemeStore.getThemeForWidget(app, 103),
     )
 
-    BigNextPrayerWidget4x2Provider().onDeleted(app, intArrayOf(101))
+    BigNextPrayerWidget4x4Provider().onDeleted(app, intArrayOf(101))
     assertEquals(
       CountdownWidgetTheme.REDESIGN_NIGHT,
       CountdownWidgetThemeStore.getThemeForWidget(app, 101),
@@ -83,59 +83,6 @@ class BigNextPrayerWidgetThemeTest {
     assertEquals(
       CountdownWidgetTheme.REDESIGN_NIGHT,
       CountdownWidgetThemeStore.getThemeForWidget(app, 102),
-    )
-  }
-
-  @Test
-  fun buildRemoteViews_4x2_appliesAllThreeThemesWithDistinctColors() {
-    val cairo = OfflineCities.findById("cairo")
-    val settings = UserAppSettings(activeCity = cairo, language = AppLanguage.AR)
-    val now = System.currentTimeMillis()
-    val elapsed = 100_000L
-
-    val observedPrimaryColors = mutableMapOf<CountdownWidgetTheme, Int>()
-    val observedAccentColors = mutableMapOf<CountdownWidgetTheme, Int>()
-    val observedSecondaryColors = mutableMapOf<CountdownWidgetTheme, Int>()
-
-    CountdownWidgetTheme.entries.forEach { theme ->
-      val (remoteViews, rawDelay) = BigNextPrayerWidget4x2Provider.buildRemoteViews(
-        context = app,
-        settings = settings,
-        nowMillis = now,
-        elapsedRealtimeMillis = elapsed,
-        theme = theme,
-      )
-      assertTrue(rawDelay > 0L)
-
-      val inflated = remoteViews.apply(app, FrameLayout(app))
-      val container = inflated.findViewById<android.view.View>(R.id.widget_container)
-      val brandView = inflated.findViewById<TextView>(R.id.big4x2_brand)
-      val cityView = inflated.findViewById<TextView>(R.id.big4x2_city)
-      val nextLabelView = inflated.findViewById<TextView>(R.id.big4x2_next_prayer_label)
-      val nextNameView = inflated.findViewById<TextView>(R.id.big4x2_next_prayer_name)
-      val nextTimeView = inflated.findViewById<TextView>(R.id.big4x2_next_prayer_time)
-      val startsInView = inflated.findViewById<TextView>(R.id.big4x2_starts_in)
-      val chronometer = inflated.findViewById<Chronometer>(R.id.big4x2_countdown)
-
-      assertNotNull(container.background)
-      assertEquals(theme.accentTextColor, brandView.currentTextColor)
-      assertEquals(theme.primaryTextColor, cityView.currentTextColor)
-      assertEquals(theme.secondaryTextColor, nextLabelView.currentTextColor)
-      assertEquals(theme.primaryTextColor, nextNameView.currentTextColor)
-      assertEquals(theme.accentTextColor, nextTimeView.currentTextColor)
-      assertEquals(theme.secondaryTextColor, startsInView.currentTextColor)
-      assertEquals(theme.accentTextColor, chronometer.currentTextColor)
-
-      observedPrimaryColors[theme] = nextNameView.currentTextColor
-      observedAccentColors[theme] = chronometer.currentTextColor
-      observedSecondaryColors[theme] = startsInView.currentTextColor
-    }
-
-    assertEquals(4, observedPrimaryColors.values.toSet().size)
-    assertEquals(4, observedSecondaryColors.values.toSet().size)
-    assertNotEquals(
-      observedAccentColors[CountdownWidgetTheme.EMERALD_GOLD],
-      observedAccentColors[CountdownWidgetTheme.WARM_PARCHMENT],
     )
   }
 
@@ -282,27 +229,6 @@ class BigNextPrayerWidgetThemeTest {
     val darkColor = 0xFF1E293B.toInt()
     WidgetStyleHelper.setWidgetColor(app, darkColor)
 
-    val (rv4x2Dark, delay4x2Dark) = BigNextPrayerWidget4x2Provider.buildRemoteViews(
-      context = app,
-      settings = settings,
-      nowMillis = now,
-      elapsedRealtimeMillis = elapsed,
-      theme = CountdownWidgetTheme.FOLLOW_SETTINGS,
-    )
-    assertTrue(delay4x2Dark > 0L)
-    val inflated4x2Dark = rv4x2Dark.apply(app, FrameLayout(app))
-    val container4x2Dark = inflated4x2Dark.findViewById<View>(R.id.widget_container)
-    assertRoundedGradientBackground(container4x2Dark, expectedTintArgb = darkColor)
-    assertNotNull(inflated4x2Dark.findViewById<View>(R.id.big4x2_radio_row).background)
-    assertEquals(
-      CountdownWidgetTheme.FOLLOW_SETTINGS.primaryTextColor,
-      inflated4x2Dark.findViewById<TextView>(R.id.big4x2_next_prayer_name).currentTextColor,
-    )
-    assertEquals(
-      CountdownWidgetTheme.FOLLOW_SETTINGS.accentTextColor,
-      inflated4x2Dark.findViewById<Chronometer>(R.id.big4x2_countdown).currentTextColor,
-    )
-
     val (rv4x4Dark, delay4x4Dark) = BigNextPrayerWidget4x4Provider.buildRemoteViews(
       context = app,
       settings = settings,
@@ -327,31 +253,6 @@ class BigNextPrayerWidgetThemeTest {
     // Light global color -> dark text + light pill on light background
     val lightColor = 0xFFF5ECD7.toInt()
     WidgetStyleHelper.setWidgetColor(app, lightColor)
-
-    val (rv4x2Light, delay4x2Light) = BigNextPrayerWidget4x2Provider.buildRemoteViews(
-      context = app,
-      settings = settings,
-      nowMillis = now,
-      elapsedRealtimeMillis = elapsed,
-      theme = CountdownWidgetTheme.FOLLOW_SETTINGS,
-    )
-    assertTrue(delay4x2Light > 0L)
-    val inflated4x2Light = rv4x2Light.apply(app, FrameLayout(app))
-    val container4x2Light = inflated4x2Light.findViewById<View>(R.id.widget_container)
-    assertRoundedGradientBackground(container4x2Light, expectedTintArgb = lightColor)
-    assertNotNull(inflated4x2Light.findViewById<View>(R.id.big4x2_radio_row).background)
-    assertEquals(
-      CountdownWidgetTheme.WARM_PARCHMENT.primaryTextColor,
-      inflated4x2Light.findViewById<TextView>(R.id.big4x2_next_prayer_name).currentTextColor,
-    )
-    assertEquals(
-      CountdownWidgetTheme.WARM_PARCHMENT.accentTextColor,
-      inflated4x2Light.findViewById<Chronometer>(R.id.big4x2_countdown).currentTextColor,
-    )
-    assertEquals(
-      CountdownWidgetTheme.WARM_PARCHMENT.secondaryTextColor,
-      inflated4x2Light.findViewById<TextView>(R.id.big4x2_starts_in).currentTextColor,
-    )
 
     val (rv4x4Light, delay4x4Light) = BigNextPrayerWidget4x4Provider.buildRemoteViews(
       context = app,
@@ -420,23 +321,7 @@ class BigNextPrayerWidgetThemeTest {
         )
       }
 
-      // Also verify the inflated 4x2 and 4x4 widgets keep rounded 24dp shape and apply the accessible colors
-      val (rv4x2, _) = BigNextPrayerWidget4x2Provider.buildRemoteViews(
-        context = app,
-        settings = settings,
-        nowMillis = now,
-        elapsedRealtimeMillis = elapsed,
-        theme = CountdownWidgetTheme.FOLLOW_SETTINGS,
-      )
-      val inflated4x2 = rv4x2.apply(app, FrameLayout(app))
-      assertRoundedGradientBackground(inflated4x2.findViewById(R.id.widget_container), expectedTintArgb = null)
-      val startsIn4x2 = inflated4x2.findViewById<TextView>(R.id.big4x2_starts_in).currentTextColor
-      assertEquals("$label 4x2 starts_in color", palette.secondaryTextColor, startsIn4x2)
-      assertTrue(
-        "$label 4x2 starts_in on real shipped pill must be >= 4.5:1",
-        CountdownWidgetThemeStore.contrastRatio(startsIn4x2, renderedPillArgb) >= 4.5,
-      )
-
+      // Also verify the inflated 4x4 widget keeps rounded 24dp shape and applies the accessible colors
       val (rv4x4, _) = BigNextPrayerWidget4x4Provider.buildRemoteViews(
         context = app,
         settings = settings,

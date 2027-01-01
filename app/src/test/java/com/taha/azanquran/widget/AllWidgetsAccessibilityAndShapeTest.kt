@@ -72,14 +72,14 @@ class AllWidgetsAccessibilityAndShapeTest {
 
       val bgArgb = CountdownWidgetTheme.REDESIGN_NIGHT.previewSurfaceHex.toInt()
       val cardTextIds = listOf(
-        "city" to R.id.big4x2_city,
-        "hijri" to R.id.big4x2_hijri,
-        "next_prayer_label" to R.id.big4x2_next_prayer_label,
-        "next_prayer_name" to R.id.big4x2_next_prayer_name,
-        "next_prayer_time" to R.id.big4x2_next_prayer_time,
-        "countdown" to R.id.big4x2_countdown,
-        "fajr_time" to R.id.big4x2_fajr_time,
-        "isha_time" to R.id.big4x2_isha_time,
+        "city" to R.id.big4x4_city_hijri,
+        "hijri" to R.id.big4x4_hijri,
+        "next_prayer_label" to R.id.big4x4_next_prayer_label,
+        "next_prayer_name" to R.id.big4x4_next_prayer_name,
+        "next_prayer_time" to R.id.big4x4_next_prayer_time,
+        "countdown" to R.id.big4x4_countdown,
+        "fajr_time" to R.id.big4x4_fajr_time,
+        "isha_time" to R.id.big4x4_isha_time,
       )
       cardTextIds.forEach { (name, id) ->
         val color = inflated.findViewById<TextView>(id).currentTextColor

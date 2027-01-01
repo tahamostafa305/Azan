@@ -4,12 +4,13 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_redesign_night_4x4"
+    android:gravity="center_vertical"
     android:layoutDirection="rtl"
     android:orientation="vertical"
-    android:paddingStart="13dp"
-    android:paddingTop="15dp"
-    android:paddingEnd="13dp"
-    android:paddingBottom="13dp">
+    android:paddingStart="10dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="6dp">
 
     <!-- Header Bar -->
     <LinearLayout
@@ -74,13 +75,13 @@
     <!-- Large Golden Progress Ring -->
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="3dp"
-        android:layout_weight="1">
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp">
 
         <FrameLayout
-            android:layout_width="172dp"
-            android:layout_height="172dp"
+            android:id="@+id/big4x4_ring_container"
+            android:layout_width="190dp"
+            android:layout_height="190dp"
             android:layout_gravity="center">
 
             <ProgressBar
@@ -164,6 +165,7 @@
 
     <!-- 3x2 RTL Prayer Grid -->
     <LinearLayout
+        android:id="@+id/big4x4_prayer_grid"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
@@ -486,8 +488,8 @@
 
         <ImageView
             android:id="@+id/big4x4_radio_play"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
             android:layout_marginStart="6dp"
             android:background="@drawable/widget_radio_play_btn_bg"
             android:contentDescription="@string/widget_radio_play_pause"
@@ -496,8 +498,8 @@
 
         <ImageView
             android:id="@+id/big4x4_radio_next"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:layout_marginStart="4dp"
             android:contentDescription="@string/widget_radio_next"
             android:src="@drawable/ic_widget_next" />

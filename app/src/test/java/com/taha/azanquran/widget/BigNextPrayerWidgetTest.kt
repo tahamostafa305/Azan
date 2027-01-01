@@ -42,29 +42,21 @@ class BigNextPrayerWidgetTest {
   }
 
   @Test
-  fun clampRefreshDelayMillis_enforcesAtLeastOneMinuteForBothProviders() {
+  fun clampRefreshDelayMillis_enforcesAtLeastOneMinute() {
     val minInterval = 60_000L
-    assertEquals(minInterval, BigNextPrayerWidget4x2Provider.MIN_REFRESH_INTERVAL_MS)
     assertEquals(minInterval, BigNextPrayerWidget4x4Provider.MIN_REFRESH_INTERVAL_MS)
 
     listOf(-10_000L, 0L, 1_000L, 5_000L, 59_999L, 60_000L).forEach { raw ->
-      assertEquals(minInterval, BigNextPrayerWidget4x2Provider.clampRefreshDelayMillis(raw))
       assertEquals(minInterval, BigNextPrayerWidget4x4Provider.clampRefreshDelayMillis(raw))
     }
 
-    assertEquals(120_000L, BigNextPrayerWidget4x2Provider.clampRefreshDelayMillis(120_000L))
     assertEquals(900_000L, BigNextPrayerWidget4x4Provider.clampRefreshDelayMillis(900_000L))
   }
 
   @Test
-  fun manifest_registersBothBigWidgetProvidersForUpdateWithoutDuplicateBootCompleted() {
+  fun manifest_registersOnly4x4BigWidgetProviderForUpdateWithoutDuplicateBootCompleted() {
     val pm = app.packageManager
     val flags = PackageManager.ResolveInfoFlags.of(0)
-    val expectedProviders = listOf(
-      BigNextPrayerWidget4x2Provider::class.java.name,
-      BigNextPrayerWidget4x4Provider::class.java.name,
-    )
-
     val updateReceivers = pm.queryBroadcastReceivers(
       Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setPackage(app.packageName),
       flags,
@@ -75,17 +67,14 @@ class BigNextPrayerWidgetTest {
       flags,
     ).map { it.activityInfo.name }.toSet()
 
-    expectedProviders.forEach { providerName ->
-      assertTrue(
-        "Expected $providerName to be registered for APPWIDGET_UPDATE",
-        updateReceivers.contains(providerName),
-      )
-      assertFalse(
-        "Expected $providerName NOT to duplicate BOOT_COMPLETED (handled by BootCompletedReceiver)",
-        bootReceivers.contains(providerName),
-      )
-    }
-
+    assertTrue(
+      "Expected BigNextPrayerWidget4x4Provider to be registered for APPWIDGET_UPDATE",
+      updateReceivers.contains(BigNextPrayerWidget4x4Provider::class.java.name),
+    )
+    assertFalse(
+      "Expected BigNextPrayerWidget4x4Provider NOT to duplicate BOOT_COMPLETED",
+      bootReceivers.contains(BigNextPrayerWidget4x4Provider::class.java.name),
+    )
     assertTrue(
       "Expected BootCompletedReceiver to be registered for BOOT_COMPLETED",
       bootReceivers.contains(BootCompletedReceiver::class.java.name),
@@ -93,16 +82,12 @@ class BigNextPrayerWidgetTest {
   }
 
   @Test
-  fun requestUpdateAfterReboot_updatesBothBigWidgetsCleanly() = runBlocking {
+  fun requestUpdateAfterReboot_updates4x4WidgetCleanly() = runBlocking {
     val widgetManager = AppWidgetManager.getInstance(app)
     val shadowWidgetManager = Shadows.shadowOf(widgetManager)
     val alarmManager = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     val shadowAlarm = Shadows.shadowOf(alarmManager)
 
-    val id4x2 = shadowWidgetManager.createWidget(
-      BigNextPrayerWidget4x2Provider::class.java,
-      R.layout.widget_big_next_prayer_4x2,
-    )
     val id4x4 = shadowWidgetManager.createWidget(
       BigNextPrayerWidget4x4Provider::class.java,
       R.layout.widget_big_next_prayer_4x4,
@@ -110,58 +95,21 @@ class BigNextPrayerWidgetTest {
 
     NoorAzanWidgetProvider.requestUpdate(app)
 
-    // Pump main looper while IO coroutines launched by updateAllWidgets complete and schedule refresh alarms
     var attempts = 0
-    while (attempts < 80 && shadowAlarm.scheduledAlarms.size < 2) {
+    while (attempts < 80 && shadowAlarm.scheduledAlarms.isEmpty()) {
       Shadows.shadowOf(Looper.getMainLooper()).idle()
       delay(50L)
       attempts++
     }
     Shadows.shadowOf(Looper.getMainLooper()).idle()
 
-    assertNotNull("Expected 4x2 widget view to be updated via NoorAzanWidgetProvider.requestUpdate", shadowWidgetManager.getViewFor(id4x2))
-    assertNotNull("Expected 4x4 widget view to be updated via NoorAzanWidgetProvider.requestUpdate", shadowWidgetManager.getViewFor(id4x4))
+    assertNotNull("Expected 4x4 widget view to be updated", shadowWidgetManager.getViewFor(id4x4))
     assertTrue(
-      "Expected both 4x2 and 4x4 refresh alarms scheduled after reboot update (found ${shadowAlarm.scheduledAlarms.size})",
-      shadowAlarm.scheduledAlarms.size >= 2,
+      "Expected 4x4 refresh alarm scheduled after reboot update",
+      shadowAlarm.scheduledAlarms.isNotEmpty(),
     )
 
-    BigNextPrayerWidget4x2Provider().onDisabled(app)
     BigNextPrayerWidget4x4Provider().onDisabled(app)
-  }
-
-  @Test
-  fun buildRemoteViews_4x2_rendersCleanlyForArabicAndEnglish() {
-    val cairo = OfflineCities.findById("cairo")
-    val now = System.currentTimeMillis()
-    val elapsed = 100_000L
-
-    listOf(AppLanguage.AR to "طه أذان", AppLanguage.EN to "Taha Azan").forEach { (lang, expectedBrand) ->
-      val settings = UserAppSettings(activeCity = cairo, language = lang)
-      val (remoteViews, rawDelay) = BigNextPrayerWidget4x2Provider.buildRemoteViews(
-        context = app,
-        settings = settings,
-        nowMillis = now,
-        elapsedRealtimeMillis = elapsed,
-      )
-      assertTrue(rawDelay > 0L)
-      assertTrue(BigNextPrayerWidget4x2Provider.clampRefreshDelayMillis(rawDelay) >= 60_000L)
-
-      val inflated = remoteViews.apply(app, FrameLayout(app))
-      val brandView = inflated.findViewById<TextView>(R.id.big4x2_brand)
-      val cityView = inflated.findViewById<TextView>(R.id.big4x2_city)
-      val nameView = inflated.findViewById<TextView>(R.id.big4x2_next_prayer_name)
-      val timeView = inflated.findViewById<TextView>(R.id.big4x2_next_prayer_time)
-      val chronometer = inflated.findViewById<Chronometer>(R.id.big4x2_countdown)
-
-      assertNotNull(brandView)
-      assertEquals(expectedBrand, brandView.text.toString())
-      assertTrue(cityView.text.toString().isNotBlank())
-      assertTrue(nameView.text.toString().isNotBlank())
-      assertTrue(timeView.text.toString().isNotBlank())
-      assertNotNull(chronometer)
-      assertTrue(chronometer.isCountDown)
-    }
   }
 
   @Test
@@ -214,20 +162,11 @@ class BigNextPrayerWidgetTest {
   }
 
   @Test
-  fun updateWidgets_schedulesAndCancelsPeriodicAlarmsForBothBigWidgets() = runBlocking {
+  fun updateWidgets_schedulesAndCancelsPeriodicAlarmFor4x4Widget() = runBlocking {
     val widgetManager = AppWidgetManager.getInstance(app)
     val shadowWidgetManager = Shadows.shadowOf(widgetManager)
     val alarmManager = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     val shadowAlarm = Shadows.shadowOf(alarmManager)
-
-    val id4x2 = shadowWidgetManager.createWidget(
-      BigNextPrayerWidget4x2Provider::class.java,
-      R.layout.widget_big_next_prayer_4x2,
-    )
-    BigNextPrayerWidget4x2Provider.updateWidgets(app, widgetManager, intArrayOf(id4x2))
-    assertNotNull("Expected 4x2 refresh alarm", shadowAlarm.peekNextScheduledAlarm())
-    BigNextPrayerWidget4x2Provider().onDisabled(app)
-    assertNull("Expected 4x2 refresh alarm cancelled", shadowAlarm.peekNextScheduledAlarm())
 
     val id4x4 = shadowWidgetManager.createWidget(
       BigNextPrayerWidget4x4Provider::class.java,

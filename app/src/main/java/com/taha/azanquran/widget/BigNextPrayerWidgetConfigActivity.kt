@@ -103,7 +103,6 @@ class BigNextPrayerWidgetConfigActivity : ComponentActivity() {
             savedWidgetColorArgb = savedWidgetColor,
             onSave = { selectedTheme ->
               CountdownWidgetThemeStore.setThemeForWidget(this, appWidgetId, selectedTheme)
-              BigNextPrayerWidget4x2Provider.updateAllWidgets(this)
               BigNextPrayerWidget4x4Provider.updateAllWidgets(this)
               setResult(
                 RESULT_OK,
