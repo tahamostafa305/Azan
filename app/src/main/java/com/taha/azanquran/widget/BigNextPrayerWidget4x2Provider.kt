@@ -157,8 +157,7 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
                 nowMillis = now,
                 elapsedRealtimeMillis = elapsed,
                 theme = theme,
-                targetWidthDp = sizeF.width,
-                targetHeightDp = sizeF.height,
+                targetSize = sizeF,
               )
               if (rawDelay < minRawDelay) minRawDelay = rawDelay
               sizeMap[sizeF] = sizedViews
@@ -171,8 +170,7 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
               nowMillis = now,
               elapsedRealtimeMillis = elapsed,
               theme = theme,
-              targetWidthDp = fallbackSize.width,
-              targetHeightDp = fallbackSize.height,
+              targetSize = fallbackSize,
             )
             if (rawDelay < minRawDelay) minRawDelay = rawDelay
             widgetId to views
@@ -199,8 +197,7 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
       nowMillis: Long,
       elapsedRealtimeMillis: Long,
       theme: CountdownWidgetTheme = CountdownWidgetTheme.REDESIGN_NIGHT,
-      targetWidthDp: Float = 250f,
-      targetHeightDp: Float = 141f,
+      targetSize: android.util.SizeF = android.util.SizeF(250f, 141f),
     ): Pair<RemoteViews, Long> {
       val strings = stringsFor(settings.language)
       val isAr = settings.language.isRtl
@@ -339,7 +336,7 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
 
       WidgetResponsiveSizing.applyTo4x2Views(
         views = views,
-        spec = WidgetResponsiveSizing.computeSpec(targetWidthDp, targetHeightDp),
+        spec = WidgetResponsiveSizing.computeSpec(targetSize.width, targetSize.height),
       )
 
       return views to snapshot.nextRefreshDelayMillis

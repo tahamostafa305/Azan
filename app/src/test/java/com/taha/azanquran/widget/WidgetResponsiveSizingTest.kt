@@ -32,6 +32,8 @@ class WidgetResponsiveSizingTest {
     val s4x4 = WidgetResponsiveSizing.computeSpec(250f, 300f)
     val s5x5 = WidgetResponsiveSizing.computeSpec(320f, 380f)
 
+    assertFalse(s4x2.showPrayerGrid)
+    assertTrue(s4x3.showPrayerGrid)
     assertTrue(s4x4.ringDiameterDp > s4x3.ringDiameterDp)
     assertTrue(s5x5.ringDiameterDp > s4x4.ringDiameterDp)
 
