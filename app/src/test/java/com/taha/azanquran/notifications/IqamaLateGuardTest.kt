@@ -26,8 +26,8 @@ class IqamaLateGuardTest {
   fun setUp() {
     context = ApplicationProvider.getApplicationContext()
     notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    Shadows.shadowOf(notificationManager).deleteAll()
-    context.getSharedPreferences(PrayerNotificationService.PREFS_SCHEDULE_REGISTRY, Context.MODE_PRIVATE)
+    notificationManager.cancelAll()
+    context.getSharedPreferences("taha_notification_schedule_registry", Context.MODE_PRIVATE)
       .edit()
       .clear()
       .commit()
