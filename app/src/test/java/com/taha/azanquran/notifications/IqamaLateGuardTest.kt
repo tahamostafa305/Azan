@@ -1,5 +1,7 @@
 package com.taha.azanquran.notifications
 
+import android.Manifest
+import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -25,6 +27,7 @@ class IqamaLateGuardTest {
   @Before
   fun setUp() {
     context = ApplicationProvider.getApplicationContext()
+    Shadows.shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
     notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     notificationManager.cancelAll()
     context.getSharedPreferences("taha_notification_schedule_registry", Context.MODE_PRIVATE)
