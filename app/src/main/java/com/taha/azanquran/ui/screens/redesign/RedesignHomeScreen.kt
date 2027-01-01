@@ -73,12 +73,12 @@ import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.localization.LocalAppStrings
 import com.taha.azanquran.localization.stringsFor
 import com.taha.azanquran.ui.components.CardMotionMode
+import com.taha.azanquran.ui.components.CopperPrayerCardBeamOverlay
 import com.taha.azanquran.ui.components.RedesignBottomBar
 import com.taha.azanquran.ui.components.RedesignDockTab
 import com.taha.azanquran.ui.components.RedesignSkyBackdrop
 import com.taha.azanquran.ui.components.RedesignStatusBar
 import com.taha.azanquran.ui.components.SkyPeriod
-import com.taha.azanquran.ui.components.copperPrayerCardBeam
 import com.taha.azanquran.ui.components.rememberCopperBeamState
 import com.taha.azanquran.ui.theme.LocalRedesignPalette
 import com.taha.azanquran.ui.theme.MotionTokens
@@ -354,14 +354,11 @@ private fun HomeHeroRing(
     modifier = modifier,
     contentAlignment = Alignment.Center,
   ) {
-    Box(
-      modifier = Modifier
-        .matchParentSize()
-        .copperPrayerCardBeam(
-          beamState = beamState,
-          cornerRadius = 20.dp,
-          baseStrokeWidth = 1.dp,
-        ),
+    CopperPrayerCardBeamOverlay(
+      beamState = beamState,
+      modifier = Modifier.matchParentSize(),
+      cornerRadius = 20.dp,
+      baseStrokeWidth = 1.dp,
     )
     Box(
       modifier = Modifier.size(320.dp),

@@ -1,23 +1,26 @@
 package com.taha.azanquran.ui.components
 
-import android.graphics.BlurMaskFilter
 import android.graphics.Matrix
 import android.graphics.Paint as AndroidPaint
 import android.graphics.Path as AndroidPath
 import android.graphics.PathMeasure
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.os.Build
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -73,7 +76,7 @@ object CopperBeamDefaults {
   val CopperBase = Color(0xFFBE704A)
   val BeamCore = Color(0xFFFFF6EE)
 
-  const val BASE_BORDER_ALPHA = 0.58f
+  const val BASE_BORDER_ALPHA = 0.65f
   const val PULSE_MIN_ALPHA = 0.85f
   const val PULSE_MAX_ALPHA = 1.00f
   const val PULSE_PERIOD_MS = 2_000
@@ -84,13 +87,15 @@ object CopperBeamDefaults {
   const val FAST_ORBIT_MS = 1_500
 
   const val TAIL_FRACTION = 0.17f
-  const val INTERIOR_GLOW_ALPHA = 0.15f
+  const val INTERIOR_GLOW_ALPHA = 0.06f
 
-  val HeadStrokeWidth: Dp = 6.dp
-  val BodyStrokeWidth: Dp = 32.dp
-  val HaloInnerBlur: Dp = 20.dp
-  val HaloOuterBlur: Dp = 60.dp
-  val InteriorGlowRadius: Dp = 300.dp
+  val CoreStrokeWidth: Dp = 4.dp
+  val HaloBlurRadius: Dp = 20.dp
+  val InteriorGlowRadius: Dp = 220.dp
+
+  // Layered halo strokes (widest -> narrowest), working identically from API 24+.
+  val HaloLayerWidths: List<Dp> = listOf(44.dp, 28.dp, 16.dp, 8.dp)
+  val HaloLayerAlphas: FloatArray = floatArrayOf(0.04f, 0.09f, 0.18f, 0.40f)
 }
 
 /**
@@ -211,11 +216,305 @@ fun rememberCopperBeamState(
 
 /**
  * Purely decorative copper border & orbiting beam overlay for the next-prayer card.
- * - Zero allocations inside draw (all [Paint], [Path], [PathMeasure], [Matrix], and [RadialGradient]
- *   objects are cached in [drawWithCache]).
- * - Follows rounded corners via [PathMeasure] clockwise.
- * - Never announces anything to TalkBack.
- * - Does not start an infinite transition for the beam orbit when [beamState.isOrbitActive] is false.
+ * Uses layered copper strokes from API 24+ (44dp/28dp/16dp/8dp) plus a soft
+ * `Modifier.blur(20.dp)` halo layer on API 31+, with an unblurred 4dp `#FFF6EE` core.
+ * Zero allocations inside draw; never announces anything to TalkBack.
+ */
+@Composable
+fun CopperPrayerCardBeamOverlay(
+  beamState: CopperBeamState,
+  modifier: Modifier = Modifier,
+  cornerRadius: Dp = 20.dp,
+  baseStrokeWidth: Dp = 1.dp,
+) {
+  val pulseFactor = rememberCopperPulseFactor(beamState.pulseEnabled)
+  val orbitProgress = rememberCopperOrbitProgress(beamState)
+
+  Box(modifier = modifier.clearAndSetSemantics { }) {
+    // Layer 1: Base border (65% copper, subtle pulse) + subtle 220dp copper glow (max 6%)
+    Box(
+      modifier = Modifier
+        .matchParentSize()
+        .copperBaseAndGlow(
+          orbitProgress = orbitProgress,
+          pulseFactor = pulseFactor,
+          cornerRadius = cornerRadius,
+          baseStrokeWidth = baseStrokeWidth,
+        ),
+    )
+
+    if (orbitProgress >= 0f) {
+      // Layer 2: Multi-stroke copper halo (blurred on API 31+ for extra softness)
+      val haloBlurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Modifier.blur(
+          radius = CopperBeamDefaults.HaloBlurRadius,
+          edgeTreatment = BlurredEdgeTreatment.Unbounded,
+        )
+      } else {
+        Modifier
+      }
+      Box(
+        modifier = Modifier
+          .matchParentSize()
+          .then(haloBlurModifier)
+          .copperBeamHaloStrokes(
+            orbitProgress = orbitProgress,
+            cornerRadius = cornerRadius,
+            baseStrokeWidth = baseStrokeWidth,
+          ),
+      )
+
+      // Layer 3: Crisp 4dp #FFF6EE core (no circle/dot at head; brightest at head)
+      Box(
+        modifier = Modifier
+          .matchParentSize()
+          .copperBeamCoreStroke(
+            orbitProgress = orbitProgress,
+            cornerRadius = cornerRadius,
+            baseStrokeWidth = baseStrokeWidth,
+          ),
+      )
+    }
+  }
+}
+
+@Composable
+private fun rememberCopperPulseFactor(pulseEnabled: Boolean): Float {
+  if (!pulseEnabled) return 1f
+  val pulseTransition = rememberInfiniteTransition(label = "copper_border_pulse")
+  val p by pulseTransition.animateFloat(
+    initialValue = 0f,
+    targetValue = 1f,
+    animationSpec = infiniteRepeatable(
+      animation = tween(
+        durationMillis = CopperBeamDefaults.PULSE_PERIOD_MS,
+        easing = LinearEasing,
+      ),
+      repeatMode = RepeatMode.Restart,
+    ),
+    label = "copper_pulse_phase",
+  )
+  val wave = 0.5f - 0.5f * sin((p * 2f * PI).toFloat())
+  return CopperBeamDefaults.PULSE_MIN_ALPHA +
+    (CopperBeamDefaults.PULSE_MAX_ALPHA - CopperBeamDefaults.PULSE_MIN_ALPHA) * wave
+}
+
+@Composable
+private fun rememberCopperOrbitProgress(beamState: CopperBeamState): Float {
+  if (!beamState.isOrbitActive) return -1f
+  val orbitTransition = rememberInfiniteTransition(label = "copper_beam_orbit")
+  val progress by orbitTransition.animateFloat(
+    initialValue = 0f,
+    targetValue = 1f,
+    animationSpec = infiniteRepeatable(
+      animation = tween(
+        durationMillis = beamState.orbitDurationMillis,
+        easing = LinearEasing,
+      ),
+      repeatMode = RepeatMode.Restart,
+    ),
+    label = "copper_orbit_phase",
+  )
+  return progress
+}
+
+private fun extractTailSegment(
+  pathMeasure: PathMeasure,
+  perimeter: Float,
+  segStartRaw: Float,
+  segEndRaw: Float,
+  outPath: AndroidPath,
+) {
+  outPath.rewind()
+  when {
+    segEndRaw < 0f -> pathMeasure.getSegment(segStartRaw + perimeter, segEndRaw + perimeter, outPath, true)
+    segStartRaw < 0f -> {
+      pathMeasure.getSegment(segStartRaw + perimeter, perimeter, outPath, true)
+      pathMeasure.getSegment(0f, segEndRaw, outPath, true)
+    }
+    else -> pathMeasure.getSegment(segStartRaw, segEndRaw, outPath, true)
+  }
+}
+
+private fun Modifier.copperBaseAndGlow(
+  orbitProgress: Float,
+  pulseFactor: Float,
+  cornerRadius: Dp,
+  baseStrokeWidth: Dp,
+): Modifier = drawWithCache {
+  val radiusPx = cornerRadius.toPx()
+  val baseStrokePx = baseStrokeWidth.toPx()
+  val glowRadiusPx = CopperBeamDefaults.InteriorGlowRadius.toPx()
+
+  val roundedRectPath = AndroidPath().apply {
+    addRoundRect(
+      baseStrokePx / 2f,
+      baseStrokePx / 2f,
+      size.width - baseStrokePx / 2f,
+      size.height - baseStrokePx / 2f,
+      radiusPx,
+      radiusPx,
+      AndroidPath.Direction.CW,
+    )
+  }
+  val clipPath = Path().apply { asAndroidPath().set(roundedRectPath) }
+  val pathMeasure = PathMeasure(roundedRectPath, true)
+  val perimeter = pathMeasure.length
+  val headPos = FloatArray(2)
+  val shaderMatrix = Matrix()
+
+  val baseBorderPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+    style = AndroidPaint.Style.STROKE
+    strokeWidth = baseStrokePx
+    color = CopperBeamDefaults.CopperBase.toArgb()
+  }
+  val interiorGlowShader = RadialGradient(
+    0f,
+    0f,
+    glowRadiusPx,
+    CopperBeamDefaults.CopperBase.copy(alpha = CopperBeamDefaults.INTERIOR_GLOW_ALPHA).toArgb(),
+    Color.Transparent.toArgb(),
+    Shader.TileMode.CLAMP,
+  )
+  val interiorGlowPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+    style = AndroidPaint.Style.FILL
+    shader = interiorGlowShader
+  }
+
+  onDrawWithContent {
+    drawContent()
+    drawIntoCanvas { canvas ->
+      val native = canvas.nativeCanvas
+      baseBorderPaint.alpha = (255f * CopperBeamDefaults.BASE_BORDER_ALPHA * pulseFactor).toInt()
+      native.drawPath(roundedRectPath, baseBorderPaint)
+
+      if (orbitProgress >= 0f && perimeter > 0f) {
+        val headDist = orbitProgress * perimeter
+        pathMeasure.getPosTan(headDist, headPos, null)
+        native.save()
+        native.clipPath(clipPath.asAndroidPath())
+        shaderMatrix.setTranslate(headPos[0], headPos[1])
+        interiorGlowShader.setLocalMatrix(shaderMatrix)
+        native.drawRect(0f, 0f, size.width, size.height, interiorGlowPaint)
+        native.restore()
+      }
+    }
+  }
+}
+
+private fun Modifier.copperBeamHaloStrokes(
+  orbitProgress: Float,
+  cornerRadius: Dp,
+  baseStrokeWidth: Dp,
+): Modifier = drawWithCache {
+  val radiusPx = cornerRadius.toPx()
+  val baseStrokePx = baseStrokeWidth.toPx()
+  val roundedRectPath = AndroidPath().apply {
+    addRoundRect(
+      baseStrokePx / 2f,
+      baseStrokePx / 2f,
+      size.width - baseStrokePx / 2f,
+      size.height - baseStrokePx / 2f,
+      radiusPx,
+      radiusPx,
+      AndroidPath.Direction.CW,
+    )
+  }
+  val pathMeasure = PathMeasure(roundedRectPath, true)
+  val perimeter = pathMeasure.length
+  val segmentPath = AndroidPath()
+  val copperRgb = CopperBeamDefaults.CopperBase.toArgb()
+
+  val haloPaints = CopperBeamDefaults.HaloLayerWidths.map { widthDp ->
+    AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+      style = AndroidPaint.Style.STROKE
+      strokeCap = AndroidPaint.Cap.BUTT
+      strokeWidth = widthDp.toPx()
+      color = copperRgb
+    }
+  }
+  val haloAlphas = CopperBeamDefaults.HaloLayerAlphas
+  val tailLength = perimeter * CopperBeamDefaults.TAIL_FRACTION
+  val sliceCount = 14
+  val sliceLen = tailLength / sliceCount
+
+  onDrawWithContent {
+    drawContent()
+    if (orbitProgress < 0f || perimeter <= 0f) return@onDrawWithContent
+    drawIntoCanvas { canvas ->
+      val native = canvas.nativeCanvas
+      val headDist = orbitProgress * perimeter
+      for (i in 0 until sliceCount) {
+        val tStart = i.toFloat() / sliceCount
+        val fade = (1f - tStart) * (1f - tStart)
+        val segEnd = headDist - (i * sliceLen)
+        val segStart = segEnd - sliceLen
+        extractTailSegment(pathMeasure, perimeter, segStart, segEnd, segmentPath)
+
+        for (layerIdx in haloPaints.indices) {
+          val paint = haloPaints[layerIdx]
+          paint.alpha = (255f * haloAlphas[layerIdx] * fade).toInt()
+          native.drawPath(segmentPath, paint)
+        }
+      }
+    }
+  }
+}
+
+private fun Modifier.copperBeamCoreStroke(
+  orbitProgress: Float,
+  cornerRadius: Dp,
+  baseStrokeWidth: Dp,
+): Modifier = drawWithCache {
+  val radiusPx = cornerRadius.toPx()
+  val baseStrokePx = baseStrokeWidth.toPx()
+  val roundedRectPath = AndroidPath().apply {
+    addRoundRect(
+      baseStrokePx / 2f,
+      baseStrokePx / 2f,
+      size.width - baseStrokePx / 2f,
+      size.height - baseStrokePx / 2f,
+      radiusPx,
+      radiusPx,
+      AndroidPath.Direction.CW,
+    )
+  }
+  val pathMeasure = PathMeasure(roundedRectPath, true)
+  val perimeter = pathMeasure.length
+  val segmentPath = AndroidPath()
+  val corePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+    style = AndroidPaint.Style.STROKE
+    strokeCap = AndroidPaint.Cap.BUTT
+    strokeWidth = CopperBeamDefaults.CoreStrokeWidth.toPx()
+    color = CopperBeamDefaults.BeamCore.toArgb()
+  }
+  val tailLength = perimeter * CopperBeamDefaults.TAIL_FRACTION
+  val sliceCount = 14
+  val sliceLen = tailLength / sliceCount
+
+  onDrawWithContent {
+    drawContent()
+    if (orbitProgress < 0f || perimeter <= 0f) return@onDrawWithContent
+    drawIntoCanvas { canvas ->
+      val native = canvas.nativeCanvas
+      val headDist = orbitProgress * perimeter
+      for (i in 0 until sliceCount) {
+        val tStart = i.toFloat() / sliceCount
+        val fade = (1f - tStart) * (1f - tStart)
+        val segEnd = headDist - (i * sliceLen)
+        val segStart = segEnd - sliceLen
+        extractTailSegment(pathMeasure, perimeter, segStart, segEnd, segmentPath)
+
+        corePaint.alpha = (255f * fade).toInt()
+        native.drawPath(segmentPath, corePaint)
+      }
+    }
+  }
+}
+
+/**
+ * Convenience modifier variant matching the previous API signature.
+ * Draws the 65% base border, 220dp @ 6% copper glow, layered copper halo, and 4dp `#FFF6EE` core.
  */
 @Composable
 fun Modifier.copperPrayerCardBeam(
@@ -223,199 +522,24 @@ fun Modifier.copperPrayerCardBeam(
   cornerRadius: Dp = 8.dp,
   baseStrokeWidth: Dp = 1.dp,
 ): Modifier {
-  val pulseFactor = if (beamState.pulseEnabled) {
-    val pulseTransition = rememberInfiniteTransition(label = "copper_border_pulse")
-    val p by pulseTransition.animateFloat(
-      initialValue = 0f,
-      targetValue = 1f,
-      animationSpec = infiniteRepeatable(
-        animation = tween(
-          durationMillis = CopperBeamDefaults.PULSE_PERIOD_MS,
-          easing = LinearEasing,
-        ),
-        repeatMode = RepeatMode.Restart,
-      ),
-      label = "copper_pulse_phase",
-    )
-    val wave = 0.5f - 0.5f * sin((p * 2f * PI).toFloat())
-    CopperBeamDefaults.PULSE_MIN_ALPHA +
-      (CopperBeamDefaults.PULSE_MAX_ALPHA - CopperBeamDefaults.PULSE_MIN_ALPHA) * wave
-  } else {
-    1f
-  }
-
-  val orbitProgress = if (beamState.isOrbitActive) {
-    val orbitTransition = rememberInfiniteTransition(label = "copper_beam_orbit")
-    val progress by orbitTransition.animateFloat(
-      initialValue = 0f,
-      targetValue = 1f,
-      animationSpec = infiniteRepeatable(
-        animation = tween(
-          durationMillis = beamState.orbitDurationMillis,
-          easing = LinearEasing,
-        ),
-        repeatMode = RepeatMode.Restart,
-      ),
-      label = "copper_orbit_phase",
-    )
-    progress
-  } else {
-    -1f
-  }
-
+  val pulseFactor = rememberCopperPulseFactor(beamState.pulseEnabled)
+  val orbitProgress = rememberCopperOrbitProgress(beamState)
   return this
     .clearAndSetSemantics { }
-    .drawWithCache {
-      val radiusPx = cornerRadius.toPx()
-      val baseStrokePx = baseStrokeWidth.toPx()
-      val headStrokePx = CopperBeamDefaults.HeadStrokeWidth.toPx()
-      val bodyStrokePx = CopperBeamDefaults.BodyStrokeWidth.toPx()
-      val haloInnerBlurPx = CopperBeamDefaults.HaloInnerBlur.toPx()
-      val haloOuterBlurPx = CopperBeamDefaults.HaloOuterBlur.toPx()
-      val glowRadiusPx = CopperBeamDefaults.InteriorGlowRadius.toPx()
-
-      val roundedRectPath = AndroidPath().apply {
-        addRoundRect(
-          baseStrokePx / 2f,
-          baseStrokePx / 2f,
-          size.width - baseStrokePx / 2f,
-          size.height - baseStrokePx / 2f,
-          radiusPx,
-          radiusPx,
-          AndroidPath.Direction.CW,
-        )
-      }
-      val clipPath = Path().apply {
-        asAndroidPath().set(roundedRectPath)
-      }
-      val pathMeasure = PathMeasure(roundedRectPath, true)
-      val perimeter = pathMeasure.length
-      val segmentPath = AndroidPath()
-      val headPos = FloatArray(2)
-      val shaderMatrix = Matrix()
-
-      val copperRgb = CopperBeamDefaults.CopperBase.toArgb()
-      val coreRgb = CopperBeamDefaults.BeamCore.toArgb()
-
-      val baseBorderPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-        style = AndroidPaint.Style.STROKE
-        strokeWidth = baseStrokePx
-        color = copperRgb
-      }
-
-      val haloOuterPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-        style = AndroidPaint.Style.STROKE
-        strokeCap = AndroidPaint.Cap.BUTT
-        strokeWidth = bodyStrokePx
-        color = copperRgb
-        maskFilter = BlurMaskFilter(haloOuterBlurPx, BlurMaskFilter.Blur.NORMAL)
-      }
-
-      val haloInnerPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-        style = AndroidPaint.Style.STROKE
-        strokeCap = AndroidPaint.Cap.BUTT
-        strokeWidth = bodyStrokePx * 0.65f
-        color = copperRgb
-        maskFilter = BlurMaskFilter(haloInnerBlurPx, BlurMaskFilter.Blur.NORMAL)
-      }
-
-      val bodyBeamPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-        style = AndroidPaint.Style.STROKE
-        strokeCap = AndroidPaint.Cap.BUTT
-        color = copperRgb
-      }
-
-      val headBeamPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-        style = AndroidPaint.Style.STROKE
-        strokeCap = AndroidPaint.Cap.BUTT
-        strokeWidth = headStrokePx
-        color = coreRgb
-      }
-
-      val interiorGlowShader = RadialGradient(
-        0f,
-        0f,
-        glowRadiusPx,
-        CopperBeamDefaults.CopperBase.copy(alpha = CopperBeamDefaults.INTERIOR_GLOW_ALPHA).toArgb(),
-        Color.Transparent.toArgb(),
-        Shader.TileMode.CLAMP,
-      )
-      val interiorGlowPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-        style = AndroidPaint.Style.FILL
-        shader = interiorGlowShader
-      }
-
-      val tailLength = perimeter * CopperBeamDefaults.TAIL_FRACTION
-      val sliceCount = 12
-      val sliceLen = tailLength / sliceCount
-
-      onDrawWithContent {
-        drawContent()
-
-        drawIntoCanvas { canvas ->
-          val native = canvas.nativeCanvas
-
-          // 1) Always-visible base copper border (58% alpha) with 2s subtle pulse (85% -> 100%).
-          baseBorderPaint.alpha = (255f * CopperBeamDefaults.BASE_BORDER_ALPHA * pulseFactor).toInt()
-          native.drawPath(roundedRectPath, baseBorderPaint)
-
-          if (orbitProgress >= 0f && perimeter > 0f) {
-            val headDist = orbitProgress * perimeter
-            pathMeasure.getPosTan(headDist, headPos, null)
-
-            // 2) Interior radial glow (300dp radius, 15% alpha), clipped to rounded card.
-            native.save()
-            native.clipPath(clipPath.asAndroidPath())
-            shaderMatrix.setTranslate(headPos[0], headPos[1])
-            interiorGlowShader.setLocalMatrix(shaderMatrix)
-            native.drawRect(0f, 0f, size.width, size.height, interiorGlowPaint)
-            native.restore()
-
-            // 3) Clockwise tapering beam tail (17% of perimeter), 6dp head -> 32dp body.
-            //    No circle/dot at the head — the bright core stroke itself is the head.
-            for (i in 0 until sliceCount) {
-              val tStart = i.toFloat() / sliceCount
-              val tEnd = (i + 1).toFloat() / sliceCount
-              val fade = (1f - tStart) * (1f - tStart) // brightest near head, fades to 0 at tail
-
-              var segEnd = headDist - (i * sliceLen)
-              var segStart = segEnd - sliceLen
-
-              segmentPath.rewind()
-              if (segEnd < 0f) {
-                segStart += perimeter
-                segEnd += perimeter
-                pathMeasure.getSegment(segStart, segEnd, segmentPath, true)
-              } else if (segStart < 0f) {
-                pathMeasure.getSegment(segStart + perimeter, perimeter, segmentPath, true)
-                pathMeasure.getSegment(0f, segEnd, segmentPath, true)
-              } else {
-                pathMeasure.getSegment(segStart, segEnd, segmentPath, true)
-              }
-
-              // Outer 60dp halo (lower alpha)
-              haloOuterPaint.alpha = (255f * 0.22f * fade).toInt()
-              native.drawPath(segmentPath, haloOuterPaint)
-
-              // Inner 20dp halo
-              haloInnerPaint.alpha = (255f * 0.45f * fade).toInt()
-              native.drawPath(segmentPath, haloInnerPaint)
-
-              // Copper beam body: widens from 6dp near head up to 32dp across bright section
-              val widthT = (tEnd / 0.45f).coerceIn(0f, 1f)
-              bodyBeamPaint.strokeWidth = headStrokePx + (bodyStrokePx - headStrokePx) * widthT
-              bodyBeamPaint.alpha = (255f * 0.72f * fade).toInt()
-              native.drawPath(segmentPath, bodyBeamPaint)
-
-              // Crisp #FFF6EE core near the head only (no circular dot)
-              if (i < 4) {
-                val coreFade = 1f - (i / 4f)
-                headBeamPaint.alpha = (255f * coreFade).toInt()
-                native.drawPath(segmentPath, headBeamPaint)
-              }
-            }
-          }
-        }
-      }
-    }
+    .copperBaseAndGlow(
+      orbitProgress = orbitProgress,
+      pulseFactor = pulseFactor,
+      cornerRadius = cornerRadius,
+      baseStrokeWidth = baseStrokeWidth,
+    )
+    .copperBeamHaloStrokes(
+      orbitProgress = orbitProgress,
+      cornerRadius = cornerRadius,
+      baseStrokeWidth = baseStrokeWidth,
+    )
+    .copperBeamCoreStroke(
+      orbitProgress = orbitProgress,
+      cornerRadius = cornerRadius,
+      baseStrokeWidth = baseStrokeWidth,
+    )
 }
