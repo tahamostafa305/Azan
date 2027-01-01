@@ -567,6 +567,13 @@ object PrayerNotificationService {
     }
   }
 
+  internal const val IQAMAH_LATE_GRACE_MILLIS = 5L * 60_000L
+
+  internal fun isIqamahAlertTooLate(
+    iqamahTimeMillis: Long,
+    nowMillis: Long = System.currentTimeMillis(),
+  ): Boolean = iqamahTimeMillis > 0L && (nowMillis - iqamahTimeMillis) > IQAMAH_LATE_GRACE_MILLIS
+
   internal fun shouldFireScheduledEvent(
     context: Context,
     slotKey: String,
@@ -600,7 +607,7 @@ object PrayerNotificationService {
         lateMillis > maxPreLateMillis
       }
       ScheduleSlotKind.AT_PRAYER, ScheduleSlotKind.SNOOZE -> lateMillis > 15L * MINUTE_MILLIS
-      ScheduleSlotKind.IQAMAH -> lateMillis > 10L * MINUTE_MILLIS
+      ScheduleSlotKind.IQAMAH -> lateMillis > IQAMAH_LATE_GRACE_MILLIS
       ScheduleSlotKind.ATHKAR, ScheduleSlotKind.TAHAJJUD, ScheduleSlotKind.DUHA -> lateMillis > 30L * MINUTE_MILLIS
       ScheduleSlotKind.FRIDAY_KAHF, ScheduleSlotKind.DAILY_INSPIRATION, ScheduleSlotKind.SUNNAH_FASTING ->
         lateMillis > 60L * MINUTE_MILLIS
