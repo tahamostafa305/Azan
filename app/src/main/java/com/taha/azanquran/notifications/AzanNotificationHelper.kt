@@ -931,14 +931,14 @@ object AzanNotificationHelper {
     scheduledTriggerAtMillis: Long = 0L,
     prayer: PrayerName? = null,
   ) {
-    if (!isTest && PrayerNotificationService.isIqamahAlertTooLate(scheduledTriggerAtMillis)) {
-      return
-    }
+    val tooLate = !isTest && PrayerNotificationService.isIqamahAlertTooLate(scheduledTriggerAtMillis)
     val clampedVol = volumePercent.coerceIn(0, 100)
-    if (!canPostNotifications(context)) {
-      recordNotificationsBlocked(context, prayer?.name ?: title, "IQAMAH")
-      if (isTest && speakPhrase && clampedVol > 0) {
-        speakHayyaAlaSalah(context, volumePercent = clampedVol, isUserPreview = true)
+    if (tooLate || !canPostNotifications(context)) {
+      if (!tooLate) {
+        recordNotificationsBlocked(context, prayer?.name ?: title, "IQAMAH")
+        if (isTest && speakPhrase && clampedVol > 0) {
+          speakHayyaAlaSalah(context, volumePercent = clampedVol, isUserPreview = true)
+        }
       }
       return
     }
