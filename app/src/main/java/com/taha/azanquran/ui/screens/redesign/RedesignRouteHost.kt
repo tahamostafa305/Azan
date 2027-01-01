@@ -493,6 +493,10 @@ fun RedesignHomeRoute(
     null
   }
 
+  val cardMotionMode by UiModePreferences
+    .observeCardMotionMode(context)
+    .collectAsStateWithLifecycle()
+
   RedesignHomeScreen(
     state = RedesignHomeUiState(
       cityName = displayCity,
@@ -519,6 +523,7 @@ fun RedesignHomeRoute(
       onOpenLocation = onOpenLocation,
       onOpenPrayerRow = onOpenPrayerRow,
     ),
+    cardMotionMode = cardMotionMode,
     countdownFlow = prayerViewModel.countdownTextFlow,
     countdownFormatter = { raw -> formatCountdownLocalized(raw, isAr) },
     scrollState = scrollState,

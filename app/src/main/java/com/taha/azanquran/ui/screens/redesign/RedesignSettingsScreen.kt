@@ -52,6 +52,7 @@ data class RedesignSettingsUiState(
   val skyBackgroundLabel: String,
   val darkModeEnabled: Boolean,
   val numeralsLabel: String,
+  val cardMotionModeLabel: String = "قبل الأذان بس",
   val mushafFontSizeLabel: String,
   val morningAthkarLabel: String,
   val eveningAthkarLabel: String,
@@ -72,6 +73,7 @@ fun RedesignSettingsScreen(
   onSkyBackgroundClick: () -> Unit,
   onDarkModeToggle: (Boolean) -> Unit,
   onNumeralsClick: () -> Unit,
+  onCardMotionClick: () -> Unit = {},
   onMushafFontSizeClick: () -> Unit,
   onMorningAthkarClick: () -> Unit,
   onEveningAthkarClick: () -> Unit,
@@ -167,6 +169,11 @@ fun RedesignSettingsScreen(
         title = "الأرقام",
         value = state.numeralsLabel,
         onClick = onNumeralsClick,
+      )
+      SettingsValueRow(
+        title = "حركة الكارت",
+        value = state.cardMotionModeLabel,
+        onClick = onCardMotionClick,
       )
 
       SettingsGroupHeader(title = "القرآن والأذكار")

@@ -1162,28 +1162,82 @@ private fun AzanMainScaffold(
             )
           }
           Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+            val reducedMotion = com.taha.azanquran.ui.theme.rememberReducedMotionEnabled()
+            val navMs = if (reducedMotion) 0 else com.taha.azanquran.ui.theme.MotionTokens.NAV_TRANSITION_MS
             NavHost(
               navController = navController,
               startDestination = Routes.PRAYERS,
               enterTransition = {
-                androidx.compose.animation.fadeIn(
-                  animationSpec = androidx.compose.animation.core.tween(180),
-                )
+                if (reducedMotion) {
+                  androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(0))
+                } else {
+                  androidx.compose.animation.fadeIn(
+                    animationSpec = androidx.compose.animation.core.tween(
+                      navMs,
+                      easing = com.taha.azanquran.ui.theme.MotionTokens.decelerate,
+                    ),
+                  ) + androidx.compose.animation.slideInHorizontally(
+                    animationSpec = androidx.compose.animation.core.tween(
+                      navMs,
+                      easing = com.taha.azanquran.ui.theme.MotionTokens.emphasized,
+                    ),
+                    initialOffsetX = { it / 20 },
+                  )
+                }
               },
               exitTransition = {
-                androidx.compose.animation.fadeOut(
-                  animationSpec = androidx.compose.animation.core.tween(180),
-                )
+                if (reducedMotion) {
+                  androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(0))
+                } else {
+                  androidx.compose.animation.fadeOut(
+                    animationSpec = androidx.compose.animation.core.tween(
+                      navMs,
+                      easing = com.taha.azanquran.ui.theme.MotionTokens.accelerate,
+                    ),
+                  ) + androidx.compose.animation.slideOutHorizontally(
+                    animationSpec = androidx.compose.animation.core.tween(
+                      navMs,
+                      easing = com.taha.azanquran.ui.theme.MotionTokens.accelerate,
+                    ),
+                    targetOffsetX = { -it / 20 },
+                  )
+                }
               },
               popEnterTransition = {
-                androidx.compose.animation.fadeIn(
-                  animationSpec = androidx.compose.animation.core.tween(180),
-                )
+                if (reducedMotion) {
+                  androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(0))
+                } else {
+                  androidx.compose.animation.fadeIn(
+                    animationSpec = androidx.compose.animation.core.tween(
+                      navMs,
+                      easing = com.taha.azanquran.ui.theme.MotionTokens.decelerate,
+                    ),
+                  ) + androidx.compose.animation.slideInHorizontally(
+                    animationSpec = androidx.compose.animation.core.tween(
+                      navMs,
+                      easing = com.taha.azanquran.ui.theme.MotionTokens.emphasized,
+                    ),
+                    initialOffsetX = { -it / 20 },
+                  )
+                }
               },
               popExitTransition = {
-                androidx.compose.animation.fadeOut(
-                  animationSpec = androidx.compose.animation.core.tween(180),
-                )
+                if (reducedMotion) {
+                  androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(0))
+                } else {
+                  androidx.compose.animation.fadeOut(
+                    animationSpec = androidx.compose.animation.core.tween(
+                      navMs,
+                      easing = com.taha.azanquran.ui.theme.MotionTokens.accelerate,
+                    ),
+                  ) + androidx.compose.animation.slideOutHorizontally(
+                    animationSpec = androidx.compose.animation.core.tween(
+                      navMs,
+                      easing = com.taha.azanquran.ui.theme.MotionTokens.accelerate,
+                    ),
+                    targetOffsetX = { it / 20 },
+                  )
+                }
               },
             ) {
             composable(Routes.PRAYERS) {

@@ -1,6 +1,15 @@
 package com.taha.azanquran.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.getValue
+import com.taha.azanquran.ui.theme.MotionTokens
+import com.taha.azanquran.ui.theme.rememberReducedMotionEnabled
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -152,38 +161,68 @@ fun RedesignBottomBar(
       thickness = RedesignDimens.hairline,
       color = palette.borderStrong,
     )
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(top = RedesignDimens.sp14Or11(14), bottom = RedesignDimens.sp11),
-      horizontalArrangement = Arrangement.SpaceEvenly,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      RedesignDockTab.entries.forEach { tab ->
-        val isActive = tab == activeTab
-        val tint = if (isActive) palette.goldDeco else palette.textDock
-        val label = tab.localizedLabel(strings)
-        Column(
-          modifier = Modifier
-            .weight(1f)
-            .clip(RedesignShapes.card)
-            .clickable { onSelectTab(tab) }
-            .padding(vertical = RedesignDimens.sp2)
-            .testTag("redesign_dock_${tab.name.lowercase()}"),
-          horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-          Icon(
-            imageVector = tab.icon,
-            contentDescription = label,
-            tint = tint,
-            modifier = Modifier.size(17.dp),
+    val tabs = RedesignDockTab.entries
+    val selectedIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
+    val reducedMotion = rememberReducedMotionEnabled()
+    val tintSpec = if (reducedMotion) {
+      snap<Color>()
+    } else {
+      tween(durationMillis = MotionTokens.TAB_COLOR_MS, easing = MotionTokens.emphasized)
+    }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+      val slotWidth = maxWidth / tabs.size
+      // Compose Modifier.offset(x = ...) mirrors from Start automatically in RTL.
+      val targetOffset = slotWidth * selectedIndex + (slotWidth - 28.dp) / 2f
+      val indicatorOffset by animateDpAsState(
+        targetValue = targetOffset,
+        animationSpec = if (reducedMotion) snap() else MotionTokens.dockIndicatorSpring(),
+        label = "dock_indicator_offset",
+      )
+      Box(
+        modifier = Modifier
+          .offset(x = indicatorOffset)
+          .width(28.dp)
+          .height(2.5.dp)
+          .clip(CircleShape)
+          .background(palette.goldDeco),
+      )
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(top = RedesignDimens.sp14Or11(14), bottom = RedesignDimens.sp11),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        tabs.forEach { tab ->
+          val isActive = tab == activeTab
+          val tint by animateColorAsState(
+            targetValue = if (isActive) palette.goldDeco else palette.textDock,
+            animationSpec = tintSpec,
+            label = "dock_tab_tint",
           )
-          Spacer(Modifier.height(RedesignDimens.sp4))
-          Text(
-            text = label,
-            style = RedesignType.bottomNavLabel.copy(color = tint),
-            maxLines = 1,
-          )
+          val label = tab.localizedLabel(strings)
+          Column(
+            modifier = Modifier
+              .weight(1f)
+              .clip(RedesignShapes.card)
+              .clickable { onSelectTab(tab) }
+              .padding(vertical = RedesignDimens.sp2)
+              .testTag("redesign_dock_${tab.name.lowercase()}"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+          ) {
+            Icon(
+              imageVector = tab.icon,
+              contentDescription = label,
+              tint = tint,
+              modifier = Modifier.size(17.dp),
+            )
+            Spacer(Modifier.height(RedesignDimens.sp4))
+            Text(
+              text = label,
+              style = RedesignType.bottomNavLabel.copy(color = tint),
+              maxLines = 1,
+            )
+          }
         }
       }
     }

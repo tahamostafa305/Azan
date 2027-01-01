@@ -681,6 +681,9 @@ fun SettingsScreen(
           val useNewUi by com.taha.azanquran.ui.screens.redesign.UiModePreferences
             .observe(context)
             .collectAsStateWithLifecycle()
+          val cardMotionMode by com.taha.azanquran.ui.screens.redesign.UiModePreferences
+            .observeCardMotionMode(context)
+            .collectAsStateWithLifecycle()
           SettingsSectionCard(
             icon = Icons.Default.Palette,
             title = if (isAr) "الواجهة الجديدة / القديمة" else "New / Classic UI",
@@ -713,6 +716,37 @@ fun SettingsScreen(
                 },
                 modifier = Modifier.testTag("settings_new_ui_toggle"),
               )
+            }
+
+            HorizontalDivider()
+            Text(
+              text = if (isAr) "حركة الكارت" else "Card motion",
+              style = MaterialTheme.typography.titleSmall,
+              fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+              text = if (isAr) {
+                "شعاع نحاسي حوالين كارت الصلاة القادمة (بيحترم إعدادات أنيميشن النظام)"
+              } else {
+                "Copper beam around the next prayer card (respects system animation scale)"
+              },
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              com.taha.azanquran.ui.components.CardMotionMode.entries.forEach { mode ->
+                FilterChip(
+                  selected = cardMotionMode == mode,
+                  onClick = {
+                    com.taha.azanquran.ui.screens.redesign.UiModePreferences.setCardMotionMode(context, mode)
+                  },
+                  label = { Text(if (isAr) mode.labelAr else mode.labelEn) },
+                  modifier = Modifier.testTag("settings_card_motion_${mode.storageKey}"),
+                )
+              }
             }
           }
         }

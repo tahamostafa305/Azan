@@ -1,8 +1,21 @@
 package com.taha.azanquran.ui.screens.redesign
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -59,15 +72,20 @@ import com.taha.azanquran.domain.model.AppLanguage
 import com.taha.azanquran.domain.model.PrayerName
 import com.taha.azanquran.localization.LocalAppStrings
 import com.taha.azanquran.localization.stringsFor
+import com.taha.azanquran.ui.components.CardMotionMode
 import com.taha.azanquran.ui.components.RedesignBottomBar
 import com.taha.azanquran.ui.components.RedesignDockTab
 import com.taha.azanquran.ui.components.RedesignSkyBackdrop
 import com.taha.azanquran.ui.components.RedesignStatusBar
 import com.taha.azanquran.ui.components.SkyPeriod
+import com.taha.azanquran.ui.components.copperPrayerCardBeam
+import com.taha.azanquran.ui.components.rememberCopperBeamState
 import com.taha.azanquran.ui.theme.LocalRedesignPalette
+import com.taha.azanquran.ui.theme.MotionTokens
 import com.taha.azanquran.ui.theme.RedesignDimens
 import com.taha.azanquran.ui.theme.RedesignShapes
 import com.taha.azanquran.ui.theme.RedesignType
+import com.taha.azanquran.ui.theme.rememberReducedMotionEnabled
 
 @Immutable
 data class RedesignPrayerSlot(
@@ -117,6 +135,7 @@ fun RedesignHomeScreen(
   state: RedesignHomeUiState,
   actions: RedesignHomeActions,
   modifier: Modifier = Modifier,
+  cardMotionMode: CardMotionMode = CardMotionMode.BEFORE_AZAN_ONLY,
   countdownFlow: StateFlow<String>? = null,
   countdownFormatter: (String) -> String = { it },
   scrollState: ScrollState? = null,
@@ -177,6 +196,7 @@ fun RedesignHomeScreen(
 
           HomeHeroRing(
             state = state,
+            cardMotionMode = cardMotionMode,
             countdownFlow = countdownFlow,
             countdownFormatter = countdownFormatter,
             modifier = if (belowRailContent != null) {
@@ -320,15 +340,29 @@ private fun HeroProgressRingCanvas(
 @Composable
 private fun HomeHeroRing(
   state: RedesignHomeUiState,
+  cardMotionMode: CardMotionMode = CardMotionMode.BEFORE_AZAN_ONLY,
   countdownFlow: StateFlow<String>? = null,
   countdownFormatter: (String) -> String = { it },
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalRedesignPalette.current
+  val beamState = rememberCopperBeamState(
+    nextAzanMillis = state.nextEntryEpochMillis,
+    mode = cardMotionMode,
+  )
   Box(
     modifier = modifier,
     contentAlignment = Alignment.Center,
   ) {
+    Box(
+      modifier = Modifier
+        .matchParentSize()
+        .copperPrayerCardBeam(
+          beamState = beamState,
+          cornerRadius = 20.dp,
+          baseStrokeWidth = 1.dp,
+        ),
+    )
     Box(
       modifier = Modifier.size(320.dp),
       contentAlignment = Alignment.Center,
@@ -388,17 +422,87 @@ private fun HeroCountdownText(
   countdownFormatter: (String) -> String,
 ) {
   val palette = LocalRedesignPalette.current
+  val reducedMotion = rememberReducedMotionEnabled()
   val text = if (countdownFlow != null) {
     val raw by countdownFlow.collectAsStateWithLifecycle()
     countdownFormatter(raw)
   } else {
     fallbackText
   }
-  Text(
-    text = text,
-    style = RedesignType.heroRemaining.copy(color = palette.goldBright),
-    maxLines = 1,
+  val colonParts = text.split(":")
+  val hasClockParts = colonParts.size == 3 && colonParts.all { part -> part.all { it.isDigit() } }
+  val minuteKey = if (hasClockParts) "${colonParts[0]}:${colonParts[1]}" else text
+  val semanticDesc = if (hasClockParts) {
+    "باقي ${colonParts[0].toIntOrNull() ?: 0} ساعة و${colonParts[1].toIntOrNull() ?: 0} دقيقة"
+  } else {
+    text
+  }
+  val digitStyle = RedesignType.heroRemaining.copy(
+    color = palette.goldBright,
+    fontFeatureSettings = "tnum",
   )
+
+  val minuteSpec = if (reducedMotion) {
+    snap<androidx.compose.ui.unit.IntOffset>()
+  } else {
+    tween(durationMillis = MotionTokens.COUNTDOWN_SLIDE_MS, easing = MotionTokens.emphasized)
+  }
+  val minuteFadeSpec = if (reducedMotion) {
+    snap<Float>()
+  } else {
+    tween(durationMillis = MotionTokens.COUNTDOWN_SLIDE_MS, easing = MotionTokens.emphasized)
+  }
+  val secondsFadeSpec = if (reducedMotion) {
+    snap<Float>()
+  } else {
+    tween(durationMillis = MotionTokens.SECONDS_FADE_MS)
+  }
+
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier.clearAndSetSemantics {
+      contentDescription = semanticDesc
+      liveRegion = LiveRegionMode.Polite
+    },
+  ) {
+    if (hasClockParts) {
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          AnimatedContent(
+            targetState = minuteKey,
+            transitionSpec = {
+              (slideInVertically(minuteSpec) { it / 2 } + fadeIn(minuteFadeSpec)) togetherWith
+                (slideOutVertically(minuteSpec) { -it / 2 } + fadeOut(minuteFadeSpec))
+            },
+            label = "countdown_hm",
+          ) { hm ->
+            Text(text = hm, style = digitStyle, maxLines = 1)
+          }
+          Text(text = ":", style = digitStyle, maxLines = 1)
+          AnimatedContent(
+            targetState = colonParts[2],
+            transitionSpec = {
+              fadeIn(secondsFadeSpec) togetherWith fadeOut(secondsFadeSpec)
+            },
+            label = "countdown_sec",
+          ) { sec ->
+            Text(text = sec, style = digitStyle, maxLines = 1)
+          }
+        }
+      }
+    } else {
+      AnimatedContent(
+        targetState = text,
+        transitionSpec = {
+          (slideInVertically(minuteSpec) { it / 2 } + fadeIn(minuteFadeSpec)) togetherWith
+            (slideOutVertically(minuteSpec) { -it / 2 } + fadeOut(minuteFadeSpec))
+        },
+        label = "countdown_label",
+      ) { label ->
+        Text(text = label, style = digitStyle, maxLines = 1)
+      }
+    }
+  }
 }
 
 @Composable
@@ -558,24 +662,52 @@ private fun HomePrayerRail(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalRedesignPalette.current
+  val reducedMotion = rememberReducedMotionEnabled()
+  val colorSpec = if (reducedMotion) {
+    snap<Color>()
+  } else {
+    tween(durationMillis = MotionTokens.PRAYER_HIGHLIGHT_MS, easing = MotionTokens.emphasized)
+  }
   Row(
     modifier = modifier.fillMaxWidth(),
     verticalAlignment = Alignment.Top,
+    horizontalArrangement = Arrangement.spacedBy(2.dp),
   ) {
     prayers.forEach { slot ->
       val itemAlpha = if (slot.isPast && !slot.isNext) 0.45f else 1f
-      val timeColor = if (slot.isNext) palette.goldBright else palette.textBody
+      val targetTimeColor = if (slot.isNext) palette.goldBright else palette.textBody
+      val targetNameColor = if (slot.isNext) palette.goldBright else palette.textMuted
+      val targetBgColor = if (slot.isNext) palette.goldBase.copy(alpha = 0.14f) else Color.Transparent
+      val targetBorderColor = if (slot.isNext) palette.goldBase.copy(alpha = 0.50f) else Color.Transparent
+
+      val timeColor by animateColorAsState(targetTimeColor, colorSpec, label = "rail_time_color")
+      val nameColor by animateColorAsState(targetNameColor, colorSpec, label = "rail_name_color")
+      val bgColor by animateColorAsState(targetBgColor, colorSpec, label = "rail_bg_color")
+      val borderColor by animateColorAsState(targetBorderColor, colorSpec, label = "rail_border_color")
       val timeWeight = if (slot.isNext) FontWeight.Bold else RedesignType.railTime.fontWeight
-      val nameColor = if (slot.isNext) palette.goldBright else palette.textMuted
       val nameWeight = if (slot.isNext) FontWeight.Bold else RedesignType.railName.fontWeight
 
       Column(
         modifier = Modifier
           .weight(1f)
+          .then(
+            if (slot.isNext) {
+              Modifier.shadow(
+                elevation = 4.dp,
+                shape = RedesignShapes.iconBox,
+                ambientColor = palette.goldBase.copy(alpha = 0.35f),
+                spotColor = palette.goldBase.copy(alpha = 0.35f),
+              )
+            } else {
+              Modifier
+            },
+          )
           .clip(RedesignShapes.iconBox)
+          .background(bgColor)
+          .border(RedesignDimens.hairline, borderColor, RedesignShapes.iconBox)
           .clickable { onOpenPrayerRow(slot.prayer) }
           .alpha(itemAlpha)
-          .padding(vertical = RedesignDimens.sp3)
+          .padding(vertical = RedesignDimens.sp4)
           .testTag("redesign_prayer_slot_${slot.prayer.name.lowercase()}"),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
@@ -585,6 +717,7 @@ private fun HomePrayerRail(
             fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp),
             color = timeColor,
             fontWeight = timeWeight,
+            fontFeatureSettings = "tnum",
           ),
           maxLines = 1,
         )
@@ -595,11 +728,11 @@ private fun HomePrayerRail(
           maxLines = 1,
         )
         if (slot.isNext) {
-          Spacer(Modifier.height(RedesignDimens.sp10))
+          Spacer(Modifier.height(RedesignDimens.sp6))
           Box(
             modifier = Modifier
               .width(RedesignDimens.sp11)
-              .height(RedesignDimens.hairline)
+              .height(1.5.dp)
               .background(palette.goldBright),
           )
         }

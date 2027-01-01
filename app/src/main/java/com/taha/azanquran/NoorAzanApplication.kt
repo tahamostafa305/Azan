@@ -37,7 +37,11 @@ class NoorAzanApplication : Application() {
     runCatching {
       Firebase.analytics.setAnalyticsCollectionEnabled(analyticsAllowed)
     }
-    AppCrashReporter.applyConsent(crashlyticsAllowed)
-    FirebaseAppCheckConfig.initialize(this)
+    runCatching {
+      AppCrashReporter.applyConsent(crashlyticsAllowed)
+    }
+    runCatching {
+      FirebaseAppCheckConfig.initialize(this)
+    }
   }
 }

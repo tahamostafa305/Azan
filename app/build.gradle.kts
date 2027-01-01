@@ -94,6 +94,14 @@ android {
         signingConfig = signingConfigs.getByName("debugConfig")
       }
     }
+    create("motiontest") {
+      initWith(getByName("debug"))
+      applicationIdSuffix = ".motiontest"
+      matchingFallbacks += listOf("debug")
+      if (customDebugKeystore.exists()) {
+        signingConfig = signingConfigs.getByName("debugConfig")
+      }
+    }
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11
@@ -164,6 +172,12 @@ tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configure
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
+tasks.configureEach {
+  if (name == "processMotiontestGoogleServices" || name == "injectCrashlyticsMappingFileIdMotiontest" || name == "injectCrashlyticsVersionControlInfoMotiontest") {
+    enabled = false
+  }
+}
+
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
