@@ -187,16 +187,29 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val sizeMap = LinkedHashMap<android.util.SizeF, RemoteViews>()
             WidgetResponsiveSizing.RESPONSIVE_SIZES.forEach { sizeF ->
-              val (sizedViews, rawDelay) = buildRemoteViews(
-                context = context,
-                settings = settings,
-                nowMillis = now,
-                elapsedRealtimeMillis = elapsed,
-                theme = theme,
-                loggedPrayers = loggedPrayers,
-                targetWidthDp = sizeF.width,
-                targetHeightDp = sizeF.height,
-              )
+              val (sizedViews, rawDelay) = if (sizeF.height < WidgetResponsiveSizing.MEDIUM_HEIGHT_THRESHOLD_DP) {
+                BigNextPrayerWidget4x2Provider.buildRemoteViews(
+                  BigNextPrayerWidget4x2Provider.BuildRequest(
+                    context = context,
+                    settings = settings,
+                    nowMillis = now,
+                    elapsedRealtimeMillis = elapsed,
+                    theme = theme,
+                    targetSize = sizeF,
+                  ),
+                )
+              } else {
+                buildRemoteViews(
+                  context = context,
+                  settings = settings,
+                  nowMillis = now,
+                  elapsedRealtimeMillis = elapsed,
+                  theme = theme,
+                  loggedPrayers = loggedPrayers,
+                  targetWidthDp = sizeF.width,
+                  targetHeightDp = sizeF.height,
+                )
+              }
               if (rawDelay < minRawDelay) minRawDelay = rawDelay
               sizeMap[sizeF] = sizedViews
             }
@@ -344,7 +357,8 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
       )
 
       val displayCity = if (isAr) localizeCityNameArabic(schedule.cityName) else schedule.cityName
-      val cityWithBearing = "${displayCity} • ${schedule.qiblaBearingDegrees.toInt()}°"
+      val qiblaPrefix = if (isAr) "قبلة" else "Qibla"
+      val cityWithBearing = "$displayCity • $qiblaPrefix ${schedule.qiblaBearingDegrees.toInt()}°"
 
       val resolvedDynamic = CountdownWidgetThemeStore.resolveDynamicPaletteOrNull(context, theme)
       val primaryTextColor = resolvedDynamic?.primaryTextColor ?: theme.primaryTextColor

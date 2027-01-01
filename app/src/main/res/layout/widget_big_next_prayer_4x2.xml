@@ -4,17 +4,19 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_redesign_night"
+    android:gravity="center_vertical"
     android:layoutDirection="rtl"
     android:orientation="vertical"
-    android:paddingStart="12dp"
-    android:paddingTop="5dp"
-    android:paddingEnd="12dp"
-    android:paddingBottom="5dp">
+    android:paddingStart="10dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="4dp">
 
     <!-- Header bar -->
     <LinearLayout
+        android:id="@+id/big4x2_header"
         android:layout_width="match_parent"
-        android:layout_height="15dp"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -74,9 +76,8 @@
     <!-- Golden Progress Ring with Centered Next Prayer & Live Chronometer -->
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="1dp"
-        android:layout_weight="1">
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp">
 
         <FrameLayout
             android:id="@+id/big4x2_ring_container"
@@ -162,8 +163,8 @@
     <LinearLayout
         android:id="@+id/big4x2_prayer_rail"
         android:layout_width="match_parent"
-        android:layout_height="22dp"
-        android:layout_marginTop="1dp"
+        android:layout_height="34dp"
+        android:layout_marginTop="4dp"
         android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">

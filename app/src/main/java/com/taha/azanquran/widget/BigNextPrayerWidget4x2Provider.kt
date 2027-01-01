@@ -263,7 +263,8 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
       val trackColor = resolvedDynamic?.trackColor ?: if (isLightBg) 0x29162B24 else 0x338B94A6
 
       val displayCity = if (isAr) localizeCityNameArabic(schedule.cityName) else schedule.cityName
-      val cityWithBearing = "${displayCity} • ${schedule.qiblaBearingDegrees.toInt()}°"
+      val qiblaPrefix = if (isAr) "قبلة" else "Qibla"
+      val cityWithBearing = "$displayCity • $qiblaPrefix ${schedule.qiblaBearingDegrees.toInt()}°"
       val progressValue = computeRingProgress(schedule.entries.map { it.epochMillis }, nextEntry.epochMillis, nowMillis)
 
       fun fmtShortTime(prayer: PrayerName): String {
