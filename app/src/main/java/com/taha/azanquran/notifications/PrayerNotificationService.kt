@@ -567,7 +567,7 @@ object PrayerNotificationService {
     }
   }
 
-  internal const val IQAMAH_LATE_GRACE_MILLIS = 5L * MINUTE_MILLIS
+  internal const val IQAMAH_LATE_GRACE_MILLIS = 5L * 60_000L
 
   internal fun isIqamahAlertTooLate(
     iqamahTimeMillis: Long,
