@@ -518,6 +518,8 @@ class MainActivity : ComponentActivity() {
   }
 }
 
+// Root activity composable; keeping named parameters preserves MainActivity and Compose test call compatibility.
+@Suppress("LongParameterList")
 @Composable
 fun AzanAppRoot(
   pendingNavRoute: String? = null,
@@ -615,20 +617,24 @@ fun AzanAppRoot(
           prayerViewModel = prayerViewModel,
           appSettings = appSettings,
           onOpenLanguageDialog = { showLanguageDialog = true },
-          pendingNavRoute = pendingNavRoute,
-          pendingAthkarPeriod = pendingAthkarPeriod,
-          pendingHomeSection = pendingHomeSection,
-          pendingQuranTarget = pendingQuranTarget,
-          pendingOpenKhatmah = pendingOpenKhatmah,
-          onConsumePendingNav = onConsumePendingNav,
-          onConsumePendingAthkarPeriod = onConsumePendingAthkarPeriod,
-          onConsumePendingHomeSection = onConsumePendingHomeSection,
-          onConsumePendingQuranTarget = onConsumePendingQuranTarget,
-          onConsumePendingKhatmah = onConsumePendingKhatmah,
-          onCheckPlayUpdate = onCheckPlayUpdate,
-          onLaunchPlayUpdateFlow = onLaunchPlayUpdateFlow,
-          onCompletePlayUpdate = onCompletePlayUpdate,
-          onCheckGitHubUpdate = onCheckGitHubUpdate,
+          pendingNav = PendingNavParams(
+            pendingNavRoute = pendingNavRoute,
+            pendingAthkarPeriod = pendingAthkarPeriod,
+            pendingHomeSection = pendingHomeSection,
+            pendingQuranTarget = pendingQuranTarget,
+            pendingOpenKhatmah = pendingOpenKhatmah,
+            onConsumePendingNav = onConsumePendingNav,
+            onConsumePendingAthkarPeriod = onConsumePendingAthkarPeriod,
+            onConsumePendingHomeSection = onConsumePendingHomeSection,
+            onConsumePendingQuranTarget = onConsumePendingQuranTarget,
+            onConsumePendingKhatmah = onConsumePendingKhatmah,
+          ),
+          updates = UpdateActionCallbacks(
+            onCheckPlayUpdate = onCheckPlayUpdate,
+            onLaunchPlayUpdateFlow = onLaunchPlayUpdateFlow,
+            onCompletePlayUpdate = onCompletePlayUpdate,
+            onCheckGitHubUpdate = onCheckGitHubUpdate,
+          ),
         )
       }
 
@@ -659,26 +665,48 @@ fun AzanAppRoot(
   }
 }
 
+private data class PendingNavParams(
+  val pendingNavRoute: String? = null,
+  val pendingAthkarPeriod: String? = null,
+  val pendingHomeSection: String? = null,
+  val pendingQuranTarget: Pair<Int, Int?>? = null,
+  val pendingOpenKhatmah: Boolean = false,
+  val onConsumePendingNav: () -> Unit = {},
+  val onConsumePendingAthkarPeriod: () -> Unit = {},
+  val onConsumePendingHomeSection: () -> Unit = {},
+  val onConsumePendingQuranTarget: () -> Unit = {},
+  val onConsumePendingKhatmah: () -> Unit = {},
+)
+
+private data class UpdateActionCallbacks(
+  val onCheckPlayUpdate: (onResult: (Boolean, Int?, Boolean) -> Unit) -> Unit = { cb -> cb(false, null, false) },
+  val onLaunchPlayUpdateFlow: (preferImmediate: Boolean) -> Boolean = { false },
+  val onCompletePlayUpdate: () -> Unit = {},
+  val onCheckGitHubUpdate: (force: Boolean) -> Unit = {},
+)
+
 @Composable
 private fun AzanMainScaffold(
   prayerViewModel: PrayerDashboardViewModel,
   appSettings: com.taha.azanquran.data.local.UserAppSettings,
   onOpenLanguageDialog: () -> Unit,
-  pendingNavRoute: String? = null,
-  pendingAthkarPeriod: String? = null,
-  pendingHomeSection: String? = null,
-  pendingQuranTarget: Pair<Int, Int?>? = null,
-  pendingOpenKhatmah: Boolean = false,
-  onConsumePendingNav: () -> Unit = {},
-  onConsumePendingAthkarPeriod: () -> Unit = {},
-  onConsumePendingHomeSection: () -> Unit = {},
-  onConsumePendingQuranTarget: () -> Unit = {},
-  onConsumePendingKhatmah: () -> Unit = {},
-  onCheckPlayUpdate: (onResult: (Boolean, Int?, Boolean) -> Unit) -> Unit = { cb -> cb(false, null, false) },
-  onLaunchPlayUpdateFlow: (preferImmediate: Boolean) -> Boolean = { false },
-  onCompletePlayUpdate: () -> Unit = {},
-  onCheckGitHubUpdate: (force: Boolean) -> Unit = {},
+  pendingNav: PendingNavParams = PendingNavParams(),
+  updates: UpdateActionCallbacks = UpdateActionCallbacks(),
 ) {
+  val pendingNavRoute = pendingNav.pendingNavRoute
+  val pendingAthkarPeriod = pendingNav.pendingAthkarPeriod
+  val pendingHomeSection = pendingNav.pendingHomeSection
+  val pendingQuranTarget = pendingNav.pendingQuranTarget
+  val pendingOpenKhatmah = pendingNav.pendingOpenKhatmah
+  val onConsumePendingNav = pendingNav.onConsumePendingNav
+  val onConsumePendingAthkarPeriod = pendingNav.onConsumePendingAthkarPeriod
+  val onConsumePendingHomeSection = pendingNav.onConsumePendingHomeSection
+  val onConsumePendingQuranTarget = pendingNav.onConsumePendingQuranTarget
+  val onConsumePendingKhatmah = pendingNav.onConsumePendingKhatmah
+  val onCheckPlayUpdate = updates.onCheckPlayUpdate
+  val onLaunchPlayUpdateFlow = updates.onLaunchPlayUpdateFlow
+  val onCompletePlayUpdate = updates.onCompletePlayUpdate
+  val onCheckGitHubUpdate = updates.onCheckGitHubUpdate
   val context = LocalContext.current
   val strings = LocalAppStrings.current
   val settingsLoaded by prayerViewModel.settingsLoaded.collectAsStateWithLifecycle()
@@ -1008,9 +1036,15 @@ private fun AzanMainScaffold(
       onConsumePendingQuranTarget()
     }
     val targetRoute = pendingNavRoute ?: return@LaunchedEffect
-    if (targetRoute == Routes.PRAYERS || targetRoute == Routes.QURAN || targetRoute == Routes.QIBLA ||
-      targetRoute == Routes.DHIKR || targetRoute == Routes.TOOLS || targetRoute == Routes.PROFILE
-    ) {
+    val bottomNavRoutes = setOf(
+      Routes.PRAYERS,
+      Routes.QURAN,
+      Routes.QIBLA,
+      Routes.DHIKR,
+      Routes.TOOLS,
+      Routes.PROFILE,
+    )
+    if (targetRoute in bottomNavRoutes) {
       navController.navigate(targetRoute) {
         popUpTo(Routes.PRAYERS) { saveState = true }
         launchSingleTop = true
@@ -1593,7 +1627,6 @@ private fun AzanMainScaffold(
                   displayName = profileName,
                   logs = logs,
                   streakSummary = prayerStreakSummary,
-                  eveningReminderEnabled = appSettings.prayerTrackerReminderEnabled,
                   eveningReminderMinutes = appSettings.prayerTrackerReminderMinutes,
                   exemptionPauseEnabled = exemptionPauseEnabled,
                   qadaRemainingCount = qadaProgress.totalPrayersRemaining,
@@ -1663,12 +1696,14 @@ private fun AzanMainScaffold(
                   prayerViewModel = prayerViewModel,
                   worshipViewModel = worshipViewModel,
                   initialStartInCounter = redesignStartInTasbeeh,
-                  onSelectDockTab = onSelectRedesignDockTab,
-                  onOpenLocation = {
-                    if (hasLocationPermission) prayerViewModel.refreshGpsLocation() else requestLocationWithRationale()
-                  },
+                  callbacks = com.taha.azanquran.ui.screens.redesign.RedesignAthkarCallbacks(
+                    onSelectDockTab = onSelectRedesignDockTab,
+                    onOpenLocation = {
+                      if (hasLocationPermission) prayerViewModel.refreshGpsLocation() else requestLocationWithRationale()
+                    },
+                    onConsumeInitialAthkarPeriod = onConsumePendingAthkarPeriod,
+                  ),
                   initialAthkarPeriod = pendingAthkarPeriod,
-                  onConsumeInitialAthkarPeriod = onConsumePendingAthkarPeriod,
                 )
               } else {
               val dailyDhikrItems by worshipViewModel.dailyDhikrList.collectAsStateWithLifecycle()

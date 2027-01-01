@@ -499,54 +499,57 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
   }
 
   private fun pauseForTransientAudioFocus() {
-    if (stoppedByUser || pausedByTransientFocus) return
-    val player = mediaPlayer ?: return
-    val posMs = runCatching { player.currentPosition }.getOrDefault(0).coerceAtLeast(0)
-    val durationMs = runCatching { player.duration }.getOrDefault(0).coerceAtLeast(0)
-    if (durationMs > 0 && posMs >= durationMs - AZAN_END_TOLERANCE_MILLIS) {
-      stopPlaybackAndSelf()
-      return
-    }
-    pausedPositionMs = posMs
-    pausedDurationMs = durationMs
-    pausedAtElapsedMs = SystemClock.elapsedRealtime()
-    savedAlarmStreamVolume = currentStreamVolume(AudioManager.STREAM_ALARM)
-    cancelFade()
-    handler.removeCallbacks(safetyTimeoutRunnable)
-    val paused = runCatching {
-      if (player.isPlaying) {
-        player.pause()
+    val player = mediaPlayer
+    if (!stoppedByUser && !pausedByTransientFocus && player != null) {
+      val posMs = runCatching { player.currentPosition }.getOrDefault(0).coerceAtLeast(0)
+      val durationMs = runCatching { player.duration }.getOrDefault(0).coerceAtLeast(0)
+      if (durationMs > 0 && posMs >= durationMs - AZAN_END_TOLERANCE_MILLIS) {
+        stopPlaybackAndSelf()
+      } else {
+        pausedPositionMs = posMs
+        pausedDurationMs = durationMs
+        pausedAtElapsedMs = SystemClock.elapsedRealtime()
+        savedAlarmStreamVolume = currentStreamVolume(AudioManager.STREAM_ALARM)
+        cancelFade()
+        handler.removeCallbacks(safetyTimeoutRunnable)
+        val paused = runCatching {
+          if (player.isPlaying) {
+            player.pause()
+          }
+          true
+        }.getOrDefault(false)
+        if (paused) {
+          pausedByTransientFocus = true
+        } else {
+          stopPlaybackAndSelf()
+        }
       }
-      true
-    }.getOrDefault(false)
-    if (paused) {
-      pausedByTransientFocus = true
-    } else {
-      stopPlaybackAndSelf()
     }
   }
 
   private fun resumeFromTransientAudioFocus() {
-    if (!pausedByTransientFocus) return
-    val shouldResume = shouldResumeAfterTransientPause(
-      pausedByTransientFocus = pausedByTransientFocus,
-      stoppedByUser = stoppedByUser,
-      pausedPositionMs = pausedPositionMs,
-      durationMs = pausedDurationMs,
-      pausedAtElapsedMs = pausedAtElapsedMs,
-      nowElapsedMs = SystemClock.elapsedRealtime(),
-    )
-    if (!shouldResume) {
+    if (pausedByTransientFocus) {
+      val shouldResume = shouldResumeAfterTransientPause(
+        TransientResumeState(
+          pausedByTransientFocus = pausedByTransientFocus,
+          stoppedByUser = stoppedByUser,
+          pausedPositionMs = pausedPositionMs,
+          durationMs = pausedDurationMs,
+          pausedAtElapsedMs = pausedAtElapsedMs,
+          nowElapsedMs = SystemClock.elapsedRealtime(),
+        ),
+      )
+      val player = mediaPlayer
       pausedByTransientFocus = false
-      stopPlaybackAndSelf()
-      return
+      if (!shouldResume || player == null) {
+        stopPlaybackAndSelf()
+      } else {
+        performTransientResume(player)
+      }
     }
-    val player = mediaPlayer ?: run {
-      pausedByTransientFocus = false
-      stopPlaybackAndSelf()
-      return
-    }
-    pausedByTransientFocus = false
+  }
+
+  private fun performTransientResume(player: MediaPlayer) {
     val resumeAlarmVol = savedAlarmStreamVolume
     if (resumeAlarmVol >= 0) {
       runCatching {
@@ -570,11 +573,11 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
     }.getOrDefault(false)
     if (!resumed) {
       stopPlaybackAndSelf()
-      return
+    } else {
+      captureVolumeBaseline()
+      handler.removeCallbacks(safetyTimeoutRunnable)
+      handler.postDelayed(safetyTimeoutRunnable, remainingSafetyMs)
     }
-    captureVolumeBaseline()
-    handler.removeCallbacks(safetyTimeoutRunnable)
-    handler.postDelayed(safetyTimeoutRunnable, remainingSafetyMs)
   }
 
   internal fun alarmAudioAttributes(): AudioAttributes =
@@ -1278,24 +1281,29 @@ class AzanPlaybackForegroundService : Service(), SensorEventListener {
       actionForAudioFocusChange(focusChange, smartFajrChallengeLocked, callInProgress) ==
         AudioFocusAction.STOP
 
-    internal fun shouldResumeAfterTransientPause(
-      pausedByTransientFocus: Boolean,
-      stoppedByUser: Boolean,
-      pausedPositionMs: Int,
-      durationMs: Int,
-      pausedAtElapsedMs: Long,
-      nowElapsedMs: Long,
-    ): Boolean {
-      if (!pausedByTransientFocus || stoppedByUser) return false
-      if (durationMs > 0) {
-        if (pausedPositionMs >= durationMs - AZAN_END_TOLERANCE_MILLIS) return false
-        if (pausedAtElapsedMs > 0L && nowElapsedMs > pausedAtElapsedMs) {
-          val elapsedWhilePausedMs = nowElapsedMs - pausedAtElapsedMs
-          val remainingMs = (durationMs - pausedPositionMs).toLong()
-          if (elapsedWhilePausedMs >= remainingMs) return false
+    internal data class TransientResumeState(
+      val pausedByTransientFocus: Boolean,
+      val stoppedByUser: Boolean,
+      val pausedPositionMs: Int,
+      val durationMs: Int,
+      val pausedAtElapsedMs: Long,
+      val nowElapsedMs: Long,
+    )
+
+    internal fun shouldResumeAfterTransientPause(state: TransientResumeState): Boolean {
+      val activePause = state.pausedByTransientFocus && !state.stoppedByUser
+      val withinDuration = if (state.durationMs > 0) {
+        val beforeEnd = state.pausedPositionMs < state.durationMs - AZAN_END_TOLERANCE_MILLIS
+        val elapsedMs = if (state.pausedAtElapsedMs > 0L && state.nowElapsedMs > state.pausedAtElapsedMs) {
+          state.nowElapsedMs - state.pausedAtElapsedMs
+        } else {
+          0L
         }
+        beforeEnd && elapsedMs < (state.durationMs - state.pausedPositionMs).toLong()
+      } else {
+        true
       }
-      return true
+      return activePause && withinDuration
     }
 
     internal fun shouldStopForScreenOn(

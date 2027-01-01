@@ -144,20 +144,18 @@ internal fun formatTimeArabic12h(hour24: Int, minute: Int): String {
 }
 
 /** Formats time respecting [use24Hour] and app language direction. */
-internal fun formatLocalizedTime(hour24: Int, minute: Int, use24Hour: Boolean, isAr: Boolean): String {
-  if (use24Hour) {
-    return String.format(Locale.US, "%02d:%02d", hour24.coerceIn(0, 23), minute.coerceIn(0, 59))
+internal fun formatLocalizedTime(hour24: Int, minute: Int, use24Hour: Boolean, isAr: Boolean): String = when {
+  use24Hour -> String.format(Locale.US, "%02d:%02d", hour24.coerceIn(0, 23), minute.coerceIn(0, 59))
+  isAr -> formatTimeArabic12h(hour24, minute)
+  else -> {
+    val suffix = if (hour24 < 12) "AM" else "PM"
+    val hour12 = when {
+      hour24 == 0 -> 12
+      hour24 > 12 -> hour24 - 12
+      else -> hour24
+    }
+    String.format(Locale.US, "%d:%02d %s", hour12, minute.coerceIn(0, 59), suffix)
   }
-  if (isAr) {
-    return formatTimeArabic12h(hour24, minute)
-  }
-  val suffix = if (hour24 < 12) "AM" else "PM"
-  val hour12 = when {
-    hour24 == 0 -> 12
-    hour24 > 12 -> hour24 - 12
-    else -> hour24
-  }
-  return String.format(Locale.US, "%d:%02d %s", hour12, minute.coerceIn(0, 59), suffix)
 }
 
 /** Formats `YYYY-MM-DD` dateKey in Arabic (e.g. `السبت 26 ديسمبر 2026`), independent of device locale. */
@@ -705,19 +703,25 @@ private fun findCategoryIdForSupplication(item: HisnSupplication): String = when
   else -> item.category.key
 }
 
+data class RedesignAthkarCallbacks(
+  val onSelectDockTab: (RedesignDockTab) -> Unit,
+  val onOpenLocation: () -> Unit,
+  val onConsumeInitialAthkarPeriod: () -> Unit = {},
+)
+
 @Composable
 fun RedesignAthkarRoute(
   prayerViewModel: PrayerDashboardViewModel,
   worshipViewModel: WorshipViewModel,
   initialStartInCounter: Boolean,
-  onSelectDockTab: (RedesignDockTab) -> Unit,
-  onOpenLocation: () -> Unit,
+  callbacks: RedesignAthkarCallbacks,
   initialAthkarPeriod: String? = null,
-  onConsumeInitialAthkarPeriod: () -> Unit = {},
 ) {
+  val onSelectDockTab = callbacks.onSelectDockTab
+  val onOpenLocation = callbacks.onOpenLocation
+  val onConsumeInitialAthkarPeriod = callbacks.onConsumeInitialAthkarPeriod
   val context = LocalContext.current
   val view = LocalView.current
-  val haptic = LocalHapticFeedback.current
   val hapticEngine = rememberTasbeehHapticEngine()
   val soundPlayer = rememberTasbeehSoundPlayer()
 

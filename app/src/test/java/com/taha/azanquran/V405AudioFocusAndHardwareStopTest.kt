@@ -55,56 +55,66 @@ class V405AudioFocusAndHardwareStopTest {
     // Normal short call: paused at 30s of 180s, call lasted 40s -> RESUME
     assertTrue(
       AzanPlaybackForegroundService.shouldResumeAfterTransientPause(
-        pausedByTransientFocus = true,
-        stoppedByUser = false,
-        pausedPositionMs = 30_000,
-        durationMs = 180_000,
-        pausedAtElapsedMs = 100_000L,
-        nowElapsedMs = 140_000L,
+        AzanPlaybackForegroundService.Companion.TransientResumeState(
+          pausedByTransientFocus = true,
+          stoppedByUser = false,
+          pausedPositionMs = 30_000,
+          durationMs = 180_000,
+          pausedAtElapsedMs = 100_000L,
+          nowElapsedMs = 140_000L,
+        ),
       ),
     )
     // User explicitly stopped Azan -> DO NOT resume
     assertFalse(
       AzanPlaybackForegroundService.shouldResumeAfterTransientPause(
-        pausedByTransientFocus = true,
-        stoppedByUser = true,
-        pausedPositionMs = 30_000,
-        durationMs = 180_000,
-        pausedAtElapsedMs = 100_000L,
-        nowElapsedMs = 110_000L,
+        AzanPlaybackForegroundService.Companion.TransientResumeState(
+          pausedByTransientFocus = true,
+          stoppedByUser = true,
+          pausedPositionMs = 30_000,
+          durationMs = 180_000,
+          pausedAtElapsedMs = 100_000L,
+          nowElapsedMs = 110_000L,
+        ),
       ),
     )
     // Long call: Azan would have ended during the call -> DO NOT resume
     assertFalse(
       AzanPlaybackForegroundService.shouldResumeAfterTransientPause(
-        pausedByTransientFocus = true,
-        stoppedByUser = false,
-        pausedPositionMs = 100_000,
-        durationMs = 180_000,
-        pausedAtElapsedMs = 100_000L,
-        nowElapsedMs = 185_000L,
+        AzanPlaybackForegroundService.Companion.TransientResumeState(
+          pausedByTransientFocus = true,
+          stoppedByUser = false,
+          pausedPositionMs = 100_000,
+          durationMs = 180_000,
+          pausedAtElapsedMs = 100_000L,
+          nowElapsedMs = 185_000L,
+        ),
       ),
     )
     // Azan already reached end before pause -> DO NOT restart
     assertFalse(
       AzanPlaybackForegroundService.shouldResumeAfterTransientPause(
-        pausedByTransientFocus = true,
-        stoppedByUser = false,
-        pausedPositionMs = 179_800,
-        durationMs = 180_000,
-        pausedAtElapsedMs = 100_000L,
-        nowElapsedMs = 105_000L,
+        AzanPlaybackForegroundService.Companion.TransientResumeState(
+          pausedByTransientFocus = true,
+          stoppedByUser = false,
+          pausedPositionMs = 179_800,
+          durationMs = 180_000,
+          pausedAtElapsedMs = 100_000L,
+          nowElapsedMs = 105_000L,
+        ),
       ),
     )
     // Not paused by transient focus -> DO NOT resume
     assertFalse(
       AzanPlaybackForegroundService.shouldResumeAfterTransientPause(
-        pausedByTransientFocus = false,
-        stoppedByUser = false,
-        pausedPositionMs = 30_000,
-        durationMs = 180_000,
-        pausedAtElapsedMs = 100_000L,
-        nowElapsedMs = 110_000L,
+        AzanPlaybackForegroundService.Companion.TransientResumeState(
+          pausedByTransientFocus = false,
+          stoppedByUser = false,
+          pausedPositionMs = 30_000,
+          durationMs = 180_000,
+          pausedAtElapsedMs = 100_000L,
+          nowElapsedMs = 110_000L,
+        ),
       ),
     )
   }
