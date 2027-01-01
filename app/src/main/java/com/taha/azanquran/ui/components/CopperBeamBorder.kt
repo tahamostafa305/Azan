@@ -107,45 +107,43 @@ fun resolveCopperBeamState(
   mode: CardMotionMode,
   reducedMotion: Boolean,
 ): CopperBeamState {
-  if (reducedMotion || mode == CardMotionMode.OFF) {
-    return CopperBeamState(
-      isOrbitActive = false,
-      orbitDurationMillis = CopperBeamDefaults.NORMAL_ORBIT_MS,
-      pulseEnabled = false,
-    )
-  }
-  if (mode == CardMotionMode.ALWAYS) {
-    val remaining = nextAzanMillis - nowMillis
-    val duration = if (nextAzanMillis > 0L && remaining in 1L..CopperBeamDefaults.FAST_WINDOW_MS) {
-      CopperBeamDefaults.FAST_ORBIT_MS
-    } else {
-      CopperBeamDefaults.NORMAL_ORBIT_MS
-    }
-    return CopperBeamState(
-      isOrbitActive = true,
-      orbitDurationMillis = duration,
-      pulseEnabled = true,
-    )
-  }
   val remaining = nextAzanMillis - nowMillis
-  if (nextAzanMillis <= 0L || remaining <= 0L || remaining > CopperBeamDefaults.ACTIVE_WINDOW_MS) {
-    return CopperBeamState(
-      isOrbitActive = false,
-      orbitDurationMillis = CopperBeamDefaults.NORMAL_ORBIT_MS,
-      pulseEnabled = true,
-    )
-  }
-  val duration = if (remaining <= CopperBeamDefaults.FAST_WINDOW_MS) {
+  val inFastWindow = nextAzanMillis > 0L && remaining in 1L..CopperBeamDefaults.FAST_WINDOW_MS
+  val inActiveWindow = nextAzanMillis > 0L && remaining in 1L..CopperBeamDefaults.ACTIVE_WINDOW_MS
+  val orbitDuration = if (inFastWindow) {
     CopperBeamDefaults.FAST_ORBIT_MS
   } else {
     CopperBeamDefaults.NORMAL_ORBIT_MS
   }
-  return CopperBeamState(
-    isOrbitActive = true,
-    orbitDurationMillis = duration,
-    pulseEnabled = true,
-  )
+
+  return when {
+    isBeamMotionDisabled(mode, reducedMotion) -> CopperBeamState(
+      isOrbitActive = false,
+      orbitDurationMillis = CopperBeamDefaults.NORMAL_ORBIT_MS,
+      pulseEnabled = false,
+    )
+    mode == CardMotionMode.ALWAYS -> CopperBeamState(
+      isOrbitActive = true,
+      orbitDurationMillis = orbitDuration,
+      pulseEnabled = true,
+    )
+    !inActiveWindow -> CopperBeamState(
+      isOrbitActive = false,
+      orbitDurationMillis = CopperBeamDefaults.NORMAL_ORBIT_MS,
+      pulseEnabled = true,
+    )
+    else -> CopperBeamState(
+      isOrbitActive = true,
+      orbitDurationMillis = orbitDuration,
+      pulseEnabled = true,
+    )
+  }
 }
+
+private fun isBeamMotionDisabled(
+  mode: CardMotionMode,
+  reducedMotion: Boolean,
+): Boolean = reducedMotion || mode == CardMotionMode.OFF
 
 /**
  * Pure helper computing the exact delay until the next timing boundary
