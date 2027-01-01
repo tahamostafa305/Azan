@@ -931,6 +931,9 @@ object AzanNotificationHelper {
     scheduledTriggerAtMillis: Long = 0L,
     prayer: PrayerName? = null,
   ) {
+    if (!isTest && PrayerNotificationService.isIqamahAlertTooLate(scheduledTriggerAtMillis)) {
+      return
+    }
     val clampedVol = volumePercent.coerceIn(0, 100)
     if (!canPostNotifications(context)) {
       recordNotificationsBlocked(context, prayer?.name ?: title, "IQAMAH")
