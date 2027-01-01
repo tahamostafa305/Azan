@@ -37,6 +37,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
 
+  internal data class BuildRequest(
+    val context: Context,
+    val settings: UserAppSettings,
+    val nowMillis: Long,
+    val elapsedRealtimeMillis: Long,
+    val theme: CountdownWidgetTheme = CountdownWidgetTheme.REDESIGN_NIGHT,
+    val targetSize: android.util.SizeF = android.util.SizeF(250f, 141f),
+  )
+
   override fun onDisabled(context: Context) {
     super.onDisabled(context)
     cancelScheduledRefresh(context)
@@ -130,15 +139,6 @@ class BigNextPrayerWidget4x2Provider : AppWidgetProvider() {
         updateWidgets(appContext, manager, ids)
       }
     }
-
-    internal data class BuildRequest(
-      val context: Context,
-      val settings: UserAppSettings,
-      val nowMillis: Long,
-      val elapsedRealtimeMillis: Long,
-      val theme: CountdownWidgetTheme = CountdownWidgetTheme.REDESIGN_NIGHT,
-      val targetSize: android.util.SizeF = android.util.SizeF(250f, 141f),
-    )
 
     internal suspend fun updateWidgets(
       context: Context,
