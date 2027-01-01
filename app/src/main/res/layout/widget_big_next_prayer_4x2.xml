@@ -79,6 +79,7 @@
         android:layout_weight="1">
 
         <FrameLayout
+            android:id="@+id/big4x2_ring_container"
             android:layout_width="72dp"
             android:layout_height="72dp"
             android:layout_gravity="center">
@@ -159,6 +160,7 @@
 
     <!-- 6-Slot RTL Prayer Rail (Fajr on right -> Isha on left) -->
     <LinearLayout
+        android:id="@+id/big4x2_prayer_rail"
         android:layout_width="match_parent"
         android:layout_height="22dp"
         android:layout_marginTop="1dp"
