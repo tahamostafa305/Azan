@@ -45,20 +45,6 @@ class WidgetRefreshButtonTest {
   }
 
   @Test
-  fun big4x2_wiresRefreshPendingIntent() {
-    val (rv, _) = BigNextPrayerWidget4x2Provider.buildRemoteViews(
-      context = app,
-      settings = settings,
-      nowMillis = 1_700_000_000_000L,
-      elapsedRealtimeMillis = 100_000L,
-    )
-    assertTrue(
-      "Expected click PendingIntent on R.id.big4x2_refresh",
-      hasClickPendingIntent(rv, R.id.big4x2_refresh),
-    )
-  }
-
-  @Test
   fun big4x4_wiresRefreshPendingIntent() {
     val (rv, _) = BigNextPrayerWidget4x4Provider.buildRemoteViews(
       context = app,

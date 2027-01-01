@@ -30,7 +30,7 @@ class NoorAzanWidgetProviderSizeTest {
   )
 
   @Test
-  fun buildRemoteViews_at141dp_uses4x2LayoutWithRingAndNoLegacyProgress() {
+  fun buildRemoteViews_alwaysUses4x4LayoutWithRingAndNoLegacyProgress() {
     val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(
       context = app,
       settings = settings,
@@ -38,9 +38,9 @@ class NoorAzanWidgetProviderSizeTest {
       elapsedRealtimeMillis = 100_000L,
       minHeightDp = 141,
     )
-    assertEquals(R.layout.widget_big_next_prayer_4x2, rv.layoutId)
+    assertEquals(R.layout.widget_big_next_prayer_4x4, rv.layoutId)
     val inflated = rv.apply(app, FrameLayout(app))
-    assertNotNull(inflated.findViewById<ProgressBar>(R.id.big4x2_ring_progress))
+    assertNotNull(inflated.findViewById<ProgressBar>(R.id.big4x4_ring_progress))
     assertNull(inflated.findViewById<View>(R.id.widget_progress_percent))
     assertNull(inflated.findViewById<View>(R.id.widget_prayer_progress))
   }

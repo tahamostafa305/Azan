@@ -27,7 +27,6 @@ import com.taha.azanquran.ui.screens.SettingsScreen
 import com.taha.azanquran.ui.theme.NoorAzanTheme
 import com.taha.azanquran.ui.theme.isDynamicColorEnabled
 import com.taha.azanquran.ui.theme.setDynamicColorEnabled
-import com.taha.azanquran.widget.BigNextPrayerWidget4x2Provider
 import com.taha.azanquran.widget.BigNextPrayerWidget4x4Provider
 import com.taha.azanquran.widget.CountdownWidgetTheme
 import com.taha.azanquran.widget.CountdownWidgetThemeStore
@@ -140,34 +139,6 @@ class V400MaterialYouAppAndWidgetTest {
     val isDark = (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
       Configuration.UI_MODE_NIGHT_YES
     val expectedPalette = CountdownWidgetThemeStore.resolveMaterialYouPalette(app, isDark = isDark)
-
-    val (rv4x2, delay4x2) = BigNextPrayerWidget4x2Provider.buildRemoteViews(
-      context = app,
-      settings = settings,
-      nowMillis = now,
-      elapsedRealtimeMillis = elapsed,
-      theme = CountdownWidgetTheme.MATERIAL_YOU,
-    )
-    assertTrue(delay4x2 > 0L)
-    val inflated4x2 = rv4x2.apply(app, FrameLayout(app))
-    val container4x2 = inflated4x2.findViewById<View>(R.id.widget_container)
-    assertRounded9dpBackground("4x2 Material You", container4x2)
-    assertEquals(
-      expectedPalette.effectiveCardBackgroundArgb,
-      container4x2.backgroundTintList?.defaultColor,
-    )
-    assertEquals(
-      expectedPalette.primaryTextColor,
-      inflated4x2.findViewById<TextView>(R.id.big4x2_next_prayer_name).currentTextColor,
-    )
-    assertEquals(
-      expectedPalette.accentTextColor,
-      inflated4x2.findViewById<Chronometer>(R.id.big4x2_countdown).currentTextColor,
-    )
-    assertEquals(
-      expectedPalette.secondaryTextColor,
-      inflated4x2.findViewById<TextView>(R.id.big4x2_starts_in).currentTextColor,
-    )
 
     val (rv4x4, delay4x4) = BigNextPrayerWidget4x4Provider.buildRemoteViews(
       context = app,

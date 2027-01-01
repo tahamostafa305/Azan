@@ -49,21 +49,6 @@ class WidgetHeaderLayoutTest {
   }
 
   @Test
-  fun big4x2Header_hasCityEndMarginAndSetGravityAction() {
-    val (rv, _) = BigNextPrayerWidget4x2Provider.buildRemoteViews(
-      app, settings, 1_700_000_000_000L, 100_000L,
-    )
-    val inflated = rv.apply(app, FrameLayout(app))
-    val cityView = inflated.findViewById<View>(R.id.big4x2_city)
-    val hijriView = inflated.findViewById<View>(R.id.big4x2_hijri)
-    val lp = cityView.layoutParams as ViewGroup.MarginLayoutParams
-    assertTrue("Expected positive marginEnd on big4x2_city", lp.marginEnd > 0)
-    assertEquals(View.TEXT_DIRECTION_FIRST_STRONG, cityView.textDirection)
-    assertEquals(View.TEXT_DIRECTION_FIRST_STRONG, hijriView.textDirection)
-    assertTrue("Expected setGravity action on big4x2_city", hasSetGravityAction(rv, R.id.big4x2_city))
-  }
-
-  @Test
   fun big4x4Header_hasCityEndMarginAndSetGravityAction() {
     val (rv, _) = BigNextPrayerWidget4x4Provider.buildRemoteViews(
       app, settings, 1_700_000_000_000L, 100_000L,

@@ -182,52 +182,18 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         var minRawDelay = Long.MAX_VALUE
         val pairs = appWidgetIds.map { widgetId ->
           val theme = CountdownWidgetThemeStore.getThemeForWidget(context, widgetId)
-          val options = appWidgetManager.getAppWidgetOptions(widgetId)
-          val fallbackSize = WidgetResponsiveSizing.readSizeFromOptions(options, 250f, 300f)
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val sizeMap = LinkedHashMap<android.util.SizeF, RemoteViews>()
-            WidgetResponsiveSizing.RESPONSIVE_SIZES.forEach { sizeF ->
-              val (sizedViews, rawDelay) = if (sizeF.height < WidgetResponsiveSizing.MEDIUM_HEIGHT_THRESHOLD_DP) {
-                BigNextPrayerWidget4x2Provider.buildRemoteViews(
-                  BigNextPrayerWidget4x2Provider.BuildRequest(
-                    context = context,
-                    settings = settings,
-                    nowMillis = now,
-                    elapsedRealtimeMillis = elapsed,
-                    theme = theme,
-                    targetSize = sizeF,
-                  ),
-                )
-              } else {
-                buildRemoteViews(
-                  context = context,
-                  settings = settings,
-                  nowMillis = now,
-                  elapsedRealtimeMillis = elapsed,
-                  theme = theme,
-                  loggedPrayers = loggedPrayers,
-                  targetWidthDp = sizeF.width,
-                  targetHeightDp = sizeF.height,
-                )
-              }
-              if (rawDelay < minRawDelay) minRawDelay = rawDelay
-              sizeMap[sizeF] = sizedViews
-            }
-            widgetId to RemoteViews(sizeMap)
-          } else {
-            val (views, rawDelay) = buildRemoteViews(
-              context = context,
-              settings = settings,
-              nowMillis = now,
-              elapsedRealtimeMillis = elapsed,
-              theme = theme,
-              loggedPrayers = loggedPrayers,
-              targetWidthDp = fallbackSize.width,
-              targetHeightDp = fallbackSize.height,
-            )
-            if (rawDelay < minRawDelay) minRawDelay = rawDelay
-            widgetId to views
+          val (views, rawDelay) = buildRemoteViews(
+            context = context,
+            settings = settings,
+            nowMillis = now,
+            elapsedRealtimeMillis = elapsed,
+            theme = theme,
+            loggedPrayers = loggedPrayers,
+          )
+          if (rawDelay < minRawDelay) {
+            minRawDelay = rawDelay
           }
+          widgetId to views
         }
         val effectiveRawDelay = if (minRawDelay == Long.MAX_VALUE) MIN_REFRESH_INTERVAL_MS else minRawDelay
         Triple(currentGen, pairs, clampRefreshDelayMillis(effectiveRawDelay))
@@ -328,8 +294,6 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
       elapsedRealtimeMillis: Long,
       theme: CountdownWidgetTheme = CountdownWidgetTheme.REDESIGN_NIGHT,
       loggedPrayers: Set<PrayerName> = emptySet(),
-      targetWidthDp: Float = 250f,
-      targetHeightDp: Float = 300f,
     ): Pair<RemoteViews, Long> {
       val strings = stringsFor(settings.language)
       val isAr = settings.language.isRtl
@@ -369,7 +333,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         resolvedDynamic?.effectiveCardBackgroundArgb ?: theme.previewSurfaceHex.toInt(),
       )
       val trackColor = resolvedDynamic?.trackColor ?: if (isLightBg) 0x29162B24 else 0x338B94A6
-      val progressValue = BigNextPrayerWidget4x2Provider.computeRingProgress(
+      val progressValue = computeRingProgress(
         schedule.entries.map { it.epochMillis },
         nextEntry.epochMillis,
         nowMillis,
@@ -485,12 +449,18 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         }
       }
 
-      WidgetResponsiveSizing.applyTo4x4Views(
-        views = views,
-        spec = WidgetResponsiveSizing.computeSpec(targetWidthDp, targetHeightDp),
-      )
-
       return views to snapshot.nextRefreshDelayMillis
+    }
+
+    internal fun computeRingProgress(
+      entryEpochs: List<Long>,
+      nextEpochMillis: Long,
+      nowMillis: Long,
+    ): Int {
+      val prevEpoch = entryEpochs.lastOrNull { it <= nowMillis } ?: (nextEpochMillis - 6L * 3600L * 1000L)
+      val span = (nextEpochMillis - prevEpoch).coerceAtLeast(1L)
+      val elapsed = (nowMillis - prevEpoch).coerceIn(0L, span)
+      return ((elapsed.toFloat() / span.toFloat()) * 1000f).toInt().coerceIn(0, 1000)
     }
 
     private fun togglePrayerPendingIntent(
