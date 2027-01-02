@@ -65,7 +65,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
     widgetScope.launch {
       try {
         withTimeoutOrNull(8_000L) {
-          updateWidgets(context, appWidgetManager, intArrayOf(appWidgetId))
+          updateWidgets(context, appWidgetManager, intArrayOf(appWidgetId), newOptions)
         }
       } finally {
         pendingResult?.finish()
@@ -164,6 +164,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
       context: Context,
       appWidgetManager: AppWidgetManager,
       appWidgetIds: IntArray,
+      overrideOptions: Bundle? = null,
     ) {
       if (appWidgetIds.isEmpty()) return
       val (gen, builtViews, nextRefreshDelayMillis) = updateMutex.withLock {
@@ -182,13 +183,20 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         var minRawDelay = Long.MAX_VALUE
         val pairs = appWidgetIds.map { widgetId ->
           val theme = CountdownWidgetThemeStore.getThemeForWidget(context, widgetId)
-          val (views, rawDelay) = buildRemoteViews(
-            context = context,
-            settings = settings,
-            nowMillis = now,
-            elapsedRealtimeMillis = elapsed,
-            theme = theme,
-            loggedPrayers = loggedPrayers,
+          val options = overrideOptions ?: appWidgetManager.getAppWidgetOptions(widgetId)
+          val resolvedSize = CountdownWidgetShared.resolveWidgetSize(options, CountdownWidgetSize.SIZE_4X4)
+          val widthDp = CountdownWidgetShared.resolveEffectiveWidthDp(options, defaultWidthDp = 250)
+          val (views, rawDelay) = CountdownWidgetShared.buildViewsForSize(
+            MultiSizeBuildRequest(
+              context = context,
+              settings = settings,
+              nowMillis = now,
+              elapsedRealtimeMillis = elapsed,
+              theme = theme,
+              loggedPrayers = loggedPrayers,
+              resolvedSize = resolvedSize,
+              effectiveWidthDp = widthDp,
+            ),
           )
           if (rawDelay < minRawDelay) {
             minRawDelay = rawDelay

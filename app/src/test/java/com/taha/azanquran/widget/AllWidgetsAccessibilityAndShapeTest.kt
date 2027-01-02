@@ -64,7 +64,7 @@ class AllWidgetsAccessibilityAndShapeTest {
     val elapsed = 100_000L
 
     sixSettingsBackgrounds.forEach { (label, _) ->
-      val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, now, elapsed, minHeightDp = 141)
+      val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, now, elapsed, minHeightDp = 250)
       val inflated = rv.apply(app, FrameLayout(app))
 
       val container = inflated.findViewById<View>(R.id.widget_container)
@@ -84,7 +84,33 @@ class AllWidgetsAccessibilityAndShapeTest {
       cardTextIds.forEach { (name, id) ->
         val color = inflated.findViewById<TextView>(id).currentTextColor
         val ratio = CountdownWidgetThemeStore.contrastRatio(color, bgArgb)
-        assertTrue("NoorAzanWidget $label $name contrast %.2f < 4.5".format(ratio), ratio >= 4.5)
+        assertTrue("NoorAzanWidget 4x4 $label $name contrast %.2f < 4.5".format(ratio), ratio >= 4.5)
+      }
+
+      val (rv4x2, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, now, elapsed, minHeightDp = 141)
+      val inflated4x2 = rv4x2.apply(app, FrameLayout(app))
+      listOf(
+        "next_prayer_name" to R.id.big4x2_next_prayer_name,
+        "next_prayer_time" to R.id.big4x2_next_prayer_time,
+        "countdown" to R.id.big4x2_countdown,
+      ).forEach { (name, id) ->
+        val color = inflated4x2.findViewById<TextView>(id).currentTextColor
+        val ratio = CountdownWidgetThemeStore.contrastRatio(color, bgArgb)
+        assertTrue("NoorAzanWidget 4x2 $label $name contrast %.2f < 4.5".format(ratio), ratio >= 4.5)
+      }
+
+      val (rv4x3, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, now, elapsed, minHeightDp = 180)
+      val inflated4x3 = rv4x3.apply(app, FrameLayout(app))
+      listOf(
+        "next_prayer_label" to R.id.big4x3_next_prayer_label,
+        "next_prayer_name" to R.id.big4x3_next_prayer_name,
+        "next_prayer_time" to R.id.big4x3_next_prayer_time,
+        "starts_in" to R.id.big4x3_starts_in,
+        "countdown" to R.id.big4x3_countdown,
+      ).forEach { (name, id) ->
+        val color = inflated4x3.findViewById<TextView>(id).currentTextColor
+        val ratio = CountdownWidgetThemeStore.contrastRatio(color, bgArgb)
+        assertTrue("NoorAzanWidget 4x3 $label $name contrast %.2f < 4.5".format(ratio), ratio >= 4.5)
       }
     }
   }
