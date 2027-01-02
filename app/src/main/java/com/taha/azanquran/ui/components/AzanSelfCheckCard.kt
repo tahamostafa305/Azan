@@ -216,7 +216,7 @@ fun AzanSelfCheckCard(
           if (diagnostics.canUseFullScreenIntent) {
             "مسموح — يتيح عرض شاشة الأذان على شاشة القفل (أندرويد 14/15)."
           } else {
-            "غير مسموح — فعّله لعرض شاشة الأذان الكاملة عند قفل الهاتف."
+            "غير مسموح — قد يقفلها أندرويد 14/15 بعد التحديث؛ فعّلها لظهور شاشة الأذان على شاشة القفل."
           }
         } else {
           if (diagnostics.canUseFullScreenIntent) {

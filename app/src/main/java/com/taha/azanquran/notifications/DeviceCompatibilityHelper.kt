@@ -120,10 +120,16 @@ object DeviceCompatibilityHelper {
     return runCatching { alarmManager.canScheduleExactAlarms() }.getOrDefault(true)
   }
 
+  /**
+   * On Android 14+ the system can revoke `USE_FULL_SCREEN_INTENT` on its own (it does so after an
+   * app update), so an unknown answer must be read as "not allowed": failing open here would hide
+   * the adhan from the lock screen without telling the user. Below 14 the permission does not
+   * exist and the call is always allowed.
+   */
   fun canUseFullScreenIntent(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
-    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return true
-    return runCatching { nm.canUseFullScreenIntent() }.getOrDefault(true)
+    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return false
+    return runCatching { nm.canUseFullScreenIntent() }.getOrDefault(false)
   }
 
   fun inspectBatteryDiagnostics(
