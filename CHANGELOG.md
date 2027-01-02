@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.8.1] — 2027-01-02
+- **رجوع مقاسات الويدجت التلاتة (`4×2` / `4×3` / `4×4`):** إضافة `BigNextPrayerWidget4x2Provider` و`BigNextPrayerWidget4x3Provider` مع ملفات `appwidget-provider` و`previewLayout` و`layout` منفصلة لكل مقاس (`minWidth=250dp`, `minHeight=110/180/250dp`, `resizeMode="horizontal|vertical"`, `updatePeriodMillis="0"`) مع الحفاظ على `widget_big_next_prayer_4x4.xml` كما هي تماماً وعدم كسر الويدجتات الموجودة
+- **تصميم منفصل ونظيف لكل مقاس:** `4×2` في صف أفقي واحد (الصلاة القادمة + الوقت + حلقة العدّ التنازلي `84dp` بدون سطر ثالث أو قص للعربي RTL)، و`4×3` بمساحة أوسع وحلقة `124dp` ومسافات متساوية فوق وتحت، بدون أي `ConstraintLayout`
+- **تبديل ديناميكي عند تغيير المقاس:** قراءة `OPTION_APPWIDGET_MIN_WIDTH/MAX_WIDTH/MIN_HEIGHT/MAX_HEIGHT` داخل `onAppWidgetOptionsChanged` وتبديل التصميم المناسب وتصغير الخط تلقائياً عند العرض الضيق
+- **توافق كل الثيمات:** دعم الـ6 ثيمات + «حسب لون الإعدادات» على التلات مقاسات بتباين WCAG `>= 4.5:1`
+- **الإصدار:** `versionCode 53` / `versionName 4.8.1`
+
 ## [4.8.0] — 2027-01-01
 - **الويدجت بقى مقاس واحد ٤×٤:** توحيد الويدجت الرئيسي على مقاس `4×4` فقط (`resizeMode="none"`, `250×300dp`) مع توسيط المحتوى رأسيًا وتكبير الحلقة (`190dp`) وأيقونات الراديو عشان يستغل المساحة كلها بدل ما كان بيسيب فراغ
 - **إزالة مقاسي ٤×٣ و٤×٢ خلاص:** حذف `BigNextPrayerWidget4x2Provider` وملفاته والـ receiver من `AndroidManifest.xml` عشان يظهر مقاس واحد فقط في قايمة اختيار الويدجت

@@ -30,29 +30,45 @@ class NoorAzanWidgetProviderSizeTest {
   )
 
   @Test
-  fun buildRemoteViews_alwaysUses4x4LayoutWithRingAndNoLegacyProgress() {
+  fun buildRemoteViews_at110dp_uses4x2LayoutWithRingAndNoLegacyProgress() {
     val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(
       context = app,
       settings = settings,
       nowMillis = 1_700_000_000_000L,
       elapsedRealtimeMillis = 100_000L,
-      minHeightDp = 141,
+      minHeightDp = 110,
     )
-    assertEquals(R.layout.widget_big_next_prayer_4x4, rv.layoutId)
+    assertEquals(R.layout.widget_big_next_prayer_4x2, rv.layoutId)
     val inflated = rv.apply(app, FrameLayout(app))
-    assertNotNull(inflated.findViewById<ProgressBar>(R.id.big4x4_ring_progress))
+    assertNotNull(inflated.findViewById<ProgressBar>(R.id.big4x2_ring_progress))
     assertNull(inflated.findViewById<View>(R.id.widget_progress_percent))
     assertNull(inflated.findViewById<View>(R.id.widget_prayer_progress))
   }
 
   @Test
-  fun buildRemoteViews_at300dp_uses4x4LayoutWithRingAndNoLegacyProgress() {
+  fun buildRemoteViews_at180dp_uses4x3LayoutWithRingAndNoLegacyProgress() {
     val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(
       context = app,
       settings = settings,
       nowMillis = 1_700_000_000_000L,
       elapsedRealtimeMillis = 100_000L,
-      minHeightDp = 300,
+      minHeightDp = 180,
+    )
+    assertEquals(R.layout.widget_big_next_prayer_4x3, rv.layoutId)
+    val inflated = rv.apply(app, FrameLayout(app))
+    assertNotNull(inflated.findViewById<ProgressBar>(R.id.big4x3_ring_progress))
+    assertNull(inflated.findViewById<View>(R.id.widget_progress_percent))
+    assertNull(inflated.findViewById<View>(R.id.widget_prayer_progress))
+  }
+
+  @Test
+  fun buildRemoteViews_at250dp_uses4x4LayoutWithRingAndNoLegacyProgress() {
+    val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(
+      context = app,
+      settings = settings,
+      nowMillis = 1_700_000_000_000L,
+      elapsedRealtimeMillis = 100_000L,
+      minHeightDp = 250,
     )
     assertEquals(R.layout.widget_big_next_prayer_4x4, rv.layoutId)
     val inflated = rv.apply(app, FrameLayout(app))

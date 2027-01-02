@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_redesign_night"
+    android:gravity="center_vertical"
+    android:layoutDirection="rtl"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="10dp">
+
+    <!-- Next Prayer Name + Time (2 lines max, no 3rd line, no clipping) -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/big4x2_next_prayer_name"
+            android:layout_width="match_parent"
+            android:layout_height="30dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/tajawal_extrabold"
+            android:gravity="start|center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_placeholder_next_prayer"
+            android:textColor="#FCF7ED"
+            android:textDirection="firstStrong"
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/big4x2_next_prayer_time"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/tajawal_bold"
+            android:gravity="start|center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_placeholder_next_time"
+            android:textColor="#F0C07A"
+            android:textDirection="firstStrong"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- Countdown Ring (fixed square, single horizontal row) -->
+    <FrameLayout
+        android:id="@+id/big4x2_ring_container"
+        android:layout_width="84dp"
+        android:layout_height="84dp"
+        android:layout_marginStart="12dp">
+
+        <ProgressBar
+            android:id="@+id/big4x2_ring_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminate="false"
+            android:max="1000"
+            android:progress="450"
+            android:progressDrawable="@drawable/widget_ring_progress" />
+
+        <Chronometer
+            android:id="@+id/big4x2_countdown"
+            android:layout_width="68dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:countDown="true"
+            android:ellipsize="end"
+            android:fontFamily="@font/tajawal_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#F0C07A"
+            android:textDirection="ltr"
+            android:textSize="12.5sp" />
+    </FrameLayout>
+</LinearLayout>

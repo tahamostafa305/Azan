@@ -43,7 +43,7 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
     widgetScope.launch {
       try {
         withTimeoutOrNull(8_000L) {
-          updateWidgets(context, appWidgetManager, intArrayOf(appWidgetId))
+          updateWidgets(context, appWidgetManager, intArrayOf(appWidgetId), newOptions)
         }
       } finally {
         pendingResult?.finish()
@@ -116,6 +116,8 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
     fun requestUpdate(context: Context) {
       requestMainWidgetUpdate(context)
       CompactPrayerWidgetProvider.requestUpdate(context)
+      BigNextPrayerWidget4x2Provider.updateAllWidgets(context)
+      BigNextPrayerWidget4x3Provider.updateAllWidgets(context)
       BigNextPrayerWidget4x4Provider.updateAllWidgets(context)
       DailyAyahWidgetProvider.requestUpdate(context)
       QuranRadioWidgetProvider.requestUpdate(context)
@@ -133,6 +135,7 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
       context: Context,
       manager: AppWidgetManager,
       appWidgetIds: IntArray,
+      overrideOptions: Bundle? = null,
     ) {
       if (appWidgetIds.isEmpty()) return
       val (gen, builtViews, nextRefreshDelayMillis) = updateMutex.withLock {
@@ -142,9 +145,21 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
         val elapsed = SystemClock.elapsedRealtime()
         var minRawDelay = Long.MAX_VALUE
         val pairs = appWidgetIds.map { widgetId ->
-          val minHeightDp = manager.getAppWidgetOptions(widgetId)
-            .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
-          val (views, delay) = buildRemoteViews(context, settings, now, elapsed, minHeightDp)
+          val options = overrideOptions ?: manager.getAppWidgetOptions(widgetId)
+          val resolvedSize = CountdownWidgetShared.resolveWidgetSize(options, CountdownWidgetSize.SIZE_4X4)
+          val widthDp = CountdownWidgetShared.resolveEffectiveWidthDp(options, defaultWidthDp = 250)
+          val theme = CountdownWidgetThemeStore.getThemeForWidget(context, widgetId)
+          val (views, delay) = CountdownWidgetShared.buildViewsForSize(
+            MultiSizeBuildRequest(
+              context = context,
+              settings = settings,
+              nowMillis = now,
+              elapsedRealtimeMillis = elapsed,
+              theme = theme,
+              resolvedSize = resolvedSize,
+              effectiveWidthDp = widthDp,
+            ),
+          )
           if (delay < minRawDelay) minRawDelay = delay
           widgetId to views
         }
@@ -168,13 +183,23 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
       settings: UserAppSettings,
       nowMillis: Long,
       elapsedRealtimeMillis: Long,
-      @Suppress("UNUSED_PARAMETER") minHeightDp: Int = 300,
-    ): Pair<RemoteViews, Long> = BigNextPrayerWidget4x4Provider.buildRemoteViews(
-      context,
-      settings,
-      nowMillis,
-      elapsedRealtimeMillis,
-    )
+      minHeightDp: Int = 250,
+    ): Pair<RemoteViews, Long> {
+      val resolvedSize = when {
+        minHeightDp >= CountdownWidgetShared.HEIGHT_4X4_THRESHOLD_DP -> CountdownWidgetSize.SIZE_4X4
+        minHeightDp >= CountdownWidgetShared.HEIGHT_4X3_THRESHOLD_DP -> CountdownWidgetSize.SIZE_4X3
+        else -> CountdownWidgetSize.SIZE_4X2
+      }
+      return CountdownWidgetShared.buildViewsForSize(
+        MultiSizeBuildRequest(
+          context = context,
+          settings = settings,
+          nowMillis = nowMillis,
+          elapsedRealtimeMillis = elapsedRealtimeMillis,
+          resolvedSize = resolvedSize,
+        ),
+      )
+    }
 
     internal fun scheduleNextRefresh(context: Context, delayMillis: Long) {
       val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
