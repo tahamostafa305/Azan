@@ -20,8 +20,8 @@ android {
     applicationId = "com.taha.azanquran"
     minSdk = 24
     targetSdk = 36
-    versionCode = 53
-    versionName = "4.8.1"
+    versionCode = 54
+    versionName = "4.8.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

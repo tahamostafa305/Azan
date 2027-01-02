@@ -19,8 +19,8 @@ class ExampleRobolectricTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
     assertEquals("Taha Azan", appName)
-    assertEquals("4.8.1", BuildConfig.VERSION_NAME)
-    assertEquals(53, BuildConfig.VERSION_CODE)
+    assertEquals("4.8.2", BuildConfig.VERSION_NAME)
+    assertEquals(54, BuildConfig.VERSION_CODE)
 
     val arConfig = Configuration(context.resources.configuration).apply {
       setLocale(Locale.forLanguageTag("ar"))

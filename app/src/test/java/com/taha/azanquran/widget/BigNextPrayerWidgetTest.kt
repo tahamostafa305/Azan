@@ -54,7 +54,7 @@ class BigNextPrayerWidgetTest {
   }
 
   @Test
-  fun manifest_registersOnly4x4BigWidgetProviderForUpdateWithoutDuplicateBootCompleted() {
+  fun manifest_noLongerRegistersTheFixedSizeCountdownProviders() {
     val pm = app.packageManager
     val flags = PackageManager.ResolveInfoFlags.of(0)
     val updateReceivers = pm.queryBroadcastReceivers(
@@ -67,13 +67,18 @@ class BigNextPrayerWidgetTest {
       flags,
     ).map { it.activityInfo.name }.toSet()
 
-    assertTrue(
-      "Expected BigNextPrayerWidget4x4Provider to be registered for APPWIDGET_UPDATE",
+    assertFalse(
+      "The fixed-size countdown providers must not be offered to the launcher any more; " +
+        "NoorAzanWidgetProvider is the single adaptive one",
       updateReceivers.contains(BigNextPrayerWidget4x4Provider::class.java.name),
     )
     assertFalse(
       "Expected BigNextPrayerWidget4x4Provider NOT to duplicate BOOT_COMPLETED",
       bootReceivers.contains(BigNextPrayerWidget4x4Provider::class.java.name),
+    )
+    assertTrue(
+      "Expected the adaptive countdown widget to be registered for APPWIDGET_UPDATE",
+      updateReceivers.contains(NoorAzanWidgetProvider::class.java.name),
     )
     assertTrue(
       "Expected BootCompletedReceiver to be registered for BOOT_COMPLETED",

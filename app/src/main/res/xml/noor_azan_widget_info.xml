@@ -1,12 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  The single countdown widget. One entry in the widget picker, freely resizable in both
+  directions; NoorAzanWidgetProvider reads OPTION_APPWIDGET_MIN/MAX_WIDTH/HEIGHT on every
+  onAppWidgetOptionsChanged and rebuilds the layout for the size it actually got
+  (see WidgetSizePlan), dropping the radio row, then the prayer grid, then the header
+  before it ever clips anything.
+
+  minHeight 250dp keeps the default placement at 4x4; minResizeHeight 70dp lets the user shrink
+  it down to one row, where the mini tier (68dp) takes over.
+-->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_big_next_prayer_4x4"
     android:minWidth="250dp"
     android:minHeight="250dp"
-    android:minResizeWidth="250dp"
-    android:minResizeHeight="110dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="70dp"
     android:previewLayout="@layout/widget_big_next_prayer_4x4"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"

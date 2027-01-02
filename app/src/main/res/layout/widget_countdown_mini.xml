@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Smallest tier of the single adaptive countdown widget (see WidgetSizePlan / WidgetHeightBudget).
+  Fixed heights: 6 + 6 padding + 56 ring = 68dp minimum, so the ring can never overflow the
+  widget the way the 104dp 4x2 layout did when a launcher reported a 2-row height below 104dp.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_redesign_night"
+    android:gravity="center_vertical"
+    android:layoutDirection="rtl"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="6dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/bigmini_next_prayer_name"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/tajawal_extrabold"
+            android:gravity="start|center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_placeholder_next_prayer"
+            android:textColor="#FCF7ED"
+            android:textDirection="firstStrong"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/bigmini_next_prayer_time"
+            android:layout_width="match_parent"
+            android:layout_height="16dp"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/tajawal_bold"
+            android:gravity="start|center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_placeholder_next_time"
+            android:textColor="#F0C07A"
+            android:textDirection="firstStrong"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/bigmini_ring_container"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_marginStart="8dp">
+
+        <ProgressBar
+            android:id="@+id/bigmini_ring_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminate="false"
+            android:max="1000"
+            android:progress="450"
+            android:progressDrawable="@drawable/widget_ring_progress" />
+
+        <Chronometer
+            android:id="@+id/bigmini_countdown"
+            android:layout_width="46dp"
+            android:layout_height="18dp"
+            android:layout_gravity="center"
+            android:countDown="true"
+            android:ellipsize="end"
+            android:fontFamily="@font/tajawal_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#F0C07A"
+            android:textDirection="ltr"
+            android:textSize="10.5sp" />
+    </FrameLayout>
+</LinearLayout>
