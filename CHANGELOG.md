@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.8.3] — 2027-01-02
+- **تنبيه صلاحية الشاشة الكاملة بعد التحديث (`FullScreenIntentNoticeHelper` + `FullScreenIntentNoticeDialog`):** أندرويد ١٤/١٥ بيرجّع `USE_FULL_SCREEN_INTENT` مقفولة بعد تحديث التطبيق، فبقى يظهر تنبيه مرة واحدة بعد التحديث فيه «فعّلها» (بيفتح `openFullScreenIntentSettings`) و«بعدين»
+- **إصلاح «أول تحديث ساكت»:** لما `last_seen_version_code` يكون صفر (أول بناء فيه الميزة عند مستخدم قديم) بقى التطبيق يقارن `PackageInfo.lastUpdateTime` بـ`firstInstallTime` عبر `InstallTimes.isUpgrade` (فرق ساعة على الأقل) ويعرض التنبيه برضه بدل ما يتخطّاه
+- **إصلاح الفحص اللي بيفشل مفتوح:** `DeviceCompatibilityHelper.canUseFullScreenIntent` بقى `getOrDefault(false)` على API ≥ 34 و`NotificationManager` غير متاح = غير مسموح؛ على ما دون 34 زي ما هو
+- **زرار «تفعيل» في «فحص الأذان»:** صف «إذن شاشة الأذان الكاملة» في `AzanSelfCheckCard` بيفتح نفس شاشة الإعدادات (`self_check_fullscreen_row`)
+- **اختبارات:** `FullScreenIntentNoticeHelperTest` بقت بتحقن `InstallTimes` صريحة وتغطي الترقية بدون نسخة متخزّنة، والصلاحية المسموحة، والطوابع المجهولة، وحد الساعة
+- **الإصدار:** `versionCode 55` / `versionName 4.8.3`
+
 ## [4.8.2] — 2027-01-02
 - **ويدجت واحد بيتأقلم مع أي مقاس:** رجع الويدجت الرئيسي ويدجت واحد بس في قايمة الاختيار (`NoorAzanWidgetProvider` + `noor_azan_widget_info.xml` بـ`resizeMode="horizontal|vertical"` و`minResizeHeight="70dp"`)، واتشال الـ٣ receivers الثابتة (`BigNextPrayerWidget4x2Provider` / `4x3` / `4x4`) من `AndroidManifest.xml` مع كلاساتهم وملفات `appwidget-provider` بتاعتهم
 - **قراءة المقاس الحقيقي وقت التشغيل:** `WidgetSizePlan` بيقرأ `OPTION_APPWIDGET_MIN/MAX_WIDTH/HEIGHT` جوّه `onAppWidgetOptionsChanged` كل مرة ويختار أكبر مقاس محتوى بيدخل في المساحة المتاحة، مش تلات مقاسات متظبطة يدوي

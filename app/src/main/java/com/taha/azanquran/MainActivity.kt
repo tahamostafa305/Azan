@@ -650,6 +650,26 @@ fun AzanAppRoot(
       }
 
       if (settingsLoaded && appSettings.onboardingCompleted) {
+        var showFsiUpdateNotice by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+          if (com.taha.azanquran.notifications.FullScreenIntentNoticeHelper.evaluateOnLaunch(rootContext)) {
+            showFsiUpdateNotice = true
+          }
+        }
+        if (showFsiUpdateNotice) {
+          RedesignModalTheme(enabled = isNewUiForRootDialogs) {
+            com.taha.azanquran.ui.components.FullScreenIntentNoticeDialog(
+              isRtl = appSettings.language.isRtl,
+              onEnableClick = {
+                showFsiUpdateNotice = false
+                com.taha.azanquran.notifications.DeviceCompatibilityHelper
+                  .openFullScreenIntentSettings(rootContext)
+              },
+              onDismiss = { showFsiUpdateNotice = false },
+            )
+          }
+        }
+
         availableGitHubRelease?.let { release ->
           RedesignModalTheme(enabled = isNewUiForRootDialogs) {
             com.taha.azanquran.ui.components.WhatsNewUpdateDialog(
