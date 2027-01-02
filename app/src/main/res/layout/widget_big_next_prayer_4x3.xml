@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Medium tier (4x3 compact): Next prayer info + 96dp countdown ring, plus persistent Quran radio
+  strip below with scaled 24dp/20dp icons. Budget: 10 + 10 padding + 100 top row + 6 margin + 30 radio = 156dp.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_container"
     android:layout_width="match_parent"
@@ -6,117 +10,176 @@
     android:background="@drawable/widget_bg_redesign_night_4x4"
     android:gravity="center_vertical"
     android:layoutDirection="rtl"
-    android:orientation="horizontal"
-    android:paddingStart="18dp"
-    android:paddingTop="16dp"
-    android:paddingEnd="18dp"
-    android:paddingBottom="16dp">
+    android:orientation="vertical"
+    android:paddingStart="14dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="10dp">
 
-    <!-- Next Prayer Info with Extra Breathing Room -->
+    <!-- Top Row: Next Prayer Info + Countdown Ring -->
     <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
+        android:layout_width="match_parent"
+        android:layout_height="100dp"
         android:gravity="center_vertical"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/big4x3_next_prayer_label"
-            android:layout_width="match_parent"
-            android:layout_height="18dp"
-            android:ellipsize="end"
-            android:fontFamily="@font/tajawal_regular"
-            android:gravity="start|center_vertical"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/widget_next_prayer_title"
-            android:textColor="#8B94A6"
-            android:textDirection="firstStrong"
-            android:textSize="11.5sp" />
-
-        <TextView
-            android:id="@+id/big4x3_next_prayer_name"
-            android:layout_width="match_parent"
-            android:layout_height="38dp"
-            android:layout_marginTop="4dp"
-            android:ellipsize="end"
-            android:fontFamily="@font/tajawal_extrabold"
-            android:gravity="start|center_vertical"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/widget_placeholder_next_prayer"
-            android:textColor="#FCF7ED"
-            android:textDirection="firstStrong"
-            android:textSize="28sp" />
-
-        <TextView
-            android:id="@+id/big4x3_next_prayer_time"
-            android:layout_width="match_parent"
-            android:layout_height="26dp"
-            android:layout_marginTop="6dp"
-            android:ellipsize="end"
-            android:fontFamily="@font/tajawal_bold"
-            android:gravity="start|center_vertical"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/widget_placeholder_next_time"
-            android:textColor="#F0C07A"
-            android:textDirection="firstStrong"
-            android:textSize="17sp" />
-    </LinearLayout>
-
-    <!-- Larger Countdown Ring with Balanced Top/Bottom Spacing -->
-    <FrameLayout
-        android:id="@+id/big4x3_ring_container"
-        android:layout_width="124dp"
-        android:layout_height="124dp"
-        android:layout_marginStart="14dp">
-
-        <ProgressBar
-            android:id="@+id/big4x3_ring_progress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:indeterminate="false"
-            android:max="1000"
-            android:progress="450"
-            android:progressDrawable="@drawable/widget_ring_progress" />
+        android:orientation="horizontal">
 
         <LinearLayout
-            android:layout_width="96dp"
-            android:layout_height="52dp"
-            android:layout_gravity="center"
-            android:gravity="center"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
             android:orientation="vertical">
 
             <TextView
-                android:id="@+id/big4x3_starts_in"
+                android:id="@+id/big4x3_next_prayer_label"
                 android:layout_width="match_parent"
-                android:layout_height="16dp"
+                android:layout_height="15dp"
                 android:ellipsize="end"
                 android:fontFamily="@font/tajawal_regular"
-                android:gravity="center"
+                android:gravity="start|center_vertical"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="@string/widget_remaining"
+                android:text="@string/widget_next_prayer_title"
                 android:textColor="#8B94A6"
                 android:textDirection="firstStrong"
                 android:textSize="10.5sp" />
 
-            <Chronometer
-                android:id="@+id/big4x3_countdown"
+            <TextView
+                android:id="@+id/big4x3_next_prayer_name"
                 android:layout_width="match_parent"
-                android:layout_height="28dp"
-                android:layout_marginTop="2dp"
-                android:countDown="true"
+                android:layout_height="32dp"
+                android:layout_marginTop="3dp"
                 android:ellipsize="end"
-                android:fontFamily="@font/tajawal_bold"
-                android:gravity="center"
+                android:fontFamily="@font/tajawal_extrabold"
+                android:gravity="start|center_vertical"
                 android:includeFontPadding="false"
                 android:maxLines="1"
+                android:text="@string/widget_placeholder_next_prayer"
+                android:textColor="#FCF7ED"
+                android:textDirection="firstStrong"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/big4x3_next_prayer_time"
+                android:layout_width="match_parent"
+                android:layout_height="22dp"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/tajawal_bold"
+                android:gravity="start|center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_placeholder_next_time"
                 android:textColor="#F0C07A"
-                android:textDirection="ltr"
-                android:textSize="16.5sp" />
+                android:textDirection="firstStrong"
+                android:textSize="15.5sp" />
         </LinearLayout>
-    </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/big4x3_ring_container"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_marginStart="12dp">
+
+            <ProgressBar
+                android:id="@+id/big4x3_ring_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:indeterminate="false"
+                android:max="1000"
+                android:progress="450"
+                android:progressDrawable="@drawable/widget_ring_progress" />
+
+            <LinearLayout
+                android:layout_width="76dp"
+                android:layout_height="44dp"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/big4x3_starts_in"
+                    android:layout_width="match_parent"
+                    android:layout_height="14dp"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/tajawal_regular"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/widget_remaining"
+                    android:textColor="#8B94A6"
+                    android:textDirection="firstStrong"
+                    android:textSize="9.5sp" />
+
+                <Chronometer
+                    android:id="@+id/big4x3_countdown"
+                    android:layout_width="match_parent"
+                    android:layout_height="22dp"
+                    android:layout_marginTop="2dp"
+                    android:countDown="true"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/tajawal_bold"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="#F0C07A"
+                    android:textDirection="ltr"
+                    android:textSize="13.5sp" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Persistent Medium Quran Radio Strip -->
+    <LinearLayout
+        android:id="@+id/big4x3_radio_row"
+        android:layout_width="match_parent"
+        android:layout_height="30dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/widget_chip_bg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp">
+
+        <ImageView
+            android:id="@+id/big4x3_radio_icon"
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:layout_marginEnd="6dp"
+            android:contentDescription="@string/widget_quran_radio_row"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_widget_radio" />
+
+        <TextView
+            android:id="@+id/big4x3_radio_station"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/tajawal_medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_quran_radio_row"
+            android:textColor="#FCF7ED"
+            android:textSize="10.5sp" />
+
+        <ImageView
+            android:id="@+id/big4x3_radio_play"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_radio_play_btn_bg"
+            android:contentDescription="@string/widget_radio_play_pause"
+            android:padding="4dp"
+            android:src="@drawable/ic_widget_play" />
+
+        <ImageView
+            android:id="@+id/big4x3_radio_next"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@string/widget_radio_next"
+            android:src="@drawable/ic_widget_next" />
+    </LinearLayout>
 </LinearLayout>

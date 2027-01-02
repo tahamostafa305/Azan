@@ -37,7 +37,7 @@ internal data class MultiSizeBuildRequest(
   val theme: CountdownWidgetTheme = CountdownWidgetTheme.REDESIGN_NIGHT,
   val loggedPrayers: Set<PrayerName> = emptySet(),
   val plan: WidgetSizePlan = WidgetSizePlan.fromHeightAndWidth(
-    WidgetHeightBudget.FULL_WITH_HEADER,
+    WidgetHeightBudget.FULL_CORE_WITH_RADIO,
     WidgetSizePlan.DEFAULT_WIDTH_DP,
   ),
 )
@@ -50,6 +50,11 @@ private data class CompactViewIds(
   val countdownId: Int,
   val labelId: Int?,
   val startsInId: Int?,
+  val radioRowId: Int,
+  val radioIconId: Int,
+  val radioStationId: Int,
+  val radioPlayId: Int,
+  val radioNextId: Int,
 )
 
 internal object CountdownWidgetShared {
@@ -60,7 +65,7 @@ internal object CountdownWidgetShared {
 
   /**
    * Reads the effective widget width in dp from `MIN_WIDTH` / `MAX_WIDTH` options so narrow
-   * Arabic widgets can step typography down cleanly instead of clipping.
+   * Arabic widgets can step typography and inline radio elements down cleanly instead of clipping.
    */
   fun resolveEffectiveWidthDp(options: Bundle?, defaultWidthDp: Int = 250): Int {
     if (options == null) return defaultWidthDp
@@ -112,7 +117,9 @@ internal object CountdownWidgetShared {
     val isLightBg = CountdownWidgetThemeStore.isLightColor(
       resolvedDynamic?.effectiveCardBackgroundArgb ?: request.theme.previewSurfaceHex.toInt(),
     )
+    val pillBackgroundResId = if (isLightBg) R.drawable.widget_chip_bg_light else R.drawable.widget_chip_bg
     val trackColor = resolvedDynamic?.trackColor ?: if (isLightBg) 0x29162B24 else 0x338B94A6
+    val playIconTint = if (isLightBg) 0xFFFCF7ED.toInt() else 0xFF070A11.toInt()
     val progressValue = BigNextPrayerWidget4x4Provider.computeRingProgress(
       schedule.entries.map { it.epochMillis },
       nextEntry.epochMillis,
@@ -141,6 +148,9 @@ internal object CountdownWidgetShared {
         resolvedPalette = resolvedDynamic,
       )
       setOnClickPendingIntent(R.id.widget_container, launchPending)
+      setInt(ids.radioRowId, "setBackgroundResource", pillBackgroundResId)
+      setOnClickPendingIntent(ids.radioRowId, QuranRadioWidgetProvider.togglePlayPendingIntent(context))
+      setViewVisibility(ids.radioRowId, View.VISIBLE)
 
       setTextViewText(ids.nameId, strings.prayerLabel(nextEntry.prayer))
       setTextViewText(
@@ -165,6 +175,24 @@ internal object CountdownWidgetShared {
         setTextViewText(startsInId, widgetString(context, R.string.widget_remaining, settings.language))
         setTextColor(startsInId, secondaryTextColor)
         setViewVisibility(startsInId, if (plan.showStartsIn) View.VISIBLE else View.GONE)
+      }
+
+      WidgetRadioRowBinder.bind(
+        context = context,
+        views = this,
+        language = settings.language,
+        iconViewId = ids.radioIconId,
+        stationViewId = ids.radioStationId,
+        playViewId = ids.radioPlayId,
+        nextViewId = ids.radioNextId,
+        primaryTextColor = primaryTextColor,
+        accentTextColor = accentTextColor,
+        playIconTintColor = playIconTint,
+      )
+      if (plan.size == CountdownWidgetSize.SIZE_MINI) {
+        val showStation = !plan.isNarrow
+        setViewVisibility(ids.radioStationId, if (showStation) View.VISIBLE else View.GONE)
+        setViewVisibility(ids.radioIconId, if (showStation) View.VISIBLE else View.GONE)
       }
 
       setProgressBar(ids.ringId, 1000, progressValue, false)
@@ -197,26 +225,31 @@ internal object CountdownWidgetShared {
     val nameSp: Float
     val timeSp: Float
     val countdownSp: Float
+    val radioSp: Float
     when (plan.size) {
       CountdownWidgetSize.SIZE_MINI -> {
-        nameSp = 17f
-        timeSp = if (plan.isNarrow) 10.5f else 11.5f
-        countdownSp = if (plan.isNarrow) 9.5f else 10.5f
+        nameSp = if (plan.isNarrow) 14.5f else 15.5f
+        timeSp = if (plan.isNarrow) 10f else 10.5f
+        countdownSp = if (plan.isNarrow) 9f else 9.5f
+        radioSp = 9f
       }
       CountdownWidgetSize.SIZE_4X2 -> {
-        nameSp = if (plan.isNarrow || isAr) 20f else 22f
-        timeSp = if (plan.isNarrow) 13f else 14f
-        countdownSp = if (plan.isNarrow) 11.5f else 12.5f
+        nameSp = if (plan.isNarrow || isAr) 18.5f else 20f
+        timeSp = if (plan.isNarrow) 12f else 13f
+        countdownSp = if (plan.isNarrow) 10.5f else 11f
+        radioSp = if (plan.isNarrow) 9f else 9.5f
       }
       else -> {
-        nameSp = if (plan.isNarrow) 25f else 28f
-        timeSp = if (plan.isNarrow) 15.5f else 17f
-        countdownSp = if (plan.isNarrow) 15f else 16.5f
+        nameSp = if (plan.isNarrow) 22f else 24f
+        timeSp = if (plan.isNarrow) 14f else 15.5f
+        countdownSp = if (plan.isNarrow) 12.5f else 13.5f
+        radioSp = if (plan.isNarrow) 10f else 10.5f
       }
     }
     views.setTextViewTextSize(ids.nameId, TypedValue.COMPLEX_UNIT_SP, nameSp)
     views.setTextViewTextSize(ids.timeId, TypedValue.COMPLEX_UNIT_SP, timeSp)
     views.setTextViewTextSize(ids.countdownId, TypedValue.COMPLEX_UNIT_SP, countdownSp)
+    views.setTextViewTextSize(ids.radioStationId, TypedValue.COMPLEX_UNIT_SP, radioSp)
   }
 
   private fun resolveCompactViewIds(size: CountdownWidgetSize): CompactViewIds =
@@ -229,6 +262,11 @@ internal object CountdownWidgetShared {
         countdownId = R.id.big4x3_countdown,
         labelId = R.id.big4x3_next_prayer_label,
         startsInId = R.id.big4x3_starts_in,
+        radioRowId = R.id.big4x3_radio_row,
+        radioIconId = R.id.big4x3_radio_icon,
+        radioStationId = R.id.big4x3_radio_station,
+        radioPlayId = R.id.big4x3_radio_play,
+        radioNextId = R.id.big4x3_radio_next,
       )
       CountdownWidgetSize.SIZE_MINI -> CompactViewIds(
         layoutResId = R.layout.widget_countdown_mini,
@@ -238,6 +276,11 @@ internal object CountdownWidgetShared {
         countdownId = R.id.bigmini_countdown,
         labelId = null,
         startsInId = null,
+        radioRowId = R.id.bigmini_radio_row,
+        radioIconId = R.id.bigmini_radio_icon,
+        radioStationId = R.id.bigmini_radio_station,
+        radioPlayId = R.id.bigmini_radio_play,
+        radioNextId = R.id.bigmini_radio_next,
       )
       else -> CompactViewIds(
         layoutResId = R.layout.widget_big_next_prayer_4x2,
@@ -247,6 +290,11 @@ internal object CountdownWidgetShared {
         countdownId = R.id.big4x2_countdown,
         labelId = null,
         startsInId = null,
+        radioRowId = R.id.big4x2_radio_row,
+        radioIconId = R.id.big4x2_radio_icon,
+        radioStationId = R.id.big4x2_radio_station,
+        radioPlayId = R.id.big4x2_radio_play,
+        radioNextId = R.id.big4x2_radio_next,
       )
     }
 }

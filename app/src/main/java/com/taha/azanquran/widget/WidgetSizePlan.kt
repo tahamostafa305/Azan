@@ -7,36 +7,29 @@ import com.taha.azanquran.R
 /**
  * Exact vertical budget, in dp, of every countdown widget layout.
  *
- * Every number below is the sum of the fixed `layout_height` / `layout_marginTop` / padding that
- * the matching layout XML actually declares, so the budget does not depend on font metrics and can
- * be checked by reading the XML:
+ * The Quran radio strip is ALWAYS kept visible on every tier so the user never loses quick
+ * playback controls when resizing. Every number below equals the sum of the fixed
+ * `layout_height` / `layout_marginTop` / padding declared in the matching XML:
  *
- *  widget_big_next_prayer_4x4.xml (big hero ring)
- *    paddingTop + paddingBottom ............ 6 + 6      = 12
- *    big4x4_header ......................... 26
- *    ring marginTop + ring container ....... 4 + 190    = 194
- *    grid marginTop + 2 rows * 46 .......... 6 + 92     = 98
- *    radio marginTop + radio row ........... 6 + 34     = 40
- *      -> ring only (header/grid/radio hidden)          = 206
- *      -> + header                                      = 232
- *      -> + prayer grid                                 = 330
- *      -> + radio row                                   = 370
+ *  widget_big_next_prayer_4x4.xml (big hero ring 190dp + radio 34dp)
+ *    padding (12) + ring (4+190=194) + radio (6+34=40)  = 246
+ *      -> + header (26)                                 = 272
+ *      -> + prayer grid (6+46+46=98)                    = 370
  *
- *  widget_big_next_prayer_4x4_mid.xml (mid hero ring, same ids and block heights)
- *    paddingTop + paddingBottom + ring ..... 12 + 4 + 130 = 146
- *      -> + header                                        = 172
- *      -> + prayer grid                                   = 270
- *      -> + radio row                                     = 310
- *    (grid only, header hidden)                           = 244
+ *  widget_big_next_prayer_4x4_mid.xml (mid hero ring 130dp + radio 34dp)
+ *    padding (12) + ring (4+130=134) + radio (6+34=40)  = 186
+ *      -> + header (26)                                 = 212
+ *      -> + prayer grid (98, no header)                 = 284
+ *      -> + header + prayer grid                        = 310
  *
- *  widget_big_next_prayer_4x3.xml (medium)
- *    paddingTop + paddingBottom + ring ..... 16 + 16 + 124 = 156
- *  widget_big_next_prayer_4x2.xml (compact)
- *    paddingTop + paddingBottom + ring ..... 10 + 10 + 84  = 104
- *  widget_countdown_mini.xml (mini)
- *    paddingTop + paddingBottom + ring ..... 6 + 6 + 56    = 68
+ *  widget_big_next_prayer_4x3.xml (medium, 96dp ring + 30dp radio bar)
+ *    padding (10+10) + top row (100) + radio (6+30)     = 156
  *
- * If a layout changes, change the matching constant here in the same commit.
+ *  widget_big_next_prayer_4x2.xml (compact, 58dp ring + 26dp radio bar)
+ *    padding (7+7) + top row (60) + radio (4+26)        = 104
+ *
+ *  widget_countdown_mini.xml (1-row mini, 54dp ring + inline radio icons)
+ *    padding (7+7) + ring (54)                          = 68
  */
 internal object WidgetHeightBudget {
   const val FULL_PADDING = 12
@@ -45,17 +38,15 @@ internal object WidgetHeightBudget {
   const val FULL_GRID_BLOCK = 98
   const val FULL_RADIO_BLOCK = 40
 
-  const val FULL_CORE = FULL_PADDING + FULL_RING_BLOCK
-  const val FULL_WITH_HEADER = FULL_CORE + FULL_HEADER
-  const val FULL_WITH_GRID = FULL_WITH_HEADER + FULL_GRID_BLOCK
-  const val FULL_WITH_RADIO = FULL_WITH_GRID + FULL_RADIO_BLOCK
+  const val FULL_CORE_WITH_RADIO = FULL_PADDING + FULL_RING_BLOCK + FULL_RADIO_BLOCK
+  const val FULL_HEADER_WITH_RADIO = FULL_CORE_WITH_RADIO + FULL_HEADER
+  const val FULL_WITH_ALL = FULL_HEADER_WITH_RADIO + FULL_GRID_BLOCK
 
   const val MID_RING_BLOCK = 134
-  const val MID_CORE = FULL_PADDING + MID_RING_BLOCK
-  const val MID_WITH_HEADER = MID_CORE + FULL_HEADER
-  const val MID_WITH_GRID = MID_WITH_HEADER + FULL_GRID_BLOCK
-  const val MID_GRID_ONLY = MID_CORE + FULL_GRID_BLOCK
-  const val MID_WITH_RADIO = MID_WITH_GRID + FULL_RADIO_BLOCK
+  const val MID_CORE_WITH_RADIO = FULL_PADDING + MID_RING_BLOCK + FULL_RADIO_BLOCK
+  const val MID_HEADER_WITH_RADIO = MID_CORE_WITH_RADIO + FULL_HEADER
+  const val MID_GRID_WITH_RADIO = MID_CORE_WITH_RADIO + FULL_GRID_BLOCK
+  const val MID_WITH_ALL = MID_GRID_WITH_RADIO + FULL_HEADER
 
   const val MEDIUM_MIN = 156
   const val COMPACT_MIN = 104
@@ -74,13 +65,12 @@ private data class FullBlockVisibility(
 /**
  * What the countdown widget should look like for the size the launcher reports right now.
  *
- * The widget has exactly one entry in the picker and one provider; the layout, the blocks that are
- * shown and the typography are all derived from the live `OPTION_APPWIDGET_MIN/MAX_WIDTH/HEIGHT`
- * values every time the widget is built or resized.
+ * The widget has one entry in the picker and one provider; the layout, visible blocks, ring size,
+ * typography, and radio icon sizes adapt automatically from `OPTION_APPWIDGET_MIN/MAX_WIDTH/HEIGHT`.
  *
- * The ring with the countdown and the next prayer, and the prayer grid, are the content that has to
- * stay. When height runs out the Quran radio row goes first, then the header, and only then does
- * the hero ring step down to a smaller variant (190 -> 130 -> 124 -> 84 -> 56dp).
+ * Radio is NEVER removed. When height shrinks, optional header drops first (or the ring steps down
+ * 190 -> 130 -> 96 -> 58 -> 54dp) while keeping the countdown, next prayer, and Quran radio
+ * controls sized cleanly to the available space.
  */
 internal data class WidgetSizePlan(
   val size: CountdownWidgetSize,
@@ -98,8 +88,8 @@ internal data class WidgetSizePlan(
     const val DEFAULT_WIDTH_DP = 250
 
     private const val MIN_WIDTH_FULL = 210
-    private const val MIN_WIDTH_MEDIUM = 240
-    private const val MIN_WIDTH_COMPACT = 200
+    private const val MIN_WIDTH_MEDIUM = 220
+    private const val MIN_WIDTH_COMPACT = 180
 
     private val BIG_LAYOUT = R.layout.widget_big_next_prayer_4x4
     private val MID_LAYOUT = R.layout.widget_big_next_prayer_4x4_mid
@@ -118,7 +108,7 @@ internal data class WidgetSizePlan(
     }
 
     fun fromHeightAndWidth(heightDp: Int, widthDp: Int): WidgetSizePlan {
-      val rawHeight = if (heightDp > 0) heightDp else WidgetHeightBudget.FULL_WITH_HEADER
+      val rawHeight = if (heightDp > 0) heightDp else WidgetHeightBudget.FULL_CORE_WITH_RADIO
       val rawWidth = if (widthDp > 0) widthDp else DEFAULT_WIDTH_DP
       val usable = (rawHeight - WidgetHeightBudget.SAFETY).coerceAtLeast(0)
       fullTier(usable, rawHeight, rawWidth)?.let { return it }
@@ -131,24 +121,24 @@ internal data class WidgetSizePlan(
       }
     }
 
-    /** The ring-bearing tiers, richest first; null when the widget is too narrow for any of them. */
+    /** Ring-bearing tiers, richest first; radio stays ON in every single tier. */
     private fun fullTier(usable: Int, heightDp: Int, widthDp: Int): WidgetSizePlan? {
       if (widthDp < MIN_WIDTH_FULL) return null
       return when {
-        usable >= WidgetHeightBudget.FULL_WITH_RADIO ->
+        usable >= WidgetHeightBudget.FULL_WITH_ALL ->
           full(BIG_LAYOUT, heightDp, widthDp, FullBlockVisibility(header = true, grid = true, radio = true))
-        usable >= WidgetHeightBudget.FULL_WITH_GRID ->
-          full(BIG_LAYOUT, heightDp, widthDp, FullBlockVisibility(header = true, grid = true, radio = false))
-        usable >= WidgetHeightBudget.MID_WITH_RADIO ->
+        usable >= WidgetHeightBudget.MID_WITH_ALL ->
           full(MID_LAYOUT, heightDp, widthDp, FullBlockVisibility(header = true, grid = true, radio = true))
-        usable >= WidgetHeightBudget.MID_WITH_GRID ->
-          full(MID_LAYOUT, heightDp, widthDp, FullBlockVisibility(header = true, grid = true, radio = false))
-        usable >= WidgetHeightBudget.MID_GRID_ONLY ->
-          full(MID_LAYOUT, heightDp, widthDp, FullBlockVisibility(header = false, grid = true, radio = false))
-        usable >= WidgetHeightBudget.FULL_WITH_HEADER ->
-          full(BIG_LAYOUT, heightDp, widthDp, FullBlockVisibility(header = true, grid = false, radio = false))
-        usable >= WidgetHeightBudget.FULL_CORE ->
-          full(BIG_LAYOUT, heightDp, widthDp, FullBlockVisibility(header = false, grid = false, radio = false))
+        usable >= WidgetHeightBudget.MID_GRID_WITH_RADIO ->
+          full(MID_LAYOUT, heightDp, widthDp, FullBlockVisibility(header = false, grid = true, radio = true))
+        usable >= WidgetHeightBudget.FULL_HEADER_WITH_RADIO ->
+          full(BIG_LAYOUT, heightDp, widthDp, FullBlockVisibility(header = true, grid = false, radio = true))
+        usable >= WidgetHeightBudget.FULL_CORE_WITH_RADIO ->
+          full(BIG_LAYOUT, heightDp, widthDp, FullBlockVisibility(header = false, grid = false, radio = true))
+        usable >= WidgetHeightBudget.MID_HEADER_WITH_RADIO ->
+          full(MID_LAYOUT, heightDp, widthDp, FullBlockVisibility(header = true, grid = false, radio = true))
+        usable >= WidgetHeightBudget.MID_CORE_WITH_RADIO ->
+          full(MID_LAYOUT, heightDp, widthDp, FullBlockVisibility(header = false, grid = false, radio = true))
         else -> null
       }
     }
@@ -180,7 +170,7 @@ internal data class WidgetSizePlan(
       widthDp = widthDp,
       showHeader = false,
       showPrayerGrid = false,
-      showRadioRow = false,
+      showRadioRow = true,
       showStartsIn = size == CountdownWidgetSize.SIZE_4X3,
     )
   }

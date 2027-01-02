@@ -28,11 +28,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Guards the single adaptive countdown widget:
+ * Guards the single adaptive countdown widget with persistent Quran radio:
  *  - only one countdown widget is exposed to the launcher,
- *  - the layout tier and the visible blocks are derived from the reported widget size,
- *  - the ring, the countdown and the prayer grid survive as long as possible, the radio row goes
- *    first and the header after it,
+ *  - the Quran radio strip/controls NEVER disappear across any size tier,
+ *  - ring, radio buttons, and typography scale cleanly to fit the reported size,
  *  - no tier ever needs more height than the launcher reports (nothing can be clipped),
  *  - the fixed heights in each layout match the dp budget the resolver uses.
  */
@@ -79,81 +78,65 @@ class AdaptiveCountdownWidgetTest {
   }
 
   @Test
-  fun plan_picksTheLargestTierThatFits() {
+  fun plan_picksLargestTierAndAlwaysKeepsRadio() {
     assertEquals(CountdownWidgetSize.SIZE_MINI, resolvePlan(72, 250).size)
     assertEquals(CountdownWidgetSize.SIZE_4X2, resolvePlan(110, 250).size)
     assertEquals(CountdownWidgetSize.SIZE_4X3, resolvePlan(160, 250).size)
-  }
 
-  @Test
-  fun plan_keepsThePrayerGridAndDropsTheRadioRowFirst() {
-    // 4x4: everything fits, radio included.
-    val everything = resolvePlan(380, 250)
-    assertTrue(everything.showHeader)
-    assertTrue(everything.showPrayerGrid)
-    assertTrue(everything.showRadioRow)
-    assertEquals(R.layout.widget_big_next_prayer_4x4, everything.layoutResId)
+    // Mid ring + radio (no header, no grid)
+    val midCore = resolvePlan(190, 250)
+    assertEquals(R.layout.widget_big_next_prayer_4x4_mid, midCore.layoutResId)
+    assertTrue(midCore.showRadioRow)
+    assertFalse(midCore.showHeader)
+    assertFalse(midCore.showPrayerGrid)
 
-    // A 4x3 height: radio goes first, the prayer grid and the countdown stay.
-    val fourByThree = resolvePlan(280, 250)
-    assertEquals(CountdownWidgetSize.SIZE_4X4, fourByThree.size)
-    assertEquals(R.layout.widget_big_next_prayer_4x4_mid, fourByThree.layoutResId)
-    assertTrue("Header stays while it fits", fourByThree.showHeader)
-    assertTrue("Prayer grid must stay at a 4x3 height", fourByThree.showPrayerGrid)
-    assertFalse("Radio row goes first", fourByThree.showRadioRow)
+    // Mid ring + header + radio
+    val midHeader = resolvePlan(220, 250)
+    assertEquals(R.layout.widget_big_next_prayer_4x4_mid, midHeader.layoutResId)
+    assertTrue(midHeader.showRadioRow)
+    assertTrue(midHeader.showHeader)
+    assertFalse(midHeader.showPrayerGrid)
 
-    // Tall enough for the mid ring plus the grid, not for the header.
-    val gridOnly = resolvePlan(250, 250)
-    assertEquals(R.layout.widget_big_next_prayer_4x4_mid, gridOnly.layoutResId)
-    assertFalse(gridOnly.showHeader)
-    assertTrue("Prayer grid survives even without the header", gridOnly.showPrayerGrid)
-    assertFalse(gridOnly.showRadioRow)
+    // Big ring + radio (no header, no grid)
+    val bigCore = resolvePlan(250, 250)
+    assertEquals(R.layout.widget_big_next_prayer_4x4, bigCore.layoutResId)
+    assertTrue(bigCore.showRadioRow)
+    assertFalse(bigCore.showHeader)
+    assertFalse(bigCore.showPrayerGrid)
 
-    // Radio comes back before the header once there is room again.
+    // Mid ring + grid + radio (no header)
+    val midGrid = resolvePlan(290, 250)
+    assertEquals(R.layout.widget_big_next_prayer_4x4_mid, midGrid.layoutResId)
+    assertTrue(midGrid.showRadioRow)
+    assertTrue(midGrid.showPrayerGrid)
+    assertFalse(midGrid.showHeader)
+
+    // Mid ring + header + grid + radio
     val midAll = resolvePlan(320, 250)
     assertEquals(R.layout.widget_big_next_prayer_4x4_mid, midAll.layoutResId)
-    assertTrue(midAll.showHeader)
-    assertTrue(midAll.showPrayerGrid)
     assertTrue(midAll.showRadioRow)
+    assertTrue(midAll.showPrayerGrid)
+    assertTrue(midAll.showHeader)
 
-    // Big ring with header and grid but no radio.
-    val bigGrid = resolvePlan(350, 250)
-    assertEquals(R.layout.widget_big_next_prayer_4x4, bigGrid.layoutResId)
-    assertTrue(bigGrid.showHeader)
-    assertTrue(bigGrid.showPrayerGrid)
-    assertFalse(bigGrid.showRadioRow)
+    // Full 4x4: big ring + header + grid + radio
+    val fullAll = resolvePlan(380, 250)
+    assertEquals(R.layout.widget_big_next_prayer_4x4, fullAll.layoutResId)
+    assertTrue(fullAll.showRadioRow)
+    assertTrue(fullAll.showPrayerGrid)
+    assertTrue(fullAll.showHeader)
   }
 
   @Test
-  fun plan_shrinksTheRingOnlyAfterTheGridNoLongerFits() {
-    // Between the mid core and the big header+grid the ring stays big while the grid is dropped.
-    val bigRingOnly = resolvePlan(210, 250)
-    assertEquals(R.layout.widget_big_next_prayer_4x4, bigRingOnly.layoutResId)
-    assertFalse(bigRingOnly.showHeader)
-    assertFalse(bigRingOnly.showPrayerGrid)
-
-    val medium = resolvePlan(160, 250)
-    assertEquals(CountdownWidgetSize.SIZE_4X3, medium.size)
-    assertEquals(R.layout.widget_big_next_prayer_4x3, medium.layoutResId)
-  }
-
-  @Test
-  fun plan_usesTheNarrowWidthsForSmallerTiers() {
-    assertEquals(CountdownWidgetSize.SIZE_4X2, resolvePlan(200, 200).size)
-    assertEquals(CountdownWidgetSize.SIZE_MINI, resolvePlan(200, 150).size)
-    assertTrue(resolvePlan(400, 200).size != CountdownWidgetSize.SIZE_4X3)
-  }
-
-  @Test
-  fun noTierEverNeedsMoreHeightThanTheLauncherReports() {
+  fun radioIsNeverDroppedAcrossEveryHeightAndWidth() {
     var height = 68
     while (height <= 420) {
       var width = 140
       while (width <= 400) {
         val plan = resolvePlan(height, width)
+        assertTrue("Radio must stay visible at ${height}x${width}dp", plan.showRadioRow)
         val required = requiredHeightDp(plan)
         assertTrue(
-          "Tier ${plan.size} needs ${required}dp but the widget is ${height}x${width}dp",
+          "Tier ${plan.size} needs ${required}dp but widget is ${height}x${width}dp",
           required <= height,
         )
         width += 10
@@ -164,58 +147,91 @@ class AdaptiveCountdownWidgetTest {
 
   @Test
   fun layoutFixedHeights_matchTheBudgetTheResolverUses() {
-    assertEquals(WidgetHeightBudget.MINI_MIN, minimumHeightDp(R.layout.widget_countdown_mini, R.id.bigmini_ring_container))
-    assertEquals(WidgetHeightBudget.COMPACT_MIN, minimumHeightDp(R.layout.widget_big_next_prayer_4x2, R.id.big4x2_ring_container))
-    assertEquals(WidgetHeightBudget.MEDIUM_MIN, minimumHeightDp(R.layout.widget_big_next_prayer_4x3, R.id.big4x3_ring_container))
-    assertEquals(WidgetHeightBudget.FULL_CORE, minimumHeightDp(R.layout.widget_big_next_prayer_4x4, R.id.big4x4_ring_container))
-    assertEquals(WidgetHeightBudget.MID_CORE, minimumHeightDp(R.layout.widget_big_next_prayer_4x4_mid, R.id.big4x4_ring_container))
+    assertEquals(WidgetHeightBudget.MINI_MIN, minimumMiniHeightDp())
+    assertEquals(
+      WidgetHeightBudget.COMPACT_MIN,
+      minimumStackedHeightDp(R.layout.widget_big_next_prayer_4x2, R.id.big4x2_radio_row),
+    )
+    assertEquals(
+      WidgetHeightBudget.MEDIUM_MIN,
+      minimumStackedHeightDp(R.layout.widget_big_next_prayer_4x3, R.id.big4x3_radio_row),
+    )
+    assertEquals(
+      WidgetHeightBudget.MID_CORE_WITH_RADIO,
+      minimumHeroWithRadioHeightDp(R.layout.widget_big_next_prayer_4x4_mid),
+    )
+    assertEquals(
+      WidgetHeightBudget.FULL_CORE_WITH_RADIO,
+      minimumHeroWithRadioHeightDp(R.layout.widget_big_next_prayer_4x4),
+    )
   }
 
   @Test
-  fun provider_buildsTheTierLayoutAndHidesWhatDoesNotFit() {
-    assertTier(72, R.layout.widget_countdown_mini)
-    assertTier(110, R.layout.widget_big_next_prayer_4x2)
-    assertTier(160, R.layout.widget_big_next_prayer_4x3)
-    assertTier(210, R.layout.widget_big_next_prayer_4x4)
-    assertTier(280, R.layout.widget_big_next_prayer_4x4_mid)
-    assertTier(380, R.layout.widget_big_next_prayer_4x4)
+  fun provider_keepsRadioVisibleAndAdaptsIconsOnEveryTier() {
+    val (miniRv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, NOW, ELAPSED, minHeightDp = 72)
+    assertEquals(R.layout.widget_countdown_mini, miniRv.layoutId)
+    val mini = miniRv.apply(app, FrameLayout(app))
+    assertNoConstraintLayout(mini)
+    assertEquals(View.VISIBLE, mini.findViewById<View>(R.id.bigmini_radio_row).visibility)
+    assertEquals(View.VISIBLE, mini.findViewById<View>(R.id.bigmini_radio_play).visibility)
+    assertEquals(View.VISIBLE, mini.findViewById<View>(R.id.bigmini_radio_next).visibility)
+    assertTrue(mini.findViewById<TextView>(R.id.bigmini_next_prayer_name).text.toString().isNotBlank())
+    assertTrue(mini.findViewById<Chronometer>(R.id.bigmini_countdown).isCountDown)
 
-    val (tightRv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, NOW, ELAPSED, minHeightDp = 280)
-    val tight = tightRv.apply(app, FrameLayout(app))
-    assertEquals(View.GONE, tight.findViewById<View>(R.id.big4x4_radio_row).visibility)
-    assertEquals(View.VISIBLE, tight.findViewById<View>(R.id.big4x4_prayer_grid).visibility)
-    assertEquals(View.VISIBLE, tight.findViewById<View>(R.id.big4x4_header).visibility)
-    assertTrue(tight.findViewById<TextView>(R.id.big4x4_fajr_time).text.toString().isNotBlank())
+    val (compactRv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, NOW, ELAPSED, minHeightDp = 110)
+    assertEquals(R.layout.widget_big_next_prayer_4x2, compactRv.layoutId)
+    val compact = compactRv.apply(app, FrameLayout(app))
+    assertEquals(View.VISIBLE, compact.findViewById<View>(R.id.big4x2_radio_row).visibility)
+    assertNotNull(compact.findViewById<ProgressBar>(R.id.big4x2_ring_progress))
 
-    val (gridOnlyRv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, NOW, ELAPSED, minHeightDp = 250)
-    val gridOnly = gridOnlyRv.apply(app, FrameLayout(app))
-    assertEquals(View.GONE, gridOnly.findViewById<View>(R.id.big4x4_header).visibility)
-    assertEquals(View.VISIBLE, gridOnly.findViewById<View>(R.id.big4x4_prayer_grid).visibility)
+    val (medRv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, NOW, ELAPSED, minHeightDp = 160)
+    assertEquals(R.layout.widget_big_next_prayer_4x3, medRv.layoutId)
+    val med = medRv.apply(app, FrameLayout(app))
+    assertEquals(View.VISIBLE, med.findViewById<View>(R.id.big4x3_radio_row).visibility)
+    assertNotNull(med.findViewById<ProgressBar>(R.id.big4x3_ring_progress))
 
+    // Play icon scales up across compact -> medium -> full
+    val play4x2 = compact.findViewById<View>(R.id.big4x2_radio_play).layoutParams.width
+    val play4x3 = med.findViewById<View>(R.id.big4x3_radio_play).layoutParams.width
     val (fullRv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, NOW, ELAPSED, minHeightDp = 380)
+    assertEquals(R.layout.widget_big_next_prayer_4x4, fullRv.layoutId)
     val full = fullRv.apply(app, FrameLayout(app))
+    val play4x4 = full.findViewById<View>(R.id.big4x4_radio_play).layoutParams.width
+    assertTrue("Expected play icon scaling $play4x2 < $play4x3 < $play4x4", play4x2 < play4x3 && play4x3 < play4x4)
     assertEquals(View.VISIBLE, full.findViewById<View>(R.id.big4x4_radio_row).visibility)
     assertEquals(View.VISIBLE, full.findViewById<View>(R.id.big4x4_prayer_grid).visibility)
-    assertNotNull(full.findViewById<TextView>(R.id.big4x4_next_prayer_name))
-    assertTrue(full.findViewById<Chronometer>(R.id.big4x4_countdown).isCountDown)
+    assertEquals(View.VISIBLE, full.findViewById<View>(R.id.big4x4_header).visibility)
+
+    val (midAllRv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, NOW, ELAPSED, minHeightDp = 320)
+    val midAll = midAllRv.apply(app, FrameLayout(app))
+    assertEquals(R.layout.widget_big_next_prayer_4x4_mid, midAllRv.layoutId)
+    assertEquals(View.VISIBLE, midAll.findViewById<View>(R.id.big4x4_radio_row).visibility)
+    assertEquals(View.VISIBLE, midAll.findViewById<View>(R.id.big4x4_prayer_grid).visibility)
+    assertEquals(View.VISIBLE, midAll.findViewById<View>(R.id.big4x4_header).visibility)
   }
 
   @Test
-  fun miniTierStillShowsNextPrayerTimeAndCountdown() {
-    val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, NOW, ELAPSED, minHeightDp = 72)
-    val view = rv.apply(app, FrameLayout(app))
-    assertNoConstraintLayout(view)
-    assertTrue(view.findViewById<TextView>(R.id.bigmini_next_prayer_name).text.toString().isNotBlank())
-    assertTrue(view.findViewById<TextView>(R.id.bigmini_next_prayer_time).text.toString().isNotBlank())
-    assertNotNull(view.findViewById<ProgressBar>(R.id.bigmini_ring_progress))
-    assertTrue(view.findViewById<Chronometer>(R.id.bigmini_countdown).isCountDown)
+  fun miniTier_hidesStationLabelOnlyWhenNarrow() {
+    val (wideRv, _) = NoorAzanWidgetProvider.buildRemoteViews(
+      app, settings, NOW, ELAPSED, minHeightDp = 72, widthDp = 250,
+    )
+    val wide = wideRv.apply(app, FrameLayout(app))
+    assertEquals(View.VISIBLE, wide.findViewById<View>(R.id.bigmini_radio_station).visibility)
+
+    val (narrowRv, _) = NoorAzanWidgetProvider.buildRemoteViews(
+      app, settings, NOW, ELAPSED, minHeightDp = 72, widthDp = 180,
+    )
+    val narrow = narrowRv.apply(app, FrameLayout(app))
+    assertEquals(View.GONE, narrow.findViewById<View>(R.id.bigmini_radio_station).visibility)
+    assertEquals(View.VISIBLE, narrow.findViewById<View>(R.id.bigmini_radio_play).visibility)
+    assertEquals(View.VISIBLE, narrow.findViewById<View>(R.id.bigmini_radio_next).visibility)
   }
 
   @Test
   fun everyTierRendersInBothLanguagesWithoutConstraintLayout() {
     listOf(AppLanguage.AR, AppLanguage.EN).forEach { language ->
       val s = UserAppSettings(activeCity = OfflineCities.findById("cairo"), language = language)
-      listOf(72, 110, 160, 210, 250, 280, 320, 350, 380).forEach { height ->
+      listOf(72, 110, 160, 190, 220, 250, 290, 320, 380).forEach { height ->
         val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, s, NOW, ELAPSED, minHeightDp = height)
         assertNoConstraintLayout(rv.apply(app, FrameLayout(app)))
       }
@@ -228,35 +244,45 @@ class AdaptiveCountdownWidgetTest {
   private fun requiredHeightDp(plan: WidgetSizePlan): Int = when (plan.size) {
     CountdownWidgetSize.SIZE_4X4 -> {
       val core = if (plan.layoutResId == R.layout.widget_big_next_prayer_4x4_mid) {
-        WidgetHeightBudget.MID_CORE
+        WidgetHeightBudget.MID_CORE_WITH_RADIO
       } else {
-        WidgetHeightBudget.FULL_CORE
+        WidgetHeightBudget.FULL_CORE_WITH_RADIO
       }
       core +
         (if (plan.showHeader) WidgetHeightBudget.FULL_HEADER else 0) +
-        (if (plan.showPrayerGrid) WidgetHeightBudget.FULL_GRID_BLOCK else 0) +
-        (if (plan.showRadioRow) WidgetHeightBudget.FULL_RADIO_BLOCK else 0)
+        (if (plan.showPrayerGrid) WidgetHeightBudget.FULL_GRID_BLOCK else 0)
     }
     CountdownWidgetSize.SIZE_4X3 -> WidgetHeightBudget.MEDIUM_MIN
     CountdownWidgetSize.SIZE_4X2 -> WidgetHeightBudget.COMPACT_MIN
     CountdownWidgetSize.SIZE_MINI -> WidgetHeightBudget.MINI_MIN
   }
 
-  /** padding + ring container + its top margin, i.e. the shortest height the layout can render at. */
-  private fun minimumHeightDp(layoutResId: Int, ringContainerId: Int): Int {
-    val root = LayoutInflater.from(app).inflate(layoutResId, FrameLayout(app), false)
-    val ring = root.findViewById<View>(ringContainerId)
-    val ringParams = ring.layoutParams as ViewGroup.MarginLayoutParams
-    // In the ring-bearing layouts the ring sits inside a wrapper FrameLayout that carries the margin.
-    val wrapperParams = (ring.parent as? View)?.layoutParams as? ViewGroup.MarginLayoutParams
-    val extraMargin = if (ring.parent === root) 0 else (wrapperParams?.topMargin ?: 0)
-    val px = root.paddingTop + root.paddingBottom + ringParams.topMargin + extraMargin + ringParams.height
+  private fun minimumMiniHeightDp(): Int {
+    val root = LayoutInflater.from(app).inflate(R.layout.widget_countdown_mini, FrameLayout(app), false)
+    val ring = root.findViewById<View>(R.id.bigmini_ring_container)
+    val px = root.paddingTop + root.paddingBottom + ring.layoutParams.height
     return (px / app.resources.displayMetrics.density).roundToInt()
   }
 
-  private fun assertTier(heightDp: Int, expectedLayout: Int) {
-    val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(app, settings, NOW, ELAPSED, minHeightDp = heightDp)
-    assertEquals("height ${heightDp}dp", expectedLayout, rv.layoutId)
+  private fun minimumStackedHeightDp(layoutResId: Int, radioRowId: Int): Int {
+    val root = LayoutInflater.from(app).inflate(layoutResId, FrameLayout(app), false) as ViewGroup
+    val topRow = root.getChildAt(0)
+    val radio = root.findViewById<View>(radioRowId)
+    val radioParams = radio.layoutParams as ViewGroup.MarginLayoutParams
+    val px = root.paddingTop + root.paddingBottom + topRow.layoutParams.height +
+      radioParams.topMargin + radioParams.height
+    return (px / app.resources.displayMetrics.density).roundToInt()
+  }
+
+  private fun minimumHeroWithRadioHeightDp(layoutResId: Int): Int {
+    val root = LayoutInflater.from(app).inflate(layoutResId, FrameLayout(app), false)
+    val ring = root.findViewById<View>(R.id.big4x4_ring_container)
+    val wrapperParams = (ring.parent as View).layoutParams as ViewGroup.MarginLayoutParams
+    val radio = root.findViewById<View>(R.id.big4x4_radio_row)
+    val radioParams = radio.layoutParams as ViewGroup.MarginLayoutParams
+    val px = root.paddingTop + root.paddingBottom + wrapperParams.topMargin + ring.layoutParams.height +
+      radioParams.topMargin + radioParams.height
+    return (px / app.resources.displayMetrics.density).roundToInt()
   }
 
   private fun assertNoConstraintLayout(view: View) {
