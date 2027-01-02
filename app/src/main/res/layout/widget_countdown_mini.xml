@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Smallest tier of the single adaptive countdown widget (see WidgetSizePlan / WidgetHeightBudget).
+  Single row keeping next prayer + time + inline Quran radio controls + countdown ring.
+  Fixed heights: 7 + 7 padding + 54 ring = 68dp minimum.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_redesign_night"
+    android:gravity="center_vertical"
+    android:layoutDirection="rtl"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingTop="7dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="7dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/bigmini_next_prayer_name"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/tajawal_extrabold"
+            android:gravity="start|center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_placeholder_next_prayer"
+            android:textColor="#FCF7ED"
+            android:textDirection="firstStrong"
+            android:textSize="15.5sp" />
+
+        <TextView
+            android:id="@+id/bigmini_next_prayer_time"
+            android:layout_width="match_parent"
+            android:layout_height="15dp"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/tajawal_bold"
+            android:gravity="start|center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_placeholder_next_time"
+            android:textColor="#F0C07A"
+            android:textDirection="firstStrong"
+            android:textSize="10.5sp" />
+    </LinearLayout>
+
+    <!-- Inline Quran Radio Controls (always visible, adapts on narrow widths) -->
+    <LinearLayout
+        android:id="@+id/bigmini_radio_row"
+        android:layout_width="wrap_content"
+        android:layout_height="30dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/widget_chip_bg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp">
+
+        <ImageView
+            android:id="@+id/bigmini_radio_icon"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_marginEnd="4dp"
+            android:contentDescription="@string/widget_quran_radio_row"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_widget_radio" />
+
+        <TextView
+            android:id="@+id/bigmini_radio_station"
+            android:layout_width="64dp"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/tajawal_medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_quran_radio_row"
+            android:textColor="#FCF7ED"
+            android:textSize="9sp" />
+
+        <ImageView
+            android:id="@+id/bigmini_radio_play"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/widget_radio_play_btn_bg"
+            android:contentDescription="@string/widget_radio_play_pause"
+            android:padding="4dp"
+            android:src="@drawable/ic_widget_play" />
+
+        <ImageView
+            android:id="@+id/bigmini_radio_next"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginStart="2dp"
+            android:contentDescription="@string/widget_radio_next"
+            android:src="@drawable/ic_widget_next" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/bigmini_ring_container"
+        android:layout_width="54dp"
+        android:layout_height="54dp"
+        android:layout_marginStart="6dp">
+
+        <ProgressBar
+            android:id="@+id/bigmini_ring_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminate="false"
+            android:max="1000"
+            android:progress="450"
+            android:progressDrawable="@drawable/widget_ring_progress" />
+
+        <Chronometer
+            android:id="@+id/bigmini_countdown"
+            android:layout_width="44dp"
+            android:layout_height="16dp"
+            android:layout_gravity="center"
+            android:countDown="true"
+            android:ellipsize="end"
+            android:fontFamily="@font/tajawal_bold"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#F0C07A"
+            android:textDirection="ltr"
+            android:textSize="9.5sp" />
+    </FrameLayout>
+</LinearLayout>

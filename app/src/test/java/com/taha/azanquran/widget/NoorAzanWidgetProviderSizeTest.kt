@@ -62,13 +62,47 @@ class NoorAzanWidgetProviderSizeTest {
   }
 
   @Test
-  fun buildRemoteViews_at250dp_uses4x4LayoutWithRingAndNoLegacyProgress() {
+  fun buildRemoteViews_at250dp_usesBigRingWithRadioAndNoLegacyProgress() {
     val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(
       context = app,
       settings = settings,
       nowMillis = 1_700_000_000_000L,
       elapsedRealtimeMillis = 100_000L,
       minHeightDp = 250,
+    )
+    assertEquals(R.layout.widget_big_next_prayer_4x4, rv.layoutId)
+    val inflated = rv.apply(app, FrameLayout(app))
+    assertNotNull(inflated.findViewById<ProgressBar>(R.id.big4x4_ring_progress))
+    assertEquals(View.VISIBLE, inflated.findViewById<View>(R.id.big4x4_radio_row).visibility)
+    assertNull(inflated.findViewById<View>(R.id.widget_progress_percent))
+    assertNull(inflated.findViewById<View>(R.id.widget_prayer_progress))
+  }
+
+  @Test
+  fun buildRemoteViews_at320dp_usesMidRingWithHeaderGridAndRadio() {
+    val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(
+      context = app,
+      settings = settings,
+      nowMillis = 1_700_000_000_000L,
+      elapsedRealtimeMillis = 100_000L,
+      minHeightDp = 320,
+    )
+    assertEquals(R.layout.widget_big_next_prayer_4x4_mid, rv.layoutId)
+    val inflated = rv.apply(app, FrameLayout(app))
+    assertNotNull(inflated.findViewById<ProgressBar>(R.id.big4x4_ring_progress))
+    assertEquals(View.VISIBLE, inflated.findViewById<View>(R.id.big4x4_radio_row).visibility)
+    assertNull(inflated.findViewById<View>(R.id.widget_progress_percent))
+    assertNull(inflated.findViewById<View>(R.id.widget_prayer_progress))
+  }
+
+  @Test
+  fun buildRemoteViews_at400dp_usesTheBigRingLayoutWithRingAndNoLegacyProgress() {
+    val (rv, _) = NoorAzanWidgetProvider.buildRemoteViews(
+      context = app,
+      settings = settings,
+      nowMillis = 1_700_000_000_000L,
+      elapsedRealtimeMillis = 100_000L,
+      minHeightDp = 400,
     )
     assertEquals(R.layout.widget_big_next_prayer_4x4, rv.layoutId)
     val inflated = rv.apply(app, FrameLayout(app))

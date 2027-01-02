@@ -158,9 +158,8 @@ import com.taha.azanquran.ui.theme.isDynamicColorEnabled
 import com.taha.azanquran.ui.theme.paletteAccentsFor
 import com.taha.azanquran.ui.theme.setDynamicColorEnabled
 import com.taha.azanquran.update.PlayUpdateState
-import com.taha.azanquran.widget.BigNextPrayerWidget4x2Provider
-import com.taha.azanquran.widget.BigNextPrayerWidget4x3Provider
 import com.taha.azanquran.widget.BigNextPrayerWidget4x4Provider
+import com.taha.azanquran.widget.NoorAzanWidgetProvider
 import com.taha.azanquran.widget.WidgetStyleHelper
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -558,9 +557,8 @@ fun SettingsScreen(
               onCheckedChange = { enabled ->
                 dynamicColorEnabled = enabled
                 setDynamicColorEnabled(context, enabled)
-                runCatching { BigNextPrayerWidget4x2Provider.updateAllWidgets(context) }
-                runCatching { BigNextPrayerWidget4x3Provider.updateAllWidgets(context) }
                 runCatching { BigNextPrayerWidget4x4Provider.updateAllWidgets(context) }
+                runCatching { NoorAzanWidgetProvider.requestUpdate(context) }
                 onNotifyStatus(
                   if (isAr) {
                     if (enabled) {

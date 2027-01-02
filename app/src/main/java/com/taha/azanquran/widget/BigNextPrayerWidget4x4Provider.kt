@@ -184,8 +184,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         val pairs = appWidgetIds.map { widgetId ->
           val theme = CountdownWidgetThemeStore.getThemeForWidget(context, widgetId)
           val options = overrideOptions ?: appWidgetManager.getAppWidgetOptions(widgetId)
-          val resolvedSize = CountdownWidgetShared.resolveWidgetSize(options, CountdownWidgetSize.SIZE_4X4)
-          val widthDp = CountdownWidgetShared.resolveEffectiveWidthDp(options, defaultWidthDp = 250)
+          val plan = WidgetSizePlan.fromOptions(options)
           val (views, rawDelay) = CountdownWidgetShared.buildViewsForSize(
             MultiSizeBuildRequest(
               context = context,
@@ -194,8 +193,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
               elapsedRealtimeMillis = elapsed,
               theme = theme,
               loggedPrayers = loggedPrayers,
-              resolvedSize = resolvedSize,
-              effectiveWidthDp = widthDp,
+              plan = plan,
             ),
           )
           if (rawDelay < minRawDelay) {
@@ -302,6 +300,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
       elapsedRealtimeMillis: Long,
       theme: CountdownWidgetTheme = CountdownWidgetTheme.REDESIGN_NIGHT,
       loggedPrayers: Set<PrayerName> = emptySet(),
+      plan: WidgetSizePlan? = null,
     ): Pair<RemoteViews, Long> {
       val strings = stringsFor(settings.language)
       val isAr = settings.language.isRtl
@@ -347,7 +346,7 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
         nowMillis,
       )
 
-      val views = RemoteViews(context.packageName, R.layout.widget_big_next_prayer_4x4).apply {
+      val views = RemoteViews(context.packageName, plan?.layoutResId ?: R.layout.widget_big_next_prayer_4x4).apply {
         CountdownWidgetThemeStore.applyThemeBackground(
           context = context,
           views = this,
@@ -454,6 +453,16 @@ class BigNextPrayerWidget4x4Provider : AppWidgetProvider() {
           if (prayer.isFard) {
             setOnClickPendingIntent(rowId, togglePrayerPendingIntent(context, prayer, todayKey))
           }
+        }
+
+        // The full layout is the richest tier, not a fixed size: below its full budget the
+        // optional blocks are hidden so the remaining content reflows inside the widget instead
+        // of being clipped by the launcher. Drop order: radio row, then the prayer grid, then the
+        // header. The ring with the countdown is never dropped here; it steps down a tier instead.
+        if (plan != null) {
+          setViewVisibility(R.id.big4x4_header, if (plan.showHeader) View.VISIBLE else View.GONE)
+          setViewVisibility(R.id.big4x4_prayer_grid, if (plan.showPrayerGrid) View.VISIBLE else View.GONE)
+          setViewVisibility(R.id.big4x4_radio_row, if (plan.showRadioRow) View.VISIBLE else View.GONE)
         }
       }
 
