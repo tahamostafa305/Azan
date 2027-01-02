@@ -212,14 +212,14 @@ class AdaptiveCountdownWidgetTest {
 
   @Test
   fun miniTier_hidesStationLabelOnlyWhenNarrow() {
-    val (wideRv, _) = NoorAzanWidgetProvider.buildRemoteViews(
-      app, settings, NOW, ELAPSED, minHeightDp = 72, widthDp = 250,
+    val (wideRv, _) = NoorAzanWidgetProvider.buildRemoteViewsForSize(
+      app, settings, NOW, ELAPSED, WidgetSizePlan.fromHeightAndWidth(72, 250),
     )
     val wide = wideRv.apply(app, FrameLayout(app))
     assertEquals(View.VISIBLE, wide.findViewById<View>(R.id.bigmini_radio_station).visibility)
 
-    val (narrowRv, _) = NoorAzanWidgetProvider.buildRemoteViews(
-      app, settings, NOW, ELAPSED, minHeightDp = 72, widthDp = 180,
+    val (narrowRv, _) = NoorAzanWidgetProvider.buildRemoteViewsForSize(
+      app, settings, NOW, ELAPSED, WidgetSizePlan.fromHeightAndWidth(72, 180),
     )
     val narrow = narrowRv.apply(app, FrameLayout(app))
     assertEquals(View.GONE, narrow.findViewById<View>(R.id.bigmini_radio_station).visibility)

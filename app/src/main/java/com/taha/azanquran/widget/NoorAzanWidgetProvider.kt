@@ -180,14 +180,27 @@ class NoorAzanWidgetProvider : AppWidgetProvider() {
       nowMillis: Long,
       elapsedRealtimeMillis: Long,
       minHeightDp: Int = 250,
-      widthDp: Int = WidgetSizePlan.DEFAULT_WIDTH_DP,
+    ): Pair<RemoteViews, Long> = buildRemoteViewsForSize(
+      context = context,
+      settings = settings,
+      nowMillis = nowMillis,
+      elapsedRealtimeMillis = elapsedRealtimeMillis,
+      plan = WidgetSizePlan.fromHeightAndWidth(minHeightDp, WidgetSizePlan.DEFAULT_WIDTH_DP),
+    )
+
+    internal fun buildRemoteViewsForSize(
+      context: Context,
+      settings: UserAppSettings,
+      nowMillis: Long,
+      elapsedRealtimeMillis: Long,
+      plan: WidgetSizePlan,
     ): Pair<RemoteViews, Long> = CountdownWidgetShared.buildViewsForSize(
       MultiSizeBuildRequest(
         context = context,
         settings = settings,
         nowMillis = nowMillis,
         elapsedRealtimeMillis = elapsedRealtimeMillis,
-        plan = WidgetSizePlan.fromHeightAndWidth(minHeightDp, widthDp),
+        plan = plan,
       ),
     )
 
