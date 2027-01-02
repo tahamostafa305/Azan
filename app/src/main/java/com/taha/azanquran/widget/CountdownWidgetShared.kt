@@ -117,7 +117,7 @@ internal object CountdownWidgetShared {
     val isLightBg = CountdownWidgetThemeStore.isLightColor(
       resolvedDynamic?.effectiveCardBackgroundArgb ?: request.theme.previewSurfaceHex.toInt(),
     )
-    val pillBackgroundResId = if (isLightBg) R.drawable.widget_chip_bg_light else R.drawable.widget_chip_bg
+    val pillBackgroundResId = resolvedDynamic?.pillBackgroundResId ?: request.theme.pillBackgroundResId
     val trackColor = resolvedDynamic?.trackColor ?: if (isLightBg) 0x29162B24 else 0x338B94A6
     val playIconTint = if (isLightBg) 0xFFFCF7ED.toInt() else 0xFF070A11.toInt()
     val progressValue = BigNextPrayerWidget4x4Provider.computeRingProgress(
